@@ -72,6 +72,7 @@ packages/
   features/friends-on-map/   the other players in the room, walking around in your game
   features/exp-share/        experience for the Pokémon that don't battle
   features/instant-text/     game messages shown at once instead of letter by letter
+  features/rematch/          battle Trainers and Gym Leaders you have already beaten again
   adapters/                  libretro-desktop, storage-fs, ui-bridge-electron, network-websocket (rooms)
 apps/desktop/                the Electron app (composition root: src/plugins.ts)
 apps/rooms-server/           rooms server: Cloudflare (Workers + Durable Objects) and local Node

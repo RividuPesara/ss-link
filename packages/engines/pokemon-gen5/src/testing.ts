@@ -128,6 +128,7 @@ export const installInteraction = map;
 export const mapChecks = map;
 export const mapProgram = map;
 export const setRepel = map;
+export const rematchTest = absent('las revanchas');
 export const travel = map;
 export const watchField = map;
 

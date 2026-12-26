@@ -162,6 +162,15 @@ node -r ./tools/duo-battle/isolated.js tools/duo-battle/cli.ts "rom A.nds" copia
 pnpm --filter @ss-link/tools exec tsx duo-battle/reto.ts <carpeta temporal> individual "rom A.nds" "rom B.nds" copiaA.sav copiaB.sav --exp
 ```
 
+## Comprobar la revancha
+
+`tools/rematch` habla con un entrenador ya vencido, espera la pregunta y la contesta, con el motor de la app (ADR 0071): ganar dos veces, perder, decir que no, cerrar la app a media pregunta, cargar un estado, dos hermanos y el combate que se ofrece a la pareja. Mira también que la partida no cambie más que con un combate corriente. Con `--lideres`, combate con cada líder en su gimnasio; todos seguidos tardan varios minutos, así que mejor de tres en tres, a la vez.
+
+```bash
+pnpm --filter @ss-link/tools rematch -- "ruta/a/la.rom.nds" copia.sav [--casos ganar,no] [--capturas carpeta]
+pnpm --filter @ss-link/tools rematch -- "ruta/a/la.rom.nds" copia.sav --lideres todos   # o sus números de entrenador: 20,21,30
+```
+
 ## Comprobar los iconos de los Pokémon
 
 Los iconos de los equipos salen de la ROM de cada jugador (ADR 0035). `tools/sprites` los saca todos en hojas PNG, para mirarlos, y compara unos cuantos (dieciocho en la 4.ª generación, veinticuatro en Blanco y Negro), píxel a píxel, con el menú de equipo del juego, con formas y huevos. Cuáles y cómo se abre el menú lo dice cada motor (`iconTest`, en su `testing`). Las hojas llevan dibujos del juego: no las subas al repositorio.

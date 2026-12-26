@@ -8,6 +8,7 @@ export { createOverworld } from '../overworld/overworld';
 export * from './friends-test';
 export * from './map';
 export * from './programs';
+export * from './rematch-test';
 export * from './team';
 export * from './icons';
 export type { SceneCase, TestData } from './data';

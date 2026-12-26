@@ -364,6 +364,25 @@ export interface InstantText {
   apply(on: boolean): true | Unavailable;
 }
 
+/** Quien espera a que se le conteste si se vuelve a combatir contra él. */
+export interface RematchAsk {
+  /** Su número en el juego. */
+  trainer: number;
+  /** Es un líder de gimnasio. */
+  leader: boolean;
+}
+
+/** Volver a combatir contra un entrenador ya vencido al hablarle (ADR 0071). */
+export interface Rematch {
+  /**
+   * Se llama en cada fotograma con lo elegido, también apagado. Encendido, un vencido al que se habla espera después de su
+   * frase, y aquí se dice quién es; null si no espera nadie. Si se deja de llamar, o se apaga, el juego sigue solo.
+   */
+  update(on: boolean): RematchAsk | null | Unavailable;
+  /** Contesta a quien espera: combatir, o que el juego siga como siempre. Sin nadie esperando no hace nada. */
+  answer(yes: boolean): void;
+}
+
 /** Cómo se ve un Pokémon (ADR 0035): lo que decide su sprite. */
 export interface MonLook {
   species: number;
@@ -401,6 +420,7 @@ export const DUO_BATTLE = defineKey<DuoBattle>('pokemon.duo-battle');
 export const EXP_SHARE = defineKey<ExpShare>('pokemon.exp-share');
 /** La ofrece cada motor que sepa hacerlo con su juego: no hay respaldo genérico de familia. */
 export const INSTANT_TEXT = defineKey<InstantText>('pokemon.instant-text');
+export const REMATCH = defineKey<Rematch>('pokemon.rematch');
 /** Sin respaldo de familia: cada motor sabe dónde están los sprites en su ROM. */
 export const SPRITES = defineKey<SpriteReader>('pokemon.sprites');
 

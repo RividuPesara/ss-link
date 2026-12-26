@@ -62,6 +62,15 @@ In HeartGold, SoulSilver, Platinum, Diamond, Pearl or the Spanish Black and Whit
 - While this is on, the Exp. Share item has no extra effect.
 - In battles with a partner, each player uses their own setting, and the Pokémon that don't take part in the battle earn experience too.
 
+## Rematches
+
+In HeartGold, SoulSilver, Platinum, Diamond and Pearl, turn on **Revancha con entrenadores vencidos** (rematch with beaten Trainers) in **Ajustes → Partida** (settings → game). When you talk to a Trainer or a Gym Leader you have already beaten, a question appears once they finish speaking: **Combatir** (battle) or **Ahora no** (not now). It's off by default and applies to all your saves.
+
+- They bring their usual team. You earn experience and money, and losing works as in any battle. Leaders don't give the badge or the TM again.
+- On a controller, A battles and B says not now. On the keyboard, `Tab` and `Enter` choose, and `Esc` says not now.
+- If you have a partner nearby, they are asked to join, as in any other Trainer battle. Difficulty and level matching apply too.
+- Rivals and the Elite Four don't offer it.
+
 ## Playing with a friend (rooms)
 
 On the home screen, click **Crear sala** (create room), type your name and create it: you get a 6-character code (for example `K7QX2M`) to give to your friend. They click **Tengo un código** (I have a code), type it and click **Unirse** (join). With a game open, you'll find the same thing in the column, under **Sala** (room). The room doesn't depend on the game: you can join before loading a ROM, and you stay in it if you switch games. The app remembers your name and the last code, so going back to your room is just clicking **Unirse**. A room holds 8 players, and anyone with the code can join. Click the code to copy it.

@@ -591,6 +591,27 @@ describe('controles', () => {
     expect(panel).not.toContain('F:/');
   });
 
+  test('con un diálogo de una funcionalidad, el mando no llega al juego', async () => {
+    const buttons = Array.from({ length: 17 }, () => ({ pressed: false, value: 0 }));
+    Object.defineProperty(navigator, 'getGamepads', { configurable: true, value: () => [{ id: 'Mando', buttons, axes: [0, 0, 0, 0] }] });
+    const dialog = document.createElement('div');
+    dialog.className = 'modal';
+    dialog.dataset.pad = '';
+    try {
+      const { refresh } = fakeScreen();
+      const e = await playing();
+      document.body.append(dialog);
+      act(() => refresh());
+      const before = e.sent('input').length;
+      buttons[1] = { pressed: true, value: 1 };
+      act(() => refresh());
+      expect(e.sent('input')).toHaveLength(before);
+    } finally {
+      dialog.remove();
+      delete (navigator as { getGamepads?: unknown }).getGamepads;
+    }
+  });
+
   test('el mando llega al juego, y sus atajos a la app', async () => {
     const buttons = Array.from({ length: 17 }, () => ({ pressed: false, value: 0 }));
     Object.defineProperty(navigator, 'getGamepads', { configurable: true, value: () => [{ id: 'Mando', buttons, axes: [0, 0, 0, 0] }] });

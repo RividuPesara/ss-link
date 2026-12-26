@@ -1,6 +1,6 @@
 import { type ExpProgram, dataForMatch, hasDuo, hasExp, hasField, hasFree, hasMap, hasRepel, hasStory, hasWildDuo } from './game';
 import { type Disposable, type EngineMatch, type EnginePlugin, EMULATOR, isUnavailable, type Key, MEMORY, ROM, unavailable, WIDE_VIEW } from '@ss-link/core';
-import { BATTLE, DUO_BATTLE, PLAYER_BATTLE, EXP_SHARE, FRIEND_INTERACTION, GAME_TEXT, INSTANT_TEXT, LEARNSETS, LEVEL_CAP, MAP_ITEMS, ON_SCREEN, OVERWORLD, PARTY, PARTY_CARE, POKEDEX, POSITION, REPEL, scanParty, SPRITES, STORY, WILD_ENCOUNTERS } from '@ss-link/family-pokemon';
+import { BATTLE, DUO_BATTLE, PLAYER_BATTLE, EXP_SHARE, FRIEND_INTERACTION, GAME_TEXT, INSTANT_TEXT, LEARNSETS, LEVEL_CAP, MAP_ITEMS, ON_SCREEN, OVERWORLD, PARTY, PARTY_CARE, POKEDEX, POSITION, REMATCH, REPEL, scanParty, SPRITES, STORY, WILD_ENCOUNTERS } from '@ss-link/family-pokemon';
 import { GameCaller, openArm9, openOverlay } from '@ss-link/system-nds';
 import { type BattleData, battleReader, type BattleLocator, battleVia, searchBattle } from './battle';
 import { partyReader, positionReader } from './capabilities';
@@ -25,6 +25,8 @@ import { loadBasePp } from './party-care/base-pp';
 import { GamePartyCare } from './party-care/party-care';
 import { pokedexReader } from './pokedex';
 import { GameRepel } from './repel/repel';
+import { rematchData } from './rematch/data';
+import { GameRematch } from './rematch/rematch';
 import { blockAt, searchBlock } from './save-block';
 import { spriteReader } from './sprites/sprites';
 import { createStory, readBadges } from './story/story';
@@ -125,6 +127,10 @@ export const gen4Engine: EnginePlugin = {
           })
         : null;
     provided.push(ctx.capabilities.provide(REPEL, repel ?? unavailable(NOT_YET), 'engine'));
+    // La revancha contra un vencido (ADR 0071): lleva su guion a uno nuestro en la memoria libre, solo mientras se pide.
+    const again = rematchData(game);
+    const rematch = memory && region !== undefined && watch && again && hasStory(game) && hasFree(game) ? new GameRematch({ program: game, data: again, memory, region, field: () => watch.read(), save: block }) : null;
+    provided.push(ctx.capabilities.provide(REMATCH, rematch ?? unavailable(NOT_YET), 'engine'));
     // Los salvajes del mapa (ADR 0060): de la tabla que el juego tiene cargada, sin datos de la versión. Solo lee.
     const wild = memory && region !== undefined && watch ? wildOf(game, { memory, region, rom: romFile, field: () => watch.read()?.at ?? null, block, hour, original: (table) => repel?.original(table, watch.read()?.map ?? -1) ?? table }) : null;
     if (wild) provided.push(ctx.capabilities.provide(WILD_ENCOUNTERS, wild.encounters, 'engine'));

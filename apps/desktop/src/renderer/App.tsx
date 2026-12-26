@@ -13,6 +13,7 @@ import { DebugTab } from './DebugTab';
 import { VideoTab } from './VideoTab';
 import { EngineClient } from './engine-client';
 import { COLUMN, features as featureUis, IN_ROOM, IN_SETTINGS, IN_HERE, OVER_GAME } from './features';
+import { DialogPad } from './dialog-pad';
 import { FrameQueue } from './frame-queue';
 import { gameWarnings } from './game-warning';
 import { GamepadReader } from './gamepad';
@@ -296,12 +297,13 @@ export function App() {
   useEffect(() => {
     if (typeof navigator.getGamepads !== 'function') return;
     const reader = new GamepadReader(() => navigator.getGamepads(), live.current.controls);
+    const dialogs = new DialogPad(document);
     let next = 0;
     const poll = () => {
       next = requestAnimationFrame(poll);
       reader.setControls(live.current.controls);
       const read = reader.poll();
-      inputNow.current?.setPad(read.buttons);
+      inputNow.current?.setPad(dialogs.filter(read.buttons, performance.now()));
       read.shortcuts.forEach((s) => shortcuts.current(s));
       read.pressed.forEach((b) => padPress.current.forEach((cb) => cb(b)));
       setPadName(read.name);

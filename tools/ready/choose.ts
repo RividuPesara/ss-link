@@ -26,6 +26,7 @@ const LOOK = {
   catching: 'Si cambia cómo se captura: `duo-battle --casos salvaje-capturar`, que necesita los toques (`TAPS`, al principio de tools/duo-battle/cli.ts).',
   relief: 'Si cambia quién sale cuando un lado se queda sin nadie: `duo-battle --casos relevo`. Con la partida fija de SoulSilver los dos pierden: usa otra.',
   friends: 'Si cambian los amigos en el mapa de Blanco y Negro: `overworld`, con una partida en la Ruta 1.',
+  leaders: 'Si cambian los líderes de la revancha: `pnpm --filter @ss-link/tools rematch -- <rom> <copia.sav> --lideres todos` (de tres en tres, a la vez).',
   challenge: 'Si cambian los combates entre jugadores: `tools/duo-battle/reto.ts`.',
   sound: 'Si cambia el sonido acelerado: `pnpm --filter @ss-link/tools sound`, y escúchalo.',
   diamond: 'Si cambia lo que se lee del combate en Diamante o Perla: `battle`, con otra partida. Con la fija, el primer rival no cae a tiempo.',
@@ -55,6 +56,7 @@ const RULES: Rule[] = [
   { files: /^tools\/battle\//, tests: on(HG, 'battle') },
   { files: /^tools\/names\//, tests: on(HG, 'names') },
   { files: /^tools\/overworld\//, tests: on(HG, 'overworld') },
+  { files: /^tools\/rematch\//, tests: on(HG, 'revancha', 'revancha-mas') },
   { files: /^tools\/sprites\//, tests: on(HG, 'sprites') },
   { files: /^tools\/states\//, tests: on(HG, 'states') },
   { files: /^tools\/story\/scenes/, look: LOOK.scenes },
@@ -64,6 +66,7 @@ const RULES: Rule[] = [
   { files: /^tools\/(free-memory|headless)\//, look: 'Prueba la propia herramienta (docs/herramientas.md).' },
 
   // 4.ª generación.
+  { files: at(GEN4_SRC, '(rematch/|games/[^/]+/rematch)'), tests: [...on(HG, 'revancha', 'revancha-mas'), ...on(PT, 'revancha', 'revancha-mas'), ...on(DP, 'revancha', 'revancha-mas')], look: LOOK.leaders },
   { files: at(GEN4_SRC, 'games/hgss/'), tests: [...GENERAL[HG], ...on(HG, 'liga', 'Hard')], look: LOOK.addresses },
   { files: at(GEN4_SRC, 'games/pt/'), tests: [...GENERAL[PT], ...on(PT, 'liga')], look: LOOK.addresses },
   { files: at(GEN4_SRC, 'games/dp/'), tests: GENERAL[DP], look: LOOK.addresses },

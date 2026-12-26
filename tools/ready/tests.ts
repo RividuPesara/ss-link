@@ -12,6 +12,9 @@ const TOOLS: Record<string, (rom: string, sav: string, out: string) => [cli: str
   battle: (rom, sav) => ['battle/cli.ts', rom, sav],
   names: (rom) => ['names/cli.ts', rom],
   overworld: (rom, sav) => ['overworld/cli.ts', rom, sav, '--dialogo', '--interaccion'],
+  // En dos partes, para que corran a la vez.
+  revancha: (rom, sav) => ['rematch/cli.ts', rom, sav, '--casos', 'ganar,no,sin-app'],
+  'revancha-mas': (rom, sav) => ['rematch/cli.ts', rom, sav, '--casos', 'perder,estado,pareja,hermanos'],
   saves: (rom, sav) => ['story/saves.ts', rom, sav],
   sprites: (rom, sav, out) => ['sprites/cli.ts', rom, sav, out],
   states: (rom, sav) => ['states/cli.ts', rom, sav],

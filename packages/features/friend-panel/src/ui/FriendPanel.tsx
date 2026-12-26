@@ -1,44 +1,10 @@
 import type { UiChannel } from '@ss-link/core';
 import { type BattleOptions, type DuoSettings, moveName } from '@ss-link/family-pokemon';
-import { type LearnsetChannel, PartyList, Person, type SpriteChannel } from '@ss-link/family-pokemon/ui';
-import { type KeyboardEvent, type MouseEvent, type ReactNode, useEffect, useRef, useState } from 'react';
+import { Dialog, type LearnsetChannel, PartyList, Person, type SpriteChannel } from '@ss-link/family-pokemon/ui';
+import { type ReactNode, useEffect, useState } from 'react';
 import type { DuoBattlePanel, DuoPanel, FriendPanelMessage, FriendPanelMsg, FriendPanelRequest, FriendView } from '../messages';
 
 type Send = (m: FriendPanelRequest) => void;
-
-/**
- * Un diálogo encima de la app, como la ventana Controles. Mientras está abierto, las teclas que se pulsan son suyas y no
- * llegan al juego; soltarlas sí, para que no se quede ninguna pegada. Esc es la respuesta de `onEscape`. Un clic en sus
- * botones funciona como siempre: el fondo solo evita perder el foco.
- */
-function Dialog({ title, children, onEscape }: { title: string; children: ReactNode; onEscape: () => void }) {
-  const box = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const before = document.activeElement as HTMLElement | null;
-    box.current?.focus();
-    return () => {
-      if (document.activeElement === document.body) before?.focus?.(); // al juego, casi siempre: si no, las teclas no harían nada
-    };
-  }, []);
-  const keyDown = (e: KeyboardEvent) => {
-    e.stopPropagation();
-    if (e.key === 'Escape') onEscape();
-  };
-  // Un clic en el fondo no se lleva el foco: si no, las teclas volverían al juego con el diálogo abierto.
-  const keepFocus = (e: MouseEvent) => {
-    if (e.target !== e.currentTarget) return;
-    e.preventDefault();
-    box.current?.focus();
-  };
-  return (
-    <div className="modal-backdrop" onMouseDown={keepFocus}>
-      <div className="modal" role="dialog" aria-modal="true" aria-label={title} tabIndex={-1} ref={box} onKeyDown={keyDown}>
-        <h2>{title}</h2>
-        {children}
-      </div>
-    </div>
-  );
-}
 
 /** Una persona de la sala, como la da la app: existe aunque no tenga juego o la lógica aún no la conozca. */
 export interface RoomPerson {

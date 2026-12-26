@@ -28,6 +28,7 @@
     "@ss-link/feature-friends-on-map": "workspace:*",
     "@ss-link/feature-instant-text": "workspace:*",
     "@ss-link/feature-item-panel": "workspace:*",
+    "@ss-link/feature-rematch": "workspace:*",
     "@ss-link/feature-repel": "workspace:*",
     "@ss-link/feature-status-panel": "workspace:*",
     "@ss-link/feature-wild-panel": "workspace:*",
