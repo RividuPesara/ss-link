@@ -79,7 +79,7 @@ test('un zip que no trae el archivo esperado se rechaza sin tocar lo que había'
   expect(readFileSync(join(cores(), 'nucleo.dll'), 'utf8')).toBe('el de antes');
 });
 
-test('hay un núcleo por consola, y el instalador sigue llevando solo el de DS (CORE)', () => {
+test('hay un núcleo por consola, sin archivos que se pisen, y CORE es el de DS', () => {
   expect(CORES.map((core) => Object.keys(core.files)[0])).toEqual(['melondsds_libretro.dll', 'azahar_libretro.dll']);
   expect(CORES[0]).toBe(CORE);
   const names = CORES.flatMap((core) => Object.keys(core.files));

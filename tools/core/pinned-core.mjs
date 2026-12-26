@@ -66,7 +66,7 @@ export const hasCore = (dir, core = CORE) => Object.entries(core.files).every(([
 
 async function fetchBytes(url) {
   const res = await fetch(url);
-  if (!res.ok) throw new Error(`Descarga fallida: HTTP ${res.status}`);
+  if (!res.ok) throw new Error(`Descarga fallida de ${url}: HTTP ${res.status}`);
   return Buffer.from(await res.arrayBuffer());
 }
 
