@@ -3,6 +3,7 @@
 import { type FeaturePlugin, isUnavailable, STORAGE, UI_BRIDGE } from '@ss-link/core';
 import { REMATCH, type RematchAsk } from '@ss-link/family-pokemon';
 import type { RematchMsg, RematchRequest } from '../messages';
+import { texts } from '../texts';
 
 export const REMATCH_ID = 'rematch';
 /** Es del jugador, no de la partida: vale para todas. */
@@ -29,7 +30,7 @@ export const rematchLogic: FeaturePlugin = {
     const engine = ctx.capabilities.get(REMATCH);
     /** Null hasta que se elige, o se lee lo guardado. */
     let on: boolean | null = null;
-    let reason = isUnavailable(engine) ? 'Este juego no permite la revancha' : null;
+    let reason = isUnavailable(engine) ? texts[ctx.locale].unsupported : null;
     let ask: RematchAsk | null = null;
     const post = () => ui.post({ on: on ?? false, reason, ask });
 

@@ -1,17 +1,17 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { act, type ComponentType } from 'react';
-import type { UiChannel } from '@ss-link/core';
+import type { Locale, UiChannel } from '@ss-link/core';
 import { afterEach, expect, test } from 'vitest';
 import type { RematchMsg, RematchRequest } from '../messages';
 import { RematchQuestion, RematchSetting } from './index';
 
 afterEach(cleanup);
 
-function open(Ui: ComponentType<{ channel: UiChannel<RematchMsg | RematchRequest> }>) {
+function open(Ui: ComponentType<{ channel: UiChannel<RematchMsg | RematchRequest>; locale: Locale }>, locale: Locale = 'es') {
   const sent: unknown[] = [];
   let hear: (m: RematchMsg | RematchRequest) => void = () => {};
-  render(<Ui channel={{ post: (m) => void sent.push(m), on: (cb) => ((hear = cb), { dispose() {} }) }} />);
+  render(<Ui locale={locale} channel={{ post: (m) => void sent.push(m), on: (cb) => ((hear = cb), { dispose() {} }) }} />);
   return { sent, hear: (m: Partial<RematchMsg>) => act(() => hear({ on: true, reason: null, ask: null, ...m })) };
 }
 const box = () => screen.getByLabelText<HTMLInputElement>('Revancha con entrenadores vencidos');
@@ -52,4 +52,18 @@ test('Esc es que no, y con un líder dice que no hay premios repetidos', () => {
   expect(screen.getByText(/ni la medalla ni la MT/)).toBeTruthy();
   fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
   expect(s.sent.at(-1)).toEqual({ t: 'answer', yes: false });
+});
+
+test('en inglés, la casilla y la pregunta salen en inglés', () => {
+  open(RematchSetting, 'en');
+  expect(screen.getByRole('heading').textContent).toBe('Rematches');
+  expect(screen.getByLabelText('Rematches with beaten Trainers')).toBeTruthy();
+  cleanup();
+  const s = open(RematchQuestion, 'en');
+  s.hear({ ask: { trainer: 51, leader: false } });
+  expect(screen.getByRole('dialog').getAttribute('aria-label')).toBe('Battle again?');
+  expect(screen.getByText(/^You've already beaten this Trainer/)).toBeTruthy();
+  expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['Not now', 'Battle']);
+  s.hear({ ask: { trainer: 20, leader: true } });
+  expect(screen.getByText(/neither the Badge nor the TM/)).toBeTruthy();
 });
