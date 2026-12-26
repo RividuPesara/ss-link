@@ -246,6 +246,20 @@ describe('con experiencia', () => {
     run(60);
     expect(a.saved().map((m) => [m.pid, m.level])).toEqual([[2, 5], [1, 11]]);
   });
+
+  test('si el código desaparece mientras se reparte, la apuesta ya decidida se paga una vez', () => {
+    fight({ exp: true });
+    a.finish(0, [[0, 0, UP]]);
+    a.set('settling', 0);
+    run(3);
+    player(a).opponentLeft();
+    expect(player(a).outcome()).toBeNull();
+    a.fake.put(a.base, new Uint8Array(0x4e00));
+    a.busy = false;
+    a.play();
+    a.play();
+    expect([player(a).outcome(), a.money(), a.duel.phase()]).toEqual(['won', 1300, 'idle']);
+  });
 });
 
 describe('si alguien se va', () => {

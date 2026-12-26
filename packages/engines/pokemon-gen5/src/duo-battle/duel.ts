@@ -476,6 +476,7 @@ export class Duel implements DuoBattle {
     }
     if (!contest.exp || result === null || result === 'draw' || !contest.gains.some(({ exp }) => exp > 0)) return this.settle(result);
     contest.closing = true;
+    contest.result = result;
     this.script = this.recover(contest, result);
   }
 
@@ -682,6 +683,7 @@ export class Duel implements DuoBattle {
     }
     // No está (aún, o porque se ha cargado un estado de antes): lo que hubiera en marcha, tampoco.
     this.started = false;
+    if (this.contest?.closing) return this.settle(this.contest.result); // lo decidido se paga, aunque el reparto se pierda
     if (this.contest) return this.rollback(this.contest.result ?? (this.contest.started ? 'draw' : null));
     if (this.state !== 'idle') {
       this.linked = false;
