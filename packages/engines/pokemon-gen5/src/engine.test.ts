@@ -189,8 +189,16 @@ describe('lo que no se sabe no se enseña', () => {
     expect(cap.apply(0)).toMatchObject({ reason });
   });
 
-  test('lo que aún no está hecho dice por qué', () => {
-    const { capabilities } = open(ram());
-    expect(capabilities.get<unknown>(PLAYER_BATTLE)).toEqual({ unavailable: true, reason: 'Todavía no está hecho para este juego' });
+  test('los combates entre jugadores, con la ROM y el emulador delante; entre un Blanco y un Negro, y con nadie de otra generación', () => {
+    const ports = new PortRegistry();
+    ports.set(MEMORY, new FakeMemory().memory);
+    ports.set(ROM, fakeRom({}).reader);
+    const offered = [rom(WHITE, 'IRAS'), rom('0', 'IRBS')].map((id) => open(ram(), id, ports).capabilities.get(PLAYER_BATTLE));
+    for (const player of offered) {
+      if (isUnavailable(player)) throw new Error(player.reason);
+      expect(player.status()).toMatchObject({ rules: 'bw', format: 'pk5', busy: expect.any(String) });
+    }
+    expect(open(ram(), rom('0', 'IRAO'), ports).capabilities.get(PLAYER_BATTLE)).toMatchObject({ unavailable: true, reason: expect.stringContaining('versión') });
+    expect(open(ram()).capabilities.get(PLAYER_BATTLE)).toMatchObject({ unavailable: true });
   });
 });

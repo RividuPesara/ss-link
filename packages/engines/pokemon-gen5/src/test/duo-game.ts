@@ -24,6 +24,7 @@ const TRAINERS = [0, 1, 2, 3].map((i) => 0x02263000 + i * 0x100);
 const [SCREEN, MODULE] = [0x02264000, 0x02265000];
 const EXP_DATA = 0x023d0000;
 export const BAG = 0x0221c000;
+const MONEY = SAVE + program.save.money;
 
 export const mon = (pid: number, level: number, more: Partial<PartyMon> = {}): PartyMon =>
   partyMon({ generation: 5, pid, species: 498, level, nickname: `M${pid}`, hp: 20, maxHp: 50, ...more });
@@ -99,6 +100,8 @@ export class DuoGame {
   mons = (at: number) => Array.from({ length: this.fake.u32(at + 4) }, (_, i) => decodePartyPk5(this.fake.bytes(at + 8 + i * PK5_PARTY_SIZE, PK5_PARTY_SIZE))!);
   /** El equipo de un lado del combate: 0, el jugador; 1 y 3, los rivales. */
   side = (i: number) => this.mons(this.fake.u32(SETUP + 0x24 + i * 4));
+  readonly savedAt = SAVE + program.save.party;
+  money = (value?: number) => (value === undefined ? this.fake.u32(MONEY) : (this.fake.w32(MONEY, value), value));
   saved = () => this.mons(SAVE + program.save.party);
   setup = (at: number) => this.fake.u32(SETUP + at);
   box = (name: Field) => this.fake.u32(this.base + boxAt(name));
@@ -189,6 +192,8 @@ export class DuoGame {
   }
   /** De quién es cada puesto, cuántos participan y cuántos son entrenadores del juego. */
   seats = () => [...this.fake.bytes(MODULE + 0x428, 4), this.fake.bytes(MODULE + 0x46b, 1)[0], this.fake.bytes(MODULE + 0x471, 1)[0]];
+  /** De los datos del evento. */
+  eventData = (at: number) => this.fake.u32(EVENT_DATA + at);
   private start(from = C.event.at): void {
     this.busy = true;
     this.fake.w32(EVENT + 4, this.fake.u32(from));
@@ -213,8 +218,20 @@ export class DuoGame {
     this.set('settling', 1);
   }
 
-  /** Un fotograma: el código late y ejecuta lo pedido; cuando ya se ha repartido, el juego copia el equipo y vuelve al mapa. */
   frame(received: Parameters<Duel['exchange']>[0] = []) {
+    this.tick();
+    return this.duel.exchange(received);
+  }
+  /** Lo mismo en un reto entre jugadores, como lo lleva el panel: además del reto, avanza lo de la pareja. */
+  play(received: Parameters<Duel['exchange']>[0] = []) {
+    this.tick();
+    const out = this.duel.player.exchange(received);
+    this.duel.exchange([]);
+    return out;
+  }
+
+  /** Un fotograma: el código late y ejecuta lo pedido; cuando ya se ha repartido, el juego copia el equipo y vuelve al mapa. */
+  private tick(): void {
     this.now += 16;
     if (this.fake.u32(this.base) !== 0) {
       this.set('beats', this.box('beats') + 1);
@@ -235,13 +252,13 @@ export class DuoGame {
       }
       if (this.box('settled') && this.whitesOut) this.fake.w32(EVENT + 4, 0x02011235);
       else if (this.box('settled') && this.box('phase') === PHASE.fight) {
-        this.fake.put(SAVE + program.save.party, this.fake.bytes(PARTIES[0], 8 + 6 * PK5_PARTY_SIZE));
+        // Tras un combate por conexión, el equipo de la partida se queda como estaba.
+        if (this.fake.u32(SETUP) <= 1) this.fake.put(SAVE + program.save.party, this.fake.bytes(PARTIES[0], 8 + 6 * PK5_PARTY_SIZE));
         this.fake.w32(GAME + program.map.event, 0);
         this.set('phase', PHASE.over);
         this.busy = this.talks;
       }
     }
-    return this.duel.exchange(received);
   }
 
   private edit(at: number, change: (d: DataView) => void): void {
@@ -271,6 +288,17 @@ export class DuoGame {
         this.foes(1, a[5]);
         this.foes(3, a[6]);
         return 0;
+      case C.fillVersus:
+        this.fake.w32(SETUP, 3);
+        this.fake.w32(SETUP + 4, a[2]);
+        [0, 1].forEach((i) => this.fake.w32(SETUP + 0x24 + i * 4, PARTIES[i]));
+        this.party(PARTIES[0], this.saved());
+        return 0;
+      case C.versusEvent:
+        this.fake.w32(EVENT + 0x0c, EVENT_DATA);
+        this.fake.w32(EVENT_DATA + 8, a[2]);
+        [0, 1, 0, 1].forEach((v, i) => this.fake.w32(EVENT_DATA + 0x14 + i * 4, v));
+        return EVENT;
       case C.loadTrainer:
         this.foes(a[2], a[4]);
         return 0;

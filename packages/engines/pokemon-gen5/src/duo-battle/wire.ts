@@ -1,6 +1,6 @@
 // Los paquetes de un combate en pareja de Blanco y Negro (ADR 0038): los del juego, tal cual, y los de ss-link, que van con
 // ellos en el mismo orden y nunca llegan al juego.
-import { decodePartyPk5, type DuoPacket, PK5_PARTY_SIZE } from '@ss-link/family-pokemon';
+import { type BattleResult, decodePartyPk5, type DuoPacket, PK5_PARTY_SIZE } from '@ss-link/family-pokemon';
 import { FIRST_ORDER, HEADER, LOG_MAX, ROW_SLOT, TO_ALL } from './program';
 
 /** Las órdenes del combate por conexión del juego, contadas desde la primera. */
@@ -34,6 +34,8 @@ export const OURS = {
   caught: 0xf3,
   /** Una Ball que ha lanzado el compañero (ADR 0050). Del retado: la copia del combate del compañero no siempre la gasta. */
   spent: 0xf4,
+  /** En un reto entre jugadores (ADR 0058), cómo va para el lado 1: lo que lleva ganado y, al acabar, su resultado. Del lado 0. */
+  score: 0xf5,
 } as const;
 const HELLO_SIZE = 0x1c;
 /** Dos entrenadores al nivel 100: por cuatro veces lo que da su clase, que es un byte. */
@@ -68,6 +70,14 @@ export interface End {
   gains: Gain[];
 }
 
+/** Lo que el lado 0 de un reto dice del otro. `result`: null mientras no acabe. `gains`: todo lo que lleva, no lo último. */
+export interface Score {
+  result: BattleResult | null;
+  gains: Gain[];
+}
+/** El primer byte de `score`. */
+const RESULTS = [null, 'won', 'lost', 'draw'] as const;
+
 const view = (data: Uint8Array) => new DataView(data.buffer, data.byteOffset, data.byteLength);
 
 export const targetOf = (type: number): number | null => (type >> 4 === 0 ? null : (type >> 4) - 1);
@@ -92,6 +102,14 @@ export function isSafe({ from, type, data }: DuoPacket): boolean {
     return order in PARTY_AT ? hasParty(data, PARTY_AT[order]) : true;
   }
   return data.length > 0 && data.length <= MAX_TURN;
+}
+
+/** Lo de un reto entre jugadores: enfrente hay otro jugador, así que no hay rivales del juego, premio ni capturas. */
+export function fitsVersus(packet: DuoPacket): boolean {
+  const { from, type, data } = packet;
+  if (type === OURS.score) return from === 0 && data.length === END_SIZE && data[0] < RESULTS.length;
+  if (type > OURS.hello || [ORDER.foesParty, ORDER.foe].some((order) => order === type)) return false;
+  return isSafe(packet);
 }
 
 /** Dónde empieza el equipo: en los de los rivales, detrás del puesto de quien lo lleva. */
@@ -120,24 +138,29 @@ export function readHello(data: Uint8Array): Hello {
   return { share: view(data).getUint32(0, true), cap: view(data).getUint32(4, true), scene: data.slice(8) };
 }
 
-export function endPacket({ won, gains }: End): DuoPacket {
+/** Un número y lo que gana cada uno del equipo. */
+function gainsPacket(type: number, head: number, gains: readonly Gain[]): DuoPacket {
   const data = new Uint8Array(END_SIZE);
   const v = view(data);
-  data[0] = won ? 1 : 0;
+  data[0] = head;
   gains.forEach(({ exp, evs }, i) => {
     v.setUint32(4 + i * GAIN_SIZE, exp, true);
     evs.forEach((n, k) => v.setUint16(8 + i * GAIN_SIZE + k * 2, n, true));
   });
-  return { from: 0, type: OURS.end, data };
+  return { from: 0, type, data };
 }
-export function readEnd(data: Uint8Array): End {
+function readGains(data: Uint8Array): Gain[] {
   const v = view(data);
-  const gains = Array.from({ length: TEAM }, (_, i) => ({
+  return Array.from({ length: TEAM }, (_, i) => ({
     exp: v.getUint32(4 + i * GAIN_SIZE, true),
     evs: Array.from({ length: 6 }, (_e, k) => v.getUint16(8 + i * GAIN_SIZE + k * 2, true)),
   }));
-  return { won: data[0] === 1, gains };
 }
+
+export const endPacket = ({ won, gains }: End): DuoPacket => gainsPacket(OURS.end, won ? 1 : 0, gains);
+export const readEnd = (data: Uint8Array): End => ({ won: data[0] === 1, gains: readGains(data) });
+export const scorePacket = ({ result, gains }: Score): DuoPacket => gainsPacket(OURS.score, RESULTS.indexOf(result), gains);
+export const readScore = (data: Uint8Array): Score => ({ result: RESULTS[data[0]], gains: readGains(data) });
 
 export function prizePacket(prize: number): DuoPacket {
   const data = new Uint8Array(4);
@@ -194,8 +217,8 @@ export function takeIn(packets: DuoPacket[], room: number): Uint8Array {
   return all;
 }
 
-/** Suma lo apuntado durante el combate para un jugador (0, el retado; 2, el compañero), por el puesto en su equipo. */
-export function sumGains(log: Uint8Array, count: number, player: 0 | 2, entry: number, row: number): Gain[] {
+/** Suma lo apuntado durante el combate para un jugador (en pareja, 0, el retado, y 2, el compañero; en un reto, 0 y 1), por el puesto en su equipo. */
+export function sumGains(log: Uint8Array, count: number, player: 0 | 1 | 2, entry: number, row: number): Gain[] {
   const v = view(log);
   const gains = Array.from({ length: TEAM }, (): Gain => ({ exp: 0, evs: [0, 0, 0, 0, 0, 0] }));
   for (let i = 0; i < Math.min(count, LOG_MAX); i++) {

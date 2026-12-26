@@ -1,4 +1,4 @@
-import { type EnginePlugin, type Key, MEMORY, ROM, unavailable, WIDE_VIEW } from '@ss-link/core';
+import { type EnginePlugin, MEMORY, ROM, unavailable, WIDE_VIEW } from '@ss-link/core';
 import {
   BATTLE, DUO_BATTLE, EXP_SHARE, FRIEND_INTERACTION, GAME_TEXT, INSTANT_TEXT, LEARNSETS, LEVEL_CAP, MAP_ITEMS, ON_SCREEN, OVERWORLD, PARTY, PARTY_CARE,
   PLAYER_BATTLE, POKEDEX, POSITION, REPEL, scanParty, SPRITES, STORY, WILD_ENCOUNTERS,
@@ -29,9 +29,6 @@ export { identifyGen5 } from './identify';
 export { type GameVersion, loadVersions } from './versions';
 
 const versions = loadVersions();
-
-/** Lo que los demás juegos de la familia ya hacen y este todavía no: se dice, en vez de callar que falta. */
-const NOT_YET: readonly Key<unknown>[] = [PLAYER_BATTLE];
 
 /** Motor Pokémon (5.ª generación): Blanco y Negro. Cambian el juego los amigos en el mapa y, si se piden, la historia compartida, la cura, el repelente, la panorámica, el texto instantáneo, el reparto de la experiencia y el tope de nivel. */
 export const gen5Engine: EnginePlugin = {
@@ -82,13 +79,14 @@ export const gen5Engine: EnginePlugin = {
       ctx.capabilities.provide(LEVEL_CAP, exp, 'engine'),
       // Los combates de la historia en pareja (ADR 0038): código propio dentro del juego, y la conexión por la app.
       ctx.capabilities.provide(DUO_BATTLE, duel, 'engine'),
+      // Y entre dos jugadores (ADR 0058), con el mismo código: un Blanco y un Negro también.
+      ctx.capabilities.provide(PLAYER_BATTLE, 'player' in duel ? duel.player : duel, 'engine'),
       // De la ROM: no depende de la versión.
       ctx.capabilities.provide(GAME_TEXT, romFile ? gameText(romFile) : noRom, 'engine'),
       ctx.capabilities.provide(SPRITES, romFile ? spriteReader(romFile) : noRom, 'engine'),
       ctx.capabilities.provide(LEARNSETS, romFile ? learnsetReader(romFile) : noRom, 'engine'),
       ctx.capabilities.provide(WILD_ENCOUNTERS, romFile ? wildEncounters(ctx, romFile, version) : noRom, 'engine'),
       ctx.capabilities.provide(MAP_ITEMS, romFile ? mapItems(ctx, romFile, version) : noRom, 'engine'),
-      ...NOT_YET.map((key) => ctx.capabilities.provide(key, unavailable('Todavía no está hecho para este juego'), 'engine')),
     ];
     return {
       dispose() {

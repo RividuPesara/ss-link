@@ -89,8 +89,6 @@ export function setField(raw: Uint8Array, what: number, value: number): Uint8Arr
   });
 }
 
-/** El dinero, delante de las medallas. */
-const MONEY = 0x21200;
 /** El primer bolsillo de la mochila, donde van las Balls: objeto y cuántos, 4 bytes por hueco. */
 const BALLS = 0x18400;
 /** La primera caja: 30 Pokémon de 136 bytes. */
@@ -208,7 +206,7 @@ export function gameCommands(emu: Emulator & Memory, capabilities: CapabilityReg
           emu.write('main', 0x02000000 + i, Uint8Array.of(was[0] + 1));
           write(0x02000000 + i + size - 4, 123456);
         }
-        return write(save() + MONEY, o.money as number);
+        return write(save() + program.save.money, o.money as number);
       }
       case 'repid': {
         const mons = team();
@@ -254,7 +252,7 @@ export function gameCommands(emu: Emulator & Memory, capabilities: CapabilityReg
         const run = isUnavailable(story) ? story : story.run();
         return {
           run: isUnavailable(run) ? run.reason : `${run.name} ${run.trainerId}`,
-          money: new DataView(read(save() + MONEY, 4).buffer).getUint32(0, true),
+          money: new DataView(read(save() + program.save.money, 4).buffer).getUint32(0, true),
           mons: team().map((raw) => {
             const [mon, { exp, ot }] = [decodePartyPk5(raw)!, hidden(raw)];
             return {

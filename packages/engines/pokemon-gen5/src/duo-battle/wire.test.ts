@@ -2,7 +2,7 @@ import { encodePartyPk5, PK5_PARTY_SIZE } from '@ss-link/family-pokemon';
 import { partyMon } from '@ss-link/family-pokemon/testing';
 import { describe, expect, test } from 'vitest';
 import { FIRST_ORDER, HEADER, LOG_ENTRY, ROW, ROW_SLOT, TO_ALL } from './program';
-import { caughtPacket, type End, endPacket, helloPacket, isSafe, prizePacket, readEnd, readHello, readOut, readSpent, readSync, spentPacket, sumGains, syncPacket, takeIn, targetOf } from './wire';
+import { caughtPacket, type End, endPacket, helloPacket, isSafe, fitsVersus, prizePacket, readEnd, readHello, readOut, readScore, readSpent, readSync, type Score, scorePacket, spentPacket, sumGains, syncPacket, takeIn, targetOf } from './wire';
 
 const bytes = (length: number, set: Record<number, number> = {}) => Object.entries(set).reduce((b, [at, v]) => ((b[Number(at)] = v), b), new Uint8Array(length));
 const packet = (type: number, data: Uint8Array, from = 0) => ({ from, type, data });
@@ -64,6 +64,43 @@ describe('lo que llega del otro', () => {
     expect([isSafe(prizePacket(5760)), isSafe({ ...prizePacket(5760), from: 0 }), isSafe(prizePacket(300_000))]).toEqual([true, false, false]);
     const end = endPacket({ won: true, gains: [] });
     expect([isSafe(end), isSafe({ ...end, from: 1 })]).toEqual([true, false]);
+  });
+});
+
+describe('en un reto entre jugadores', () => {
+  const gains = Array.from({ length: 6 }, (_, i) => ({ exp: 70_000 * i, evs: [i, 0, 0, 300, 0, 6] }));
+
+  test('cómo va, de quien decide: el resultado del otro, si ya lo hay, y lo que lleva ganado', () => {
+    for (const result of [null, 'won', 'lost', 'draw'] as const) {
+      const score: Score = { result, gains };
+      const sent = scorePacket(score);
+      expect(readScore(sent.data)).toEqual(score);
+      expect([fitsVersus(sent), fitsVersus({ ...sent, from: 1 }), fitsVersus({ ...sent, data: sent.data.slice(1) })]).toEqual([true, false, false]);
+    }
+    const odd = scorePacket({ result: null, gains });
+    odd.data[0] = 4;
+    expect(fitsVersus(odd)).toBe(false);
+  });
+
+  test('vale lo del juego y nada de los rivales, los premios ni las capturas; y en pareja, no vale lo de un reto', () => {
+    const hello = helloPacket(1, { share: 0, cap: 0, scene: bytes(20) });
+    for (const p of [packet(0, bytes(4)), packet(2, party(2, 0), 1), packet(0x18, bytes(4), 1), syncPacket(1, 1), hello]) expect(fitsVersus(p), `${p.type}`).toBe(true);
+    const mon = party(1, 0).slice(8, 8 + PK5_PARTY_SIZE);
+    for (const p of [packet(4, party(1, 4)), packet(6, bytes(108)), prizePacket(1), caughtPacket(mon), spentPacket(4), endPacket({ won: true, gains: [] })]) {
+      expect([isSafe(p), fitsVersus(p)], `${p.type}`).toEqual([true, false]);
+    }
+    expect(fitsVersus(packet(0, bytes(8)))).toBe(false);
+    expect(isSafe(scorePacket({ result: 'won', gains }))).toBe(false);
+  });
+
+  test('lo ganado por cada puesto, de lo apuntado', () => {
+    const log = new Uint8Array(2 * LOG_ENTRY);
+    const v = new DataView(log.buffer);
+    v.setUint32(LOG_ENTRY, 1, true);
+    v.setUint32(4, 30, true);
+    v.setUint32(LOG_ENTRY + 4, 50, true);
+    log[LOG_ENTRY + 4 + ROW_SLOT] = 6 + 2;
+    expect([sumGains(log, 2, 0, LOG_ENTRY, ROW)[0].exp, sumGains(log, 2, 1, LOG_ENTRY, ROW)[2].exp]).toEqual([30, 50]);
   });
 });
 

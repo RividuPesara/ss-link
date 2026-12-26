@@ -1,7 +1,7 @@
 {
   "world": "unova",
   "maps": 427,
-  "save": { "block": "0x98", "party": "0x18E00", "pokedex": "0x21600", "flags": "0x2037C", "outbreak": "0x21B30", "repel": "0x21B31" },
+  "save": { "block": "0x98", "party": "0x18E00", "pokedex": "0x21600", "flags": "0x2037C", "outbreak": "0x21B30", "repel": "0x21B31", "money": "0x21200" },
   "cartridge": {
     "second": "0x24000", "copySize": "0x23F9C",
     "footer": { "at": "0x23F00", "sums": "0x8C", "count": "0x8C", "length": "0x90", "crc": "0x9A" },

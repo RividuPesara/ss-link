@@ -29,6 +29,7 @@ export const program = {
     outbreak: hex(bw.save.outbreak, 'save.outbreak'),
     /** Los pasos que le quedan al Repelente. */
     repel: hex(bw.save.repel, 'save.repel'),
+    money: hex(bw.save.money, 'save.money'),
     /** Lo que ocupa sin el pie, que es solo del cartucho. */
     size: hex(bw.cartridge.footer.at, 'cartridge.footer.at'),
   },
