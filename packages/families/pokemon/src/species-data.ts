@@ -9,8 +9,8 @@ export interface SpeciesTable<T> {
 
 /**
  * El dato de una especie y su forma en esa generación. Una forma sin datos propios o desconocida da los de la especie; una
- * especie que no existe, null. Las especies de Teselia salen siempre de la tabla de la 5.ª; X e Y tienen su propia
- * tabla incluso para las especies antiguas.
+ * especie que no existe, null. Si se omite la generación o se indica la cuarta, las especies de Teselia usan la tabla
+ * de quinta. X e Y usan su propia tabla para todas las especies.
  */
 export function speciesData<T>(tables: Record<Generation, SpeciesTable<T>>, species: number, form: number, generation: Generation): T | null {
   const table = tables[generation === 4 && species > MAX_SPECIES ? 5 : generation];
