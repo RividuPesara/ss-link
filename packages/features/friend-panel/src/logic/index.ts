@@ -23,7 +23,6 @@ import {
   WIRE_PARTY_MAX,
   WIRE_PROTOCOL,
   type LearnsetRequest,
-  type Generation,
   type WirePartyMon,
 } from '@ss-link/family-pokemon';
 import type { FriendPanelMessage, FriendPanelMsg, FriendView } from '../messages';
@@ -73,7 +72,8 @@ const playsAnother = (peer: RoomPeer, gameId: string | undefined): boolean =>
   !!gameId && !!peer.game?.versionId && peer.game.versionId.replace(/-[^-]+$/, '') !== gameId;
 
 /** Si su equipo es de otra generación: así se sabe de los juegos que ningún motor reconoce. */
-const ofAnotherGeneration = ({ party, party5 }: FriendState, mine: Generation): boolean => (mine === 5 ? !!party?.length : !!party5?.length);
+const ofAnotherGeneration = ({ party, party5 }: FriendState, mine: ReturnType<typeof generationOf>): boolean =>
+  (mine !== 4 && !!party?.length) || (mine !== 5 && !!party5?.length);
 
 export const friendPanelLogic: FeaturePlugin = {
   kind: 'feature',

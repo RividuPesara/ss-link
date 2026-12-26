@@ -5,7 +5,7 @@ const BLOCK_SIZE = 56;
 const BOX_SIZE = 8 + 4 * BLOCK_SIZE;
 export const PK6_PARTY_SIZE = 260;
 
-/** Lectura local hasta que la capacidad de equipo admita la sexta generaci?n. */
+/** Lectura local hasta que la capacidad de equipo admita la sexta generación. */
 export type PartyMon6 = Omit<PartyMon, 'generation'> & { generation: 6 };
 
 export function decodePartyPk6(raw: Uint8Array): PartyMon6 | null {

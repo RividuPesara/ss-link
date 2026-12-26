@@ -4,7 +4,7 @@ import { crypt } from '../pk45';
 import { readParty6 } from './party';
 import { decodePartyPk6 } from './pk6';
 
-// Datos sint?ticos. La clave elige BCDA, mientras que el PID elegir?a ABCD.
+// Datos sintéticos. La clave elige BCDA, mientras que el PID elegiría ABCD.
 function pk6(species = 653, plainBattle = false) {
   const key = 0x12001;
   const buf = new Uint8Array(260);
@@ -16,7 +16,7 @@ function pk6(species = 653, plainBattle = false) {
   buf.set([66, 4], 0x14);
   dv.setUint32(0x18, 123, true);
   buf.set([14, 16, 1, 2, 3, 4, 5, 6], 0x1c);
-  'F?nix'.split('').forEach((c, i) => put(0x40 + i * 2, c.charCodeAt(0)));
+  'Fénix'.split('').forEach((c, i) => put(0x40 + i * 2, c.charCodeAt(0)));
   put(0x5a, 10);
   put(0x5e, 52);
   buf.set([33, 0, 20], 0x62);
@@ -47,7 +47,7 @@ test('lee solo la cantidad pedida desde el primer PK6 sin modificar la memoria',
   expect(team?.map((mon) => mon.species)).toEqual([653, 656]);
   expect(team?.[0]).toEqual({
     generation: 6, species: 653, pid: 123, item: 17, ability: 66, hiddenAbility: true,
-    nickname: 'F?nix', level: 5, nature: 14, form: 2, egg: true, hp: 18, maxHp: 20,
+    nickname: 'Fénix', level: 5, nature: 14, form: 2, egg: true, hp: 18, maxHp: 20,
     moves: [{ id: 10, pp: 33 }, { id: 52, pp: 20 }],
     stats: { hp: 20, atk: 10, def: 9, spe: 13, spa: 12, spd: 10 },
     ivs: { hp: 31, atk: 0, def: 0, spe: 7, spa: 0, spd: 0 },
@@ -56,11 +56,11 @@ test('lee solo la cantidad pedida desde el primer PK6 sin modificar la memoria',
   expect(view.raw).toEqual(before);
 });
 
-test('descarta el equipo entero si solo la zona de combate del segundo est? en claro', () => {
+test('descarta el equipo entero si solo la zona de combate del segundo está en claro', () => {
   expect(readParty6(viewOf(pk6(), pk6(656, true)), 103, 2)).toBeNull();
 });
 
-test('rechaza cantidades inv?lidas y equipos truncados', () => {
+test('rechaza cantidades inválidas y equipos truncados', () => {
   const view = viewOf(pk6());
   for (const count of [0, -1, 1.5, 2, 7]) expect(readParty6(view, 103, count)).toBeNull();
 });
