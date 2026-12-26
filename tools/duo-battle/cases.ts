@@ -2,7 +2,7 @@
 // corriente y saldría bien, así que se rechaza.
 const CASES = [
   /^(ganar|perder|solo|subir|relevo|Hard|Harder)$/,
-  /^uno(-caido(-b)?|-subido)?$/,
+  /^uno(-caido(-b)?|-subido|-actuan)?$/,
   /^(reparto|tope)(-pareja)?$/,
   /^se-va-[ab](-\d+)?$/,
   /^sala(-corte(-\d+)?|-salvaje(-lejos|-repelente|-radar)?)?$/,

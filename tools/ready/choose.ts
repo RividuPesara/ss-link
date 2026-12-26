@@ -100,7 +100,7 @@ const RULES: Rule[] = [
   { files: at(GEN5_SRC, 'duo-battle/league'), tests: on(BW, 'liga', 'sala-liga') },
   { files: at(GEN5_SRC, 'duo-battle/wild'), tests: on(BW, 'salvaje', 'sala-salvaje') },
   { files: at(GEN5_SRC, 'duo-battle/(difficulty|trainers)'), tests: on(BW, 'uno', 'Hard', 'solo-harder') },
-  { files: at(GEN5_SRC, 'duo-battle/'), tests: on(BW, 'ganar', 'perder', 'subir', 'solo-harder', 'salvaje', 'liga', 'sala') },
+  { files: at(GEN5_SRC, 'duo-battle/'), tests: on(BW, 'ganar', 'perder', 'uno-actuan', 'subir', 'solo-harder', 'salvaje', 'liga', 'sala') },
   { files: at(GEN5_SRC, 'exp/'), tests: on(BW, 'reparto', 'tope', 'ganar') },
   { files: at(GEN5_SRC, 'story/'), tests: on(BW, 'story', 'saves'), look: LOOK.scenes },
   { files: at(GEN5_SRC, 'overworld/'), tests: on(BW, 'ganar', 'sala'), look: LOOK.friends },

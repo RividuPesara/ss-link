@@ -23,6 +23,7 @@
 //     acompanante-guarida y acompanante-dragon (y con -perder o -solo): el compañero ocupa el sitio de Lance o del rival.
 //       En Platino y Diamante, acompanante-jubileo y acompanante-segundo: los reclutas de Ciudad Jubileo y los de Ciudad Rocavelo.
 //       En Blanco y Negro, acompanante-ruta5 y acompanante-manantial: Cheren, en dos escenas.
+//     uno-actuan: contra uno solo, los dos suyos gastan PP y los dos juegos lo ven igual (#414). Nadie ataca, y no se acaba el combate.
 //     uno-subido: como uno, con el rival por encima de su nivel: el premio es el de siempre.
 //     liga (y -perder, -solo, -corte, -veterano): los dos ante Mento (en Platino y Diamante, Alecrán; en Blanco y Negro, Anís), cada uno en su juego, y un
 //       solo combate (ADR 0057).
@@ -503,9 +504,9 @@ async function saveAndReopen(room: Room, a: Player, b: Player, after: Save[]): P
   }
 }
 
-/** Juega por los dos, sin pensar: luchar, el primer movimiento, y a quien se pueda. Si nada avanza, saca a otro. */
-async function fight(room: Room, name: string, dropAt?: { time: number; who: Player }, watch?: () => Promise<void>, target?: () => Point): Promise<boolean> {
-  const fighting = () => [room.a, room.b].some((p) => p !== room.left && p.phase === 'fighting');
+/** Juega por los dos, sin pensar: luchar, el primer movimiento, y a quien se pueda. Si nada avanza, saca a otro. Se deja a medias cuando diga `enough`. */
+async function fight(room: Room, name: string, dropAt?: { time: number; who: Player }, watch?: () => Promise<void>, target?: () => Point, enough = () => false): Promise<boolean> {
+  const fighting = () => !enough() && [room.a, room.b].some((p) => p !== room.left && p.phase === 'fighting');
   if (data.buttons) return fightWithButtons(room, name, fighting, dropAt, watch);
   // Los centros de los seis huecos del menú del equipo: la columna derecha está algo más abajo que la izquierda.
   const slots: Point[] = [[64, 24], [190, 30], [64, 60], [190, 68], [64, 97], [190, 105]];
@@ -576,6 +577,18 @@ async function fightWithButtons(room: Room, name: string, fighting: () => boolea
 }
 
 type Sides = { foes?: BattleSide[]; player?: BattleSide };
+
+const startingPp = new WeakMap<Set<number>, number[]>();
+/** Los PP que lleva gastados cada Pokémon del rival, según ese juego. En `acted` quedan los que han gastado alguno. */
+async function usedPp(p: Player, acted: Set<number>): Promise<number[]> {
+  const { foes = [] } = await p.ask<Sides>({ op: 'battle' });
+  const left = foes.flatMap((side) => side.mons.map((m) => m.moves.reduce((sum, { pp }) => sum + pp, 0)));
+  if (!left.length) return [];
+  if (!startingPp.has(acted)) startingPp.set(acted, left);
+  const used = left.map((pp, slot) => startingPp.get(acted)![slot] - pp);
+  used.forEach((n, slot) => n > 0 && acted.add(slot));
+  return used;
+}
 
 /**
  * Quién ha ido saliendo al campo en cada bando, según `BATTLE`: los rivales (dos bandos si son dos entrenadores) y el tuyo.
@@ -734,6 +747,13 @@ async function scenario(name: string): Promise<void> {
       await a.ask({ op: 'badges', bits: 255 });
       await a.ask({ op: 'exp', exp: 40_000 });
     }
+    if (name === 'uno-actuan') {
+      // Con nivel de sobra y solo Salpicadura (150): los rivales no caen, y tienen turnos para actuar los dos.
+      for (const p of [a, b]) for (const slot of [0, 1]) {
+        await p.ask({ op: 'exp', slot, exp: 200_000 });
+        for (let i = 0; i < 4; i++) for (const [what, value] of [[54 + i, 150], [58 + i, 40]]) await p.ask({ op: 'set', slot, what, value });
+      }
+    }
     if (name === 'subir') await Promise.all([a, b].map((p) => p.ask({ op: 'exp', exp: CHIKORITA.almost })));
     if (name.startsWith('uno-caido')) await (name.endsWith('-b') ? oneFallen(b, a) : oneFallen(a, b));
     if (name === 'tope-pareja') {
@@ -846,6 +866,18 @@ async function scenario(name: string): Promise<void> {
         seen = await b.ask<Sides>({ op: 'battle' });
       }
       check(!!seen?.player?.mons.length && seen.player.mons.every((m) => mine.has(m.pid)) && !!seen.foes?.length, `B ve el combate con su equipo y el rival: ${JSON.stringify(seen?.player?.mons.map((m) => m.pid) ?? seen)}`);
+    }
+    if (name === 'uno-actuan') {
+      const acted = [new Set<number>(), new Set<number>()];
+      let seen: number[][] = [];
+      const giveUpAt = room.time + 10_000; // unos ocho turnos
+      await fight(room, name, undefined, async () => {
+        seen = await Promise.all([a, b].map((p, i) => usedPp(p, acted[i])));
+      }, undefined, () => room.time > giveUpAt || (acted.every((slots) => slots.size > 1) && seen[0].join() === seen[1].join()));
+      await room.shot(`${name}-acabado`);
+      acted.forEach((slots, i) => check(slots.size > 1, `${'AB'[i]}: actúan los dos rivales (${[...slots]})`));
+      check(seen[0]?.join() === seen[1]?.join(), `los dos ven los mismos PP gastados (${seen.map((s) => s.join()).join(' y ')})`);
+      return;
     }
     const appeared = [new Appearances(a), new Appearances(b)];
     const reliefs = [new ReliefWatch(a), new ReliefWatch(b)];

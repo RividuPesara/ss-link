@@ -405,6 +405,16 @@ test('en un reto, el juego da experiencia, y como la de un entrenador', () => {
   expect(program.versusExp).toEqual([DUO_CODE.expChecks.allowed, DUO_CODE.expChecks.trainer].map((address) => ({ address, bytes: Uint8Array.of(0x01, 0x20, 0xc0, 0x46) })));
 });
 
+test('contra un entrenador solo, su participante se crea para mover dos puestos, con los demás datos como venían', () => {
+  const g = game();
+  const [maker, seats] = g.program.bothSeats;
+  expect([maker.address, seats]).toEqual([DUO_CODE.foeMaker.at, { address: DUO_CODE.foeMaker.seats, bytes: Uint8Array.of(0x02, 0x23) }]); // movs r3, #2
+  let got: number[] = [];
+  const made = g.run(target(maker), [11, 12, 13, 14], [[DUO_CODE.foeMaker.to, (r) => ((got = [...r.slice(0, 4), r[13], ...[0, 4, 8, 12].map((o) => g.fake.u32(r[13] + o))]), 77)]], [1, 1, 1, 9]);
+  expect(got).toEqual([11, 12, 13, 14, STACK, 1, 2, 1, 9]);
+  expect(made).toBe(77);
+});
+
 test('nada se pisa dentro del bloque', () => {
   const { program } = game();
   const last = program.pieces[1];

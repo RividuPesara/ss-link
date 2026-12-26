@@ -9,5 +9,6 @@ export const DUO_CODE: DuoCode = {
   setMon: 0x02017e5c, createSetup: 0x02013090, freeSetup: 0x020130b4, wildEvent: 0x0216e778, wild: { at: 0x0216e7c4, func: 0x0216e63d },
   catches: { thrown: { at: 0x021cb7a2, to: 0x021b9050 }, caught: { at: 0x021badd6, to: 0x021b90e0 }, foe: { at: 0x021ba3be, to: 0x021b9024 } },
   fillVersus: 0x02013528, versusEvent: 0x0216e87c, expChecks: { allowed: 0x021c51cc, trainer: 0x021cb2b6 },
+  foeMaker: { at: 0x021b7edc, to: 0x021cd6b0, seats: 0x021b7eec },
   removeItem: 0x02007f1c, orders: 0x021f0384, battleNet: 0x021f3b48,
 };

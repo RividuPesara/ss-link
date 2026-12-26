@@ -77,11 +77,15 @@ export const BATTLE = {
   /** Donde el combate mira si se da experiencia, que por conexión no; y si es contra un entrenador, que da la mitad más. */
   expAllowed: 'b5f0 b083 1c05 2000 9001 6868 .... .... 2800 d053',
   trainerBonus: '6840 .... .... 2801 d106 9908 200f 4348',
+  /** Donde, contra dos entrenadores, se crea el participante que lleva al primero, para mover un solo puesto. */
+  foeMaker: '2001 9000 9701 9002 9808 1c32 9003 980e 9504 387e',
   /** Quien atiende la primera orden de la conexión del combate. La tabla de todas empieza por ella. */
   firstOrder: 'b478 .... 0043 680d .... 186e 1c74 5ce1 2900 d129',
 } as const;
 /** De cada huella de una captura a la llamada que se cambia. */
 const CATCH_CALLS = { thrown: 0x0a, caught: 0x0a, foe: 0x0c } as const;
+/** De `foeMaker` a la llamada que lo crea y a donde quien decide apunta cuántos puestos lleva. */
+const FOE_MAKER = { create: 0x2c, seats: 0x3c } as const;
 /** De cada huella de la experiencia a su pregunta. */
 const EXP_CHECKS = { allowed: 0x0c, trainer: 0x02 } as const;
 /** De la que gasta lo que usa un jugador, si es el de esa consola, a su llamada a quitarlo de la bolsa. */
@@ -114,6 +118,8 @@ export interface DuoCode extends Record<Fixed, number>, Record<keyof typeof GAIN
   fillVersus: number;
   versusEvent: number;
   expChecks: Record<keyof typeof EXP_CHECKS, number>;
+  /** El participante que lleva al primer rival: la llamada que lo crea, y dónde se apunta cuántos puestos mueve. */
+  foeMaker: CallSite & { seats: number };
   /** `(bolsa, objeto, cuántos, montón)`: los quita de la bolsa. */
   removeItem: number;
   /** La tabla de las órdenes del combate por conexión, y el puntero a lo suyo, nulo hasta que puede recibirlas. */
@@ -160,6 +166,9 @@ export function findDuoCode(fixed: Overlay, events: Overlay, battle: Overlay): D
   if (netMain === null || !inRam(func) || !(func & 1) || gains.some(([, at]) => at === null) || fight.callAt(call + 4) !== giveExp || orders === null || battleNet === null) return null;
   if (wildEvent === null || !inRam(wildFunc) || !(wildFunc & 1) || catches.some(([, { to }]) => to === null) || removeItem === null) return null;
   const [versusEvent, allowed, bonus] = [only(map, VERSUS_EVENT), only(fight, BATTLE.expAllowed), only(fight, BATTLE.trainerBonus)];
+  const maker = only(fight, BATTLE.foeMaker);
+  const createFoe = maker === null ? null : fight.callAt(maker + FOE_MAKER.create);
+  if (maker === null || createFoe === null) return null;
   const fixedAt = Object.fromEntries(plain) as Record<Fixed, number>;
   const fillVersus = main.callAt(fixedAt.fillDuo + FILL_VERSUS);
   if (versusEvent === null || allowed === null || bonus === null || fillVersus === null) return null;
@@ -177,6 +186,7 @@ export function findDuoCode(fixed: Overlay, events: Overlay, battle: Overlay): D
     fillVersus,
     versusEvent,
     expChecks: { allowed: allowed + EXP_CHECKS.allowed, trainer: bonus + EXP_CHECKS.trainer },
+    foeMaker: { at: maker + FOE_MAKER.create, to: createFoe, seats: maker + FOE_MAKER.seats },
     removeItem,
     orders,
     battleNet,
@@ -185,7 +195,7 @@ export function findDuoCode(fixed: Overlay, events: Overlay, battle: Overlay): D
 
 /** Lo que tiene el juego en un sitio que se cambia. Los trozos se solapan: se sabe en cuál está por qué sitio es. */
 export function originalIn(code: DuoCode, fixed: Overlay, events: Overlay, battle: Overlay): (piece: MemoryPiece) => MemoryPiece {
-  const inBattle = [code.giveExp.at, ...Object.values(code.catches).map(({ at }) => at), ...Object.values(code.expChecks)];
+  const inBattle = [code.giveExp.at, ...Object.values(code.catches).map(({ at }) => at), ...Object.values(code.expChecks), code.foeMaker.at, code.foeMaker.seats];
   return ({ address, bytes }) => {
     const { base, code: raw } = inBattle.includes(address) ? battle : address === code.event.at || address === code.wild.at ? events : fixed;
     return { address, bytes: raw.slice(address - base, address - base + bytes.length) };

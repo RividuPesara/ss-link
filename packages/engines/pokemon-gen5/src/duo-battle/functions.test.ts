@@ -25,8 +25,9 @@ function rom() {
   events.word(C.wild.at, C.wild.func);
   const battle = part(0x021b60c0, 0x40000, [[C.giveExp.to, BATTLE.giveExp], [C.giveExp.at - 4, BATTLE.giveExpCall], [FIRST, BATTLE.firstOrder],
     [C.expChecks.allowed - 0x0c, BATTLE.expAllowed], [C.expChecks.trainer - 0x02, BATTLE.trainerBonus],
-    [C.catches.thrown.at - 0x0a, BATTLE.thrown], [C.catches.caught.at - 0x0a, BATTLE.caught], [C.catches.foe.at - 0x0c, BATTLE.foe]]);
+    [C.catches.thrown.at - 0x0a, BATTLE.thrown], [C.catches.caught.at - 0x0a, BATTLE.caught], [C.catches.foe.at - 0x0c, BATTLE.foe], [C.foeMaker.at - 0x2c, BATTLE.foeMaker]]);
   for (const { at, to } of Object.values(C.catches)) battle.call(at, to);
+  battle.call(C.foeMaker.at, C.foeMaker.to);
   battle.call(C.catches.thrown.to + 0x22, C.removeItem);
   battle.call(C.giveExp.at, C.giveExp.to);
   battle.call(C.giveExp.to + 0x08, C.idOfMon);
@@ -49,7 +50,7 @@ describe('las funciones de los combates en pareja', () => {
   test('lo que hay en cada sitio que se cambia sale de su trozo, aunque se solapen', () => {
     const parts = rom();
     const at = (address: number) => originalIn(C, parts.fixed, parts.events, parts.battle)({ address, bytes: new Uint8Array(4) }).bytes;
-    const inBattle = [C.giveExp.at, ...Object.values(C.catches).map((c) => c.at), ...Object.values(C.expChecks)];
+    const inBattle = [C.giveExp.at, ...Object.values(C.catches).map((c) => c.at), ...Object.values(C.expChecks), C.foeMaker.at, C.foeMaker.seats];
     inBattle.forEach((address, i) => parts.battle.word(address & ~3, 0x11111111 + i));
     for (const address of inBattle) expect(at(address), address.toString(16)).toEqual(parts.battle.code.slice(address - parts.battle.base, address - parts.battle.base + 4));
     expect(new DataView(at(C.event.at).buffer).getUint32(0, true)).toBe(C.event.func);
@@ -81,6 +82,13 @@ describe('las funciones de los combates en pareja', () => {
     allowed.battle.word((C.expChecks.allowed & ~3) + 4, 0);
     bonus.battle.word((C.expChecks.trainer & ~3) + 4, 0);
     expect([find(fill), find(event), find(allowed), find(bonus)]).toEqual([null, null, null, null]);
+  });
+
+  test('sin la que crea al participante del primer rival, tampoco: contra uno solo, el segundo no haría nada', () => {
+    const [print, call] = [rom(), rom()];
+    print.battle.word(C.foeMaker.at - 0x2c, 0);
+    call.battle.word(C.foeMaker.at, 0);
+    expect([find(print), find(call)]).toEqual([null, null]);
   });
 
   test('sin las de los salvajes, ninguna: los dos juegos tienen que poder lo mismo', () => {

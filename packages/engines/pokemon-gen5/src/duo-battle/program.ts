@@ -436,6 +436,14 @@ foe:
 first_foe:
   ldr r3, =gameFoe
   bx r3
+; Contra un entrenador solo: su participante se crea para mover los dos puestos, que es el sexto dato. Lo demás, como venía.
+both_seats:
+  push {r0, r1}
+  movs r0, #2
+  str r0, [sp, #12]
+  ldr r0, =createFoe
+  str r0, [sp, #4]
+  pop {r0, pc}
 .pool
 ; En lugar de dar la experiencia de un caído, (combate, caído): apunta lo que gana cada uno de los dos jugadores. En un reto, solo
 ; quien lo ha tirado: con el puesto 1 va la ficha de ese puesto.
@@ -591,6 +599,8 @@ export interface Program {
   versusExp: MemoryPiece[];
   /** Con salvajes, en el juego de quien decide: lo que apunta quién captura a quién. */
   catches: MemoryPiece[];
+  /** Contra un entrenador solo, en el juego de quien decide: mueve los dos puestos de enfrente, y no solo el primero. */
+  bothSeats: MemoryPiece[];
   /** Y en el del compañero, que su copia del combate no gaste la Ball: puede no llegar a jugar ese turno. */
   unspent: MemoryPiece;
 }
@@ -604,6 +614,9 @@ const answer = (n: number) => words(0xe3a00000 | n, 0xe12fff1e);
 /** En Thumb, en el sitio de una llamada: `movs r0, #1; nop`. */
 const YES = Uint8Array.of(0x01, 0x20, 0xc0, 0x46);
 
+/** En Thumb: `movs r3, #2`. */
+const TWO_SEATS = Uint8Array.of(0x02, 0x23);
+
 /** El código para esta versión, colocado en `base` (múltiplo de 16). `expData`: donde lee sus datos el reparto (`exp/`). */
 export function buildProgram(code: DuoCode, base: number, expData: number): Program {
   const at = { box: base + BOX_AT, handle: base + HANDLE_AT, log: base + LOG_AT, out: base + OUT_AT, in: base + IN_AT };
@@ -611,7 +624,7 @@ export function buildProgram(code: DuoCode, base: number, expData: number): Prog
     ...at, expData, queueSize: QUEUE_SIZE, netMain: code.netCall.to | 1, firstOrder: FIRST_ORDER, orders: code.orders, eventFunc: code.event.func,
     giveExp: code.giveExp.to | 1, idOfMon: code.idOfMon | 1, sideOf: code.sideOf | 1, teamOf: code.teamOf | 1, count: code.count | 1, gainTable: GAIN_TABLE,
     wildFunc: code.wild.func, freeSetup: code.freeSetup | 1,
-    gameThrown: code.catches.thrown.to | 1, gameCaught: code.catches.caught.to | 1, gameFoe: code.catches.foe.to | 1,
+    gameThrown: code.catches.thrown.to | 1, gameCaught: code.catches.caught.to | 1, gameFoe: code.catches.foe.to | 1, createFoe: code.foeMaker.to | 1,
   });
   if (CODE_AT + bytes.length > BLOCK_SIZE) throw new Error(`El código de los combates en pareja no cabe en su sitio: ocupa ${bytes.length} bytes`);
   const stamp = bytes.reduce((sum, b) => (Math.imul(sum, 31) + b) >>> 0, 0);
@@ -638,6 +651,7 @@ export function buildProgram(code: DuoCode, base: number, expData: number): Prog
     gains: { address: code.giveExp.at, bytes: callTo(code.giveExp.at, labels.gains) },
     versusExp: [code.expChecks.allowed, code.expChecks.trainer].map((address) => ({ address, bytes: YES.slice() })),
     catches: (['thrown', 'caught', 'foe'] as const).map((name) => ({ address: code.catches[name].at, bytes: callTo(code.catches[name].at, labels[name]) })),
+    bothSeats: [{ address: code.foeMaker.at, bytes: callTo(code.foeMaker.at, labels.both_seats) }, { address: code.foeMaker.seats, bytes: TWO_SEATS.slice() }],
     unspent: { address: code.catches.thrown.at, bytes: callTo(code.catches.thrown.at, labels.unspent) },
   };
 }
