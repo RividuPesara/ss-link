@@ -89,9 +89,9 @@ export class LibretroEmulator implements Emulator, Memory {
     return `${name} ${version}`;
   }
 
-  load(rom: Uint8Array, path: string): AvInfo {
+  load(rom: Uint8Array | null, path: string): AvInfo {
     if (!this.alive) throw new Error('El emulador ya se descargó: cada ROM necesita un proceso nuevo');
-    const av = this.core.loadGame(path, rom);
+    const av = this.core.loadGame(path, rom ?? undefined);
     this.loaded = true;
     return av;
   }

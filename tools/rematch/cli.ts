@@ -4,7 +4,7 @@
 // Casos: ganar (dos veces seguidas), perder, no, sin-app, estado, hermanos, pareja. Con --lideres, además o en vez de ellos,
 // un combate con cada uno de esos líderes, por su número de entrenador.
 import { JOYPAD, LibretroEmulator } from '@ss-link/adapter-libretro-desktop';
-import { CapabilityRegistry, type CoreEvents, EventBus, identifyRom, isUnavailable, MEMORY, PortRegistry, ROM, type VideoFrame } from '@ss-link/core';
+import { CapabilityRegistry, type CoreEvents, EventBus, identifyRom, isUnavailable, MEMORY, PortRegistry, ROM, type VideoFrame, romBytes } from '@ss-link/core';
 import { BATTLE, DUO_BATTLE, PARTY, REMATCH, type RematchAsk } from '@ss-link/family-pokemon';
 import { ndsSystem } from '@ss-link/system-nds';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
@@ -49,7 +49,7 @@ const pause = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
 async function main() {
   const rom = new Uint8Array(readFileSync(romPath));
-  const id = await identifyRom(rom, romPath, plugins);
+  const id = await identifyRom(romBytes(rom), romPath, plugins);
   if (!id?.match) throw new Error('Ningún motor reconoce la ROM');
   const match = id.match;
   const helpers = testing(match, 'gameCommands', 'testData', 'rematchTest');

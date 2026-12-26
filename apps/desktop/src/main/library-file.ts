@@ -1,8 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
-import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { identifyRom } from '@ss-link/core';
+import { romFile } from '../engine/rom-file';
 import { plugins } from '../plugins';
 import { RomLibrary, type Entry, type LibraryStore } from './rom-library';
 
@@ -102,7 +102,7 @@ export function desktopLibrary(root: string, ask: LibraryStore['ask']): RomLibra
       return { ...entry, game: game ?? null, code, verified: match?.level === 'exact' };
     },
     async inspect(path) {
-      const id = await identifyRom(await readFile(path), path, plugins);
+      const id = await identifyRom(romFile(path), path, plugins);
       if (!id) throw Error('Ningún sistema reconoce esta ROM');
       return {
         path,

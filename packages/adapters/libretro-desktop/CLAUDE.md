@@ -3,6 +3,7 @@
 Adaptador de escritorio del emulador (capa `adapter`): `LibretroEmulator` implementa los puertos `Emulator` y `Memory` sobre un núcleo libretro (DLL) cargado con koffi.
 
 - **Electron prohíbe las vistas directas sobre memoria nativa**: todo se copia (`readNative`/`writeNative`, por trozos de 32 MiB porque koffi no admite arrays de más de 64 Mi). El test `libretro.electron.test.ts` lo comprueba dentro del runtime de Electron.
+- **`load(null, ruta)`** (ADR 0072): el núcleo abre el archivo por su cuenta si sabe (`need_fullpath`); si no, lo lee el adaptador.
 - **Un proceso, una ROM** (ADR 0005): tras `unload()` no se vuelve a cargar; el núcleo no tolera reiniciarse en el mismo proceso.
 - Solo se lee y se escribe la región principal (`retro_get_memory_data(SYSTEM_RAM)`), entera o un trozo: copiar los 4 MB cuesta 0,65 ms; un trozo, casi nada. La copia entera se comparte entre quienes la lean hasta que el juego avance, se escriba o se cargue un estado: nadie debe modificar la que recibe, y un método nuevo que cambie la memoria tiene que soltarla (`whole`). Escribir con `write` sobre código que el juego ya ha ejecutado no sirve: el JIT puede tener una copia. Para eso está `writeCode` (ADR 0037), que guarda un estado y lo carga al momento (unos 55 ms).
 - **Las opciones del núcleo hay que aceptarlas** (`core-options.ts`): si se rechaza su anuncio, melonDS DS arranca sin JIT y va a la mitad de velocidad. `CoreOptions` recibe los valores que se quieran cambiar; del resto, el núcleo usa el suyo.

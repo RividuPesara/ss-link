@@ -3,7 +3,7 @@ import type { CapabilityRegistry } from './capabilities';
 import type { EventBus } from './events';
 import type { Disposable, Key } from './keys';
 import type { MemoryPart, MemoryRegion, MemoryView } from './memory';
-import type { PortRegistry } from './ports';
+import type { PortRegistry, RomReader } from './ports';
 
 export interface RomHeader {
   title: string;
@@ -101,8 +101,12 @@ export interface SystemPlugin {
   memoryMap: MemoryRegion[];
   /** Sus pantallas, empezando por la principal. Cómo se colocan lo decide la app. */
   screens: ScreenArea[];
-  readHeader(rom: Uint8Array): RomHeader | null;
-  /** Null si no se reconoce cómo genera el sonido este juego. Sin este método, la consola no lo permite. */
+  /** Null si no es una ROM de esta consola. Lee solo los bytes de la cabecera: el archivo puede ocupar 2 GB (ADR 0072). */
+  readHeader(rom: RomReader): Promise<RomHeader | null>;
+  /**
+   * Null si no se reconoce cómo genera el sonido este juego. Sin este método, la consola no lo permite, y la app no lee
+   * la ROM entera: solo hace falta para aplicar estos cambios (ADR 0072).
+   */
   soundPacing?(rom: Uint8Array): SoundPacing | null;
 }
 
