@@ -162,6 +162,9 @@ export function gameCommands(emu: Emulator & Memory, capabilities: CapabilityReg
               o.evolution ? testMon(CHIKORITA, 0x12000000, 756, [AERIAL_ACE, { id: 33, pp: 35 }, { id: 45, pp: 40 }, { id: 39, pp: 30 }]) : testMon(PIDGEOT, 0x12000000, 756),
               testMon(TOTODILE, 0x12000001, 1985),
             ];
+        // El de la partida puede acabarse camino del entrenador: su mensaje se come las pulsaciones y el combate no empieza.
+        // Y con uno puesto, los salvajes no se pelean en pareja.
+        emu.write('main', save() + program.save.repel, Uint8Array.of(o.wild ? 0 : 250));
         setCount(mons.length);
         mons.forEach((raw, i) => emu.write('main', monAt(i), raw));
         if (o.sharing) setBadges(255);

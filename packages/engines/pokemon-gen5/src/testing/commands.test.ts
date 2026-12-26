@@ -1,7 +1,11 @@
 import { decodePartyPk5, encodePartyPk5 } from '@ss-link/family-pokemon';
 import { partyMon } from '@ss-link/family-pokemon/testing';
 import { expect, test } from 'vitest';
-import { expAt, grown, hidden, levelFor, setField } from './commands';
+import { CapabilityRegistry, type Emulator, type EngineMatch } from '@ss-link/core';
+import { program } from '../game';
+import { FakeMap } from '../test/fake-map';
+import { loadVersions } from '../versions';
+import { expAt, gameCommands, grown, hidden, levelFor, setField } from './commands';
 
 const raw = encodePartyPk5(partyMon({ generation: 5, pid: 0x12345678, species: 160, nickname: 'X', level: 5, hp: 20, maxHp: 20, nature: 0 }));
 const expOf = (mon: Uint8Array) => hidden(mon).exp;
@@ -20,4 +24,17 @@ test('cambia la experiencia con su nivel, y lo que se le pida, y sigue siendo un
   expect(expOf(changed)).toBe(559);
   expect(decodePartyPk5(setField(changed, 76, 0))!.egg).toBe(false);
   expect(() => setField(raw, 999, 1)).toThrow(/999/);
+});
+
+test.each([[false, 250], [true, 0]])('al preparar la partida, el Repelente no depende de lo que le quede: con salvajes (%s), %i pasos', (wild, steps) => {
+  const [control, save] = [0x0221b598, 0x0221bb6c];
+  const game = new FakeMap();
+  const [version] = loadVersions();
+  game.w(version.savePointer, control);
+  game.w(control + program.save.block, save);
+  const left = save + program.save.repel - 0x02000000;
+  game.raw[left] = 3; // se acabaría andando hacia el entrenador
+  const match = { versionId: version.id, label: version.id } as EngineMatch;
+  gameCommands(game.memory as Emulator & typeof game.memory, new CapabilityRegistry(), match).obey({ op: 'prepare', evolution: false, wild });
+  expect(game.raw[left]).toBe(steps);
 });

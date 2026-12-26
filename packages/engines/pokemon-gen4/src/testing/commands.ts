@@ -198,8 +198,9 @@ export function testCommands(emu: Emulator & Memory, capabilities: CapabilityReg
           ...mon, exp: i ? 1985 : o.evolution ? 3119 : 756,
         }));
         setTeam(emu, team, program.saveLayout);
+        // El de la partida puede acabarse camino del entrenador: su mensaje se come las pulsaciones y el combate no empieza.
+        setRepel(emu, saveBlock(), program, o.wild ? 0 : 250);
         if (o.sharing || o.solo) allowTestTeam(emu, saveBlock(), program);
-        if (o.wild) setRepel(emu, saveBlock(), program, 0);
         const owner = word(saveBlock() + at.profile + 16);
         const language = view().u8(saveBlock() + at.profile + program.profile.language)!;
         for (const slot of team.keys()) {
