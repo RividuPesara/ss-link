@@ -206,6 +206,16 @@ describe('con experiencia', () => {
     expect([a.pairs.at(-1), b.pairs.at(-1)]).toEqual([false, false]);
   });
 
+  test('si nadie ha ganado nada, los equipos se quedan como estaban', () => {
+    const before = [a.saved(), b.saved()];
+    fight({ exp: true });
+    a.finish(1);
+    b.finish(0);
+    run(40);
+    expect([outcomes(), money()]).toEqual([['won', 'lost'], [1300, 700]]);
+    expect([a.saved(), b.saved()]).toEqual(before);
+  });
+
   test.each([['se rinde el lado 1', 1], ['se rinde el lado 0', 0]] as const)('si %s, los dos conservan una vez lo ganado', (_, gone) => {
     fight({ exp: true });
     // Va por la mitad: hay lo apuntado, pero no ha acabado.

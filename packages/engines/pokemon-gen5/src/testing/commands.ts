@@ -2,11 +2,11 @@
 // llevar al jugador ante un entrenador y mirar qué ha quedado en la partida. El equipo se cambia en la memoria, sin llamar al
 // juego.
 import { type CapabilityRegistry, type Emulator, type EngineMatch, isUnavailable, type Memory } from '@ss-link/core';
-import { baseStats, decodePartyPk5, DUO_BATTLE, editPartyPk5, encodePartyPk5, MON_AT, moveName, type PartyMon, PK5_PARTY_SIZE, STORY } from '@ss-link/family-pokemon';
+import { baseStats, decodePartyPk5, DUO_BATTLE, editPartyPk5, encodePartyPk5, MON_AT, moveName, type PartyMon, PK5_PARTY_SIZE, PLAYER_BATTLE, STORY } from '@ss-link/family-pokemon';
 import { CodeFinder, fingerprint, GameCaller } from '@ss-link/system-nds';
 import { blockAt } from '../duo-battle/duel';
 import { FIXED } from '../duo-battle/functions';
-import { boxAt } from '../duo-battle/program';
+import { boxAt, type Field, LOG_AT, LOG_ENTRY, LOG_MAX, ROW, ROW_SLOT } from '../duo-battle/program';
 import { program } from '../game';
 import { saveAt } from '../readers';
 import { fieldOf, type Place, travelTo, versionOf } from './travel';
@@ -77,6 +77,7 @@ export function setField(raw: Uint8Array, what: number, value: number): Uint8Arr
   return edit(raw, (data) => {
     const half = (at: number) => data.setUint16(at, value, true);
     switch (what) {
+      case 5: return half(MON_AT.species);
       case 6: return half(MON_AT.item);
       case 54: case 55: case 56: case 57: return data.setUint16(MON_AT.moves + (what - 54) * 2, value, true);
       case 58: case 59: case 60: case 61: return data.setUint8(MON_AT.pp + what - 58, value);
@@ -89,6 +90,8 @@ export function setField(raw: Uint8Array, what: number, value: number): Uint8Arr
   });
 }
 
+/** Lo capturado y lo visto (`readers.ts`). */
+const DEX_SIZE = 0x1ac;
 /** El primer bolsillo de la mochila, donde van las Balls: objeto y cuántos, 4 bytes por hueco. */
 const BALLS = 0x18400;
 /** La primera caja: 30 Pokémon de 136 bytes. */
@@ -147,6 +150,23 @@ export function gameCommands(emu: Emulator & Memory, capabilities: CapabilityReg
     return caller.result();
   };
 
+  const player = () => {
+    const found = capabilities.get(PLAYER_BATTLE);
+    if (isUnavailable(found)) throw new Error(found.reason);
+    return found;
+  };
+  /** Lo del buzón del motor, si ya está puesto. */
+  const box = (name: Field) => {
+    const block = blockAt(word);
+    return block === null ? 0 : word(block + boxAt(name));
+  };
+  /** Lo que el código ha apuntado en el combate: el puesto de quien gana, cuál de su equipo y cuántos puntos. */
+  const gained = () => {
+    const at = blockAt(word)! + LOG_AT;
+    return Array.from({ length: Math.min(box('logged'), LOG_MAX) }, (_, i) => at + i * LOG_ENTRY).flatMap((entry) =>
+      Array.from({ length: PARTY.max }, (_, row) => entry + 4 + row * ROW).map((row) => [word(entry), read(row + ROW_SLOT, 1)[0] % PARTY.max, word(row)]).filter(([, , exp]) => exp > 0));
+  };
+
   const obey = (order: object): unknown => {
     const o = order as Order;
     const slot = (o.slot as number | undefined) ?? 0;
@@ -177,6 +197,10 @@ export function gameCommands(emu: Emulator & Memory, capabilities: CapabilityReg
       case 'exp': return change(slot, (raw) => grown(raw, o.exp as number));
       case 'set': return change(slot, (raw) => setField(raw, o.what as number, o.value as number));
       case 'code': return {};
+      /** Cómo va un reto entre jugadores. */
+      case 'info': return { result: player().outcome(), phase: box('phase'), versus: box('versus'), gained: gained() };
+      /** La Pokédex y lo que lleva cada uno, que un reto no puede cambiar. */
+      case 'details': return { dex: [...read(save() + program.save.pokedex, DEX_SIZE)], items: team().map((raw) => decodePartyPk5(raw)!.item) };
       case 'balls':
         if (o.give !== undefined) emu.write('main', save() + BALLS, new Uint8Array(Uint16Array.of(o.give as number, 5).buffer));
         return [...read(save() + BALLS, 16)];
@@ -268,8 +292,6 @@ export function gameCommands(emu: Emulator & Memory, capabilities: CapabilityReg
   return {
     obey,
     trace: () => {},
-    status(): never {
-      throw new Error('Los retos entre amigos todavía no están hechos en Blanco y Negro');
-    },
+    status: () => player().status(),
   };
 }

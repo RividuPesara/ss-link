@@ -1,7 +1,7 @@
 import { callTo } from '@ss-link/system-nds';
 import { describe, expect, test } from 'vitest';
 import { DUO_CODE as C } from '../test/fake-duo';
-import { BATTLE, FIXED, findDuoCode, TRAINER_EVENT, VERSUS_EVENT, WILD_EVENT } from './functions';
+import { BATTLE, FIXED, findDuoCode, originalIn, TRAINER_EVENT, VERSUS_EVENT, WILD_EVENT } from './functions';
 
 /** Un trozo de código con esas huellas en su sitio. Lo que cambia de una versión a otra va a cero. */
 function part(base: number, size: number, prints: (readonly [number, string])[]) {
@@ -44,6 +44,16 @@ const find = ({ fixed, events, battle }: ReturnType<typeof rom>) => findDuoCode(
 describe('las funciones de los combates en pareja', () => {
   test('salen todas de sus huellas', () => {
     expect(find(rom())).toEqual(C);
+  });
+
+  test('lo que hay en cada sitio que se cambia sale de su trozo, aunque se solapen', () => {
+    const parts = rom();
+    const at = (address: number) => originalIn(C, parts.fixed, parts.events, parts.battle)({ address, bytes: new Uint8Array(4) }).bytes;
+    const inBattle = [C.giveExp.at, ...Object.values(C.catches).map((c) => c.at), ...Object.values(C.expChecks)];
+    inBattle.forEach((address, i) => parts.battle.word(address & ~3, 0x11111111 + i));
+    for (const address of inBattle) expect(at(address), address.toString(16)).toEqual(parts.battle.code.slice(address - parts.battle.base, address - parts.battle.base + 4));
+    expect(new DataView(at(C.event.at).buffer).getUint32(0, true)).toBe(C.event.func);
+    expect(at(C.netCall.at)).toEqual(callTo(C.netCall.at, C.netCall.to));
   });
 
   test('si falta una, ninguna', () => {

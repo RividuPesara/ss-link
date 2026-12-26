@@ -215,7 +215,7 @@ export class Duel implements DuoBattle {
       const team = rawMons(before).map((raw) => toWire(raw, 'pk5'));
       if (team.length === 0 || !team.every((mon) => parseWirePokemon(mon))) return null;
       this.versusResult = null;
-      this.contest = { wager: 0, exp: false, double: false, before, prepared: false, started: false, gains: [], counted: 0, result: null, leftAt: null, closing: false };
+      this.contest = { wager: 0, exp: false, double: false, before, prepared: false, started: false, gains: Array.from({ length: PARTY.max }, () => NOTHING), counted: 0, result: null, leftAt: null, closing: false };
       for (const field of ['armed', 'armedWild'] as const) this.box(field, 0);
       this.begin('joining', 0, this.asRival());
       this.advance(this.script!);

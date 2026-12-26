@@ -1,6 +1,6 @@
 // Las funciones del juego que hacen falta para un combate en pareja (ADR 0038), por su huella. Se buscan en la ROM: el código
 // principal, el trozo de los eventos del mapa y el del combate. Los nombres son nuestros: no hay símbolos de este juego.
-import { MemoryView } from '@ss-link/core';
+import { type MemoryPiece, MemoryView } from '@ss-link/core';
 import { CodeFinder, fingerprint, inRam, type Overlay } from '@ss-link/system-nds';
 
 /** Del código principal. Las cuatro primeras, las de la conexión, están en ARM. */
@@ -180,5 +180,14 @@ export function findDuoCode(fixed: Overlay, events: Overlay, battle: Overlay): D
     removeItem,
     orders,
     battleNet,
+  };
+}
+
+/** Lo que tiene el juego en un sitio que se cambia. Los trozos se solapan: se sabe en cuál está por qué sitio es. */
+export function originalIn(code: DuoCode, fixed: Overlay, events: Overlay, battle: Overlay): (piece: MemoryPiece) => MemoryPiece {
+  const inBattle = [code.giveExp.at, ...Object.values(code.catches).map(({ at }) => at), ...Object.values(code.expChecks)];
+  return ({ address, bytes }) => {
+    const { base, code: raw } = inBattle.includes(address) ? battle : address === code.event.at || address === code.wild.at ? events : fixed;
+    return { address, bytes: raw.slice(address - base, address - base + bytes.length) };
   };
 }
