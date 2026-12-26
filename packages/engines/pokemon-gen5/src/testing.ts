@@ -128,7 +128,6 @@ export const installInteraction = map;
 export const mapChecks = map;
 export const mapProgram = map;
 export const setRepel = map;
-export const rematchTest = absent('las revanchas');
 export const travel = map;
 export const watchField = map;
 
@@ -174,6 +173,7 @@ const SAMPLES = [389, 317, 390, 0, 424, 150];
 export const mapSamples = () => ({ maps: program.maps, samples: SAMPLES });
 
 export { gameCommands } from './testing/commands';
+export { rematchTest } from './testing/rematch-test';
 
 /** Los papeles de cada prueba: entrenadores, casillas y mapas de muestra. */
 export const testData = (match: EngineMatch) => {

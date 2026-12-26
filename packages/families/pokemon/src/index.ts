@@ -25,6 +25,7 @@ export * from './names';
 export * from './nature';
 export * from './party-care';
 export * from './repel';
+export * from './script-orders';
 export * from './species';
 export * from './sprites';
 export * from './story';

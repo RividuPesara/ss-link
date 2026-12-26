@@ -35,6 +35,7 @@ describe('las pruebas que tocan', () => {
     expect(tests(gen4 + 'rematch/script.ts')).toEqual(got);
     expect(tests(gen4 + 'games/pt/rematch.ts')).toEqual(got);
     expect(tests(gen4 + 'testing/rematch-test.ts')).toEqual(got);
+    for (const file of ['rematch/script.ts', 'games/bw/rematch.ts', 'testing/rematch-test.ts']) expect(tests(gen5 + file)).toEqual(['IRBS:revancha', 'IRBS:revancha-mas']);
   });
 
   test('una herramienta de pruebas se prueba a sí misma', () => {

@@ -8,7 +8,7 @@ Queremos volver a combatir contra entrenadores y líderes ya vencidos (#395). El
 
 ## Decisión
 
-**Capacidad `REMATCH`**, sin respaldo de familia: `update(on)` en cada fotograma, que dice quién espera respuesta (`RematchAsk`: su entrenador y si es líder), y `answer(yes)`. Quien la usa no sabe cómo se hace esperar al personaje. En esta versión la ofrece la 4.ª generación.
+**Capacidad `REMATCH`**, sin respaldo de familia: `update(on)` en cada fotograma, que dice quién espera respuesta (`RematchAsk`: su entrenador y si es líder), y `answer(yes)`. Quien la usa no sabe cómo se hace esperar al personaje. La ofrecen los motores de la 4.ª y la 5.ª generación, cada uno con las órdenes de sus guiones; el montador de guiones (`ScriptOrders`) es de la familia.
 
 **El motor desvía el guion, y solo escribe datos.** La frase de un vencido acaba siempre igual: esperar botón, cerrar la ventana, soltar a todos y fin. Al llegar ahí, el motor lleva el puntero del intérprete a un guion nuestro, en la memoria libre, hecho con órdenes del propio juego.
 
@@ -16,8 +16,8 @@ Queremos volver a combatir contra entrenadores y líderes ya vencidos (#395). El
 - **Sí:** la presentación de siempre (los líderes, sin ella), la orden de combate y, al ganar, el final original. Perder es la derrota normal. **No se pasa por lo que el guion hace al vencer**, así que no se repiten ni la medalla ni la MT.
 - **No:** el final original.
 - **La marca de vencido no se toca.** Se mira al empezar a hablar: tras la primera victoria la frase es la misma, y ahí no se pregunta. En un líder se mira la medalla, como hace su guion.
-- **Solo con ese final exacto.** Si detrás hay otra cosa, la conversación sigue y no se pregunta.
-- **Los líderes son datos** de cada programa: mapa, guion, entrenador y medalla. El que no esté no pregunta.
+- **Solo con ese final exacto** (en Blanco y Negro, volver al guion común o, en un líder, llegar al fin tras algún salto). Si detrás hay otra cosa, la conversación sigue y no se pregunta.
+- **Los líderes son datos** de cada programa: mapa, guion, entrenador y medalla. El que no esté no pregunta. De los tres del primer gimnasio de Blanco y Negro solo pregunta el que te retó: los otros dos hablan como vencidos, pero no los has vencido.
 
 **El combate es uno corriente** para el resto de la app: se ofrece a la pareja e iguala niveles sin nada nuevo, y no hay formato de red.
 
@@ -34,5 +34,5 @@ Queremos volver a combatir contra entrenadores y líderes ya vencidos (#395). El
 
 - El entrenador lleva su equipo de siempre. Los equipos de revancha del teléfono y del Buscapelea siguen yendo por donde el juego los pone. El rival y el Alto Mando quedan fuera.
 - La experiencia y el dinero se pueden repetir sin límite: por eso está apagado de fábrica.
-- Un bloque más en la memoria libre, de 256 bytes, debajo del de hablar con los amigos.
-- Lo comprueba `tools/rematch`, con todos los líderes de HeartGold, Platino y Diamante.
+- Un bloque más en la memoria libre, de 256 bytes, debajo del de hablar con los amigos; en Blanco y Negro, de 320, debajo del de los combates en pareja.
+- Lo comprueba `tools/rematch`, con todos los líderes de HeartGold, Platino y Diamante, y los de Blanco y Negro.

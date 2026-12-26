@@ -64,7 +64,7 @@ In HeartGold, SoulSilver, Platinum, Diamond, Pearl or the Spanish Black and Whit
 
 ## Rematches
 
-In HeartGold, SoulSilver, Platinum, Diamond and Pearl, turn on **Revancha con entrenadores vencidos** (rematch with beaten Trainers) in **Ajustes → Partida** (settings → game). When you talk to a Trainer or a Gym Leader you have already beaten, a question appears once they finish speaking: **Combatir** (battle) or **Ahora no** (not now). It's off by default and applies to all your saves.
+In HeartGold, SoulSilver, Platinum, Diamond, Pearl or the Spanish Black and White, turn on **Revancha con entrenadores vencidos** (rematch with beaten Trainers) in **Ajustes → Partida** (settings → game). When you talk to a Trainer or a Gym Leader you have already beaten, a question appears once they finish speaking: **Combatir** (battle) or **Ahora no** (not now). It's off by default and applies to all your saves.
 
 - They bring their usual team. You earn experience and money, and losing works as in any battle. Leaders don't give the badge or the TM again.
 - On a controller, A battles and B says not now. On the keyboard, `Tab` and `Enter` choose, and `Esc` says not now.

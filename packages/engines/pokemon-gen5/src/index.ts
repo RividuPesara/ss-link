@@ -1,7 +1,7 @@
 import { type EnginePlugin, MEMORY, ROM, unavailable, WIDE_VIEW } from '@ss-link/core';
 import {
   BATTLE, DUO_BATTLE, EXP_SHARE, FRIEND_INTERACTION, GAME_TEXT, INSTANT_TEXT, LEARNSETS, LEVEL_CAP, MAP_ITEMS, ON_SCREEN, OVERWORLD, PARTY, PARTY_CARE,
-  PLAYER_BATTLE, POKEDEX, POSITION, REPEL, scanParty, SPRITES, STORY, WILD_ENCOUNTERS,
+  PLAYER_BATTLE, POKEDEX, POSITION, REMATCH, REPEL, scanParty, SPRITES, STORY, WILD_ENCOUNTERS,
 } from '@ss-link/family-pokemon';
 import { openArm9, openOverlay } from '@ss-link/system-nds';
 import { battleReader } from './battle';
@@ -16,6 +16,7 @@ import { learnsetReader } from './learnsets';
 import { createOverworld } from './overworld/overworld';
 import { partyCare } from './party-care';
 import { badgesReader, memoryReader, partyReader, pokedexReader, positionReader, saveIn } from './readers';
+import { GameRematch } from './rematch/rematch';
 import { gameRepel } from './repel';
 import { spriteReader } from './sprites';
 import { createStory } from './story/story';
@@ -68,6 +69,8 @@ export const gen5Engine: EnginePlugin = {
       // Curar lo hace el juego (ADR 0063), por el mismo camino que los amigos. El repelente (ADR 0065) solo cambia datos.
       ctx.capabilities.provide(PARTY_CARE, !version ? unknown : game && live ? partyCare(ctx, game, version, live, romFile) : noGame, 'engine'),
       ctx.capabilities.provide(REPEL, repel, 'engine'),
+      // La revancha contra un vencido (ADR 0071): lleva su guion a uno nuestro en la memoria libre, solo mientras se pide.
+      ctx.capabilities.provide(REMATCH, !version ? unknown : game && live ? new GameRematch({ ...game, gameId: version.gameId, field: live.field, save }) : noGame, 'engine'),
       // La historia compartida (ADR 0030): lo único que escribe en la partida para que se quede.
       ctx.capabilities.provide(STORY, !version ? unknown : live ? createStory(ctx, version, { read: live.field, unknown: live.unknown }) : noGame, 'engine'),
       // Más mundo a los lados (ADR 0064): solo cambia un dato de la cámara del mapa.

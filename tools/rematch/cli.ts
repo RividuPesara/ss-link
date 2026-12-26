@@ -20,8 +20,6 @@ import { toTheMap } from '../story/save-game';
 type Key = keyof typeof JOYPAD;
 const CASES = ['ganar', 'perder', 'no', 'sin-app', 'estado', 'hermanos', 'pareja'];
 const FACING: Key[] = ['UP', 'DOWN', 'LEFT', 'RIGHT'];
-/** Datos de un Pokémon, con los números de HG/SS (`monField`). */
-const MON = { level: 161, hp: 163, maxHp: 164, stats: [165, 166, 167, 168, 169] };
 
 const from = process.env.INIT_CWD ?? process.cwd();
 const args = process.argv.slice(2).filter((a) => a !== '--');
@@ -170,15 +168,8 @@ async function main() {
 
   ask({ op: 'prepare', evolution: false, solo: true });
   test.allBadges(emu);
-  const strong = (attack: number, hp: number) => {
-    for (const slot of [0, 1]) {
-      ask({ op: 'set', slot, what: MON.level, value: attack > 1 ? 100 : 5 });
-      for (const what of MON.stats) ask({ op: 'set', slot, what, value: attack });
-      ask({ op: 'set', slot, what: MON.maxHp, value: Math.max(hp, 20) });
-      ask({ op: 'set', slot, what: MON.hp, value: slot && hp === 1 ? 0 : hp });
-    }
-  };
-  strong(900, 900);
+  const strength = (strong: boolean) => test.strength((order) => ask(order as Order), strong);
+  strength(true);
   // La carga de las tablas de la ROM que usan los combates retenidos va por promesas.
   duel.expect(true);
   await pause(1500);
@@ -190,11 +181,11 @@ async function main() {
   type Place = Awaited<ReturnType<typeof test.leaders>>[number];
   const goTo = (place: Place) => {
     const walk = place.walk;
-    ask({ op: 'flag', id: 1360 + place.trainer, value: true });
+    ask({ op: 'flag', id: test.trainerFlag + place.trainer, value: true });
     if (place.hiddenBy) ask({ op: 'flag', id: place.hiddenBy, value: false });
     for (const flag of place.flags ?? []) ask({ op: 'flag', id: flag, value: true });
     if (place.variable) ask({ op: 'variable', id: place.variable[0], value: place.variable[1] });
-    ask({ op: 'travel', map: place.map, x: place.x, y: place.y, facing: FACING.indexOf(walk) });
+    ask({ op: 'travel', map: place.map, x: place.x, y: place.y, height: place.height, facing: FACING.indexOf(walk) });
     run(420);
     if (place.walk === 'UP') test.sameFloor(emu, place);
     for (let i = 0; i < 6; i++) run(16, [walk]);
@@ -211,7 +202,7 @@ async function main() {
   const ordinary: Place = { ...approaching, walk: approaching.walk ?? 'UP' };
   for (now of cases) {
     reset();
-    if (now === 'perder') strong(1, 1);
+    if (now === 'perder') strength(false);
     const place = now === 'hermanos' ? test.twins : ordinary;
     goTo(place);
     const before = test.story(emu);

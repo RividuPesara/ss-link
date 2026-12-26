@@ -15,6 +15,8 @@ export interface RematchPlace {
   map: number;
   x: number;
   y: number;
+  /** Donde el viaje la pide, en casillas. */
+  height?: number;
   walk: 'UP' | 'DOWN' | 'LEFT' | 'RIGHT';
   /** La marca que lo esconde, si tiene. */
   hiddenBy?: number;
@@ -25,6 +27,8 @@ export interface RematchPlace {
 }
 
 const EVENTS_COLUMN = 16;
+/** Datos de un Pokémon, con los números de HG/SS (`monField`). */
+const MON = { level: 161, hp: 163, maxHp: 164, stats: [165, 166, 167, 168, 169] };
 /** Dos hermanos que combaten juntos, uno al lado del otro. */
 const TWINS: Record<string, RematchPlace> = {
   hgss: { trainer: 81, map: 41, x: 390, y: 212, walk: 'UP' },
@@ -55,6 +59,16 @@ export function rematchTest(match: EngineMatch) {
   };
   return {
     twins: TWINS[name === 'hgss' ? 'hgss' : 'sinnoh'],
+    trainerFlag: program.trainerFlagBase,
+    /** Un equipo que gana a cualquiera, o que pierde. */
+    strength(ask: (order: { op: string; [key: string]: unknown }) => unknown, strong: boolean) {
+      for (const slot of [0, 1]) {
+        ask({ op: 'set', slot, what: MON.level, value: strong ? 100 : 5 });
+        for (const what of MON.stats) ask({ op: 'set', slot, what, value: strong ? 900 : 1 });
+        ask({ op: 'set', slot, what: MON.maxHp, value: strong ? 900 : 20 });
+        ask({ op: 'set', slot, what: MON.hp, value: strong ? 900 : 1 - slot });
+      }
+    },
     /** Dónde está cada líder, según los eventos de su mapa. */
     async leaders(rom: RomReader): Promise<RematchPlace[]> {
       const file = (await romFiles(rom)).open(mapItems.events);
