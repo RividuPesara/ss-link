@@ -50,7 +50,7 @@ import { exitCode, game, required, requireSameProgram, UnavailableTest } from '.
 import type { TestData } from '../engines';
 import type { FriendPanelMsg } from '../../packages/features/friend-panel/src/messages';
 import { forkCase, IN_BATCH, NOT_AVAILABLE, runBatch, takeSlot } from './batch';
-import { isCase } from './cases';
+import { isCase, menuPlace } from './cases';
 import { battleButton } from '../battle/field';
 import type { WirePacket } from './orders';
 import { Player, type Point, type Save } from './remote';
@@ -541,17 +541,19 @@ async function fight(room: Room, name: string, dropAt?: { time: number; who: Pla
 function buttonsOf(room: Room): (i: number) => Promise<{ keys?: string[]; touch?: Point }[]> {
   const plans: (string | Point)[][] = [[], []];
   const down = [0, 0];
+  const onField = [0, 0];
   const slots: Point[] = [[64, 24], [190, 40], [64, 72], [190, 80], [64, 120], [190, 128]];
   return async (i) => {
     if (i % 8 === 0) {
       for (const [n, p] of [room.a, room.b].entries()) {
         if (p === room.left || plans[n].length) continue;
         const { player } = await p.ask<Sides>({ op: 'battle' });
+        onField[n] = player?.active[0] ?? onField[n];
         down[n] = player && player.active.length === 0 && player.mons.some((m) => m.hp > 0) ? down[n] + 1 : 0;
         // Un rato después de caer: antes está la frase.
-        // El menú enseña primero al que estaba en el campo: si el primero que queda no está en su sitio, de vez en cuando se prueba otro.
+        // El menú enseña primero al que estaba en el campo: si aun así no se acierta, de vez en cuando se prueba otro.
         const standing = player ? player.mons.flatMap((m, slot) => (m.hp > 0 ? [slot] : [])) : [];
-        if (down[n] > 2) plans[n] = ['B', '', 'B', '', 'B', '', slots[(standing[0] + (down[n] % 3 ? 0 : down[n] / 3 - 1)) % player!.mons.length], '', '', '', '', '', '', [128, 110], '', ''];
+        if (down[n] > 2) plans[n] = ['B', '', 'B', '', 'B', '', slots[(menuPlace(standing[0], onField[n]) + (down[n] % 3 ? 0 : down[n] / 3 - 1)) % player!.mons.length], '', '', '', '', '', '', [128, 110], '', ''];
       }
     }
     return plans.map((plan) => {
@@ -742,6 +744,10 @@ async function scenario(name: string): Promise<void> {
         for (let i = 0; i < 4; i++) for (const [what, value] of [[54 + i, 58], [58 + i, 15]]) await p.ask({ op: 'set', slot, what, value });
         for (const what of [163, 164]) await p.ask({ op: 'set', slot, what, value: 900 });
       }
+    }
+    if (name === 'ganar' && data.buttons) {
+      // PS de sobra: se mira lo que cobran los dos de B, y quien cae antes que los rivales no cobra.
+      for (const p of [a, b]) for (const slot of [0, 1]) for (const what of [163, 164]) await p.ask({ op: 'set', slot, what, value: 200 });
     }
     // El que se queda lo pelea a solas.
     if (name.startsWith('se-va-b') && data.buttons) {
