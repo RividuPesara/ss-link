@@ -33,6 +33,7 @@ import { FrameMailbox } from './frame-mailbox';
 import { SoundSpeed } from './sound-speed';
 import { SpeedGovernor } from './speed-governor';
 import { DAY_TIMES, SPEEDS, STATE_SLOTS, WIDE_RATIOS, type FromEngine, type SaveBinding, type ToEngine } from './protocol';
+import { texts, type Texts } from '../texts';
 import { packState, unpackState } from './state-file';
 
 /** Fotogramas que se recuperan de una vez, a 1×, si el bucle se retrasa. */
@@ -110,7 +111,6 @@ function validStateOrder(m: StateOrder): { action: 'save' | 'load'; slot: number
   if (m.action !== 'save' && m.action !== 'load') return null;
   return Number.isInteger(m.slot) && m.slot >= 1 && m.slot <= STATE_SLOTS ? { action: m.action, slot: m.slot } : null;
 }
-const message = (err: unknown) => (err instanceof Error ? err.message : String(err)) || 'error sin mensaje';
 
 export class EngineHost {
   private readonly mailbox = new FrameMailbox();
@@ -188,7 +188,10 @@ export class EngineHost {
   private imageAt = -Infinity;
   private readonly now: () => number;
 
+  private readonly t: Texts['engine'];
+
   constructor(private readonly deps: EngineHostDeps) {
+    this.t = texts[deps.locale].engine;
     this.now = deps.now ?? (() => performance.now());
     deps.emulator.onVideo((f) => this.mailbox.put(f));
     deps.emulator.onAudio((s) => {
@@ -243,19 +246,21 @@ export class EngineHost {
     if (m.t === 'stop') return this.stop();
   }
 
+  private readonly why = (err: unknown): string => (err instanceof Error ? err.message : String(err)) || this.t.noMessage;
+
   private async load(romPath: string, binding?: SaveBinding): Promise<void> {
     const { emulator, storage, plugins, post } = this.deps;
     if (this.loadRequested) {
-      return post({ t: 'error', message: 'Este proceso ya cargó una ROM: cada ROM necesita un proceso del motor nuevo' });
+      return post({ t: 'error', message: this.t.alreadyLoaded });
     }
     this.loadRequested = true;
     try {
       const file = this.deps.romFile(romPath);
       const id = await identifyRom(file, romPath, plugins);
-      if (!id) return post({ t: 'error', message: 'Ningún sistema reconoce esta ROM' });
+      if (!id) return post({ t: 'error', message: this.t.unknownRom });
 
       if (this.stopped) return;
-      if (binding && binding.sha1 !== id.rom.sha1) return post({ t: 'error', message: 'La ROM ha cambiado desde que se eligió' });
+      if (binding && binding.sha1 !== id.rom.sha1) return post({ t: 'error', message: this.t.romChanged });
       const system = plugins.systems.find((s) => s.id === id.rom.systemId);
       // Solo se lee entera para cambiarla (ADR 0072): `readFile` no admite 2 GB. Si no, el emulador abre el archivo por su cuenta.
       const rom = system?.soundPacing ? await this.deps.readRom(romPath) : null;
@@ -272,7 +277,7 @@ export class EngineHost {
       this.slots = await this.stateTimes();
       if (this.stopped) return;
       if (saved && !emulator.writeSaveRam(saved)) {
-        return post({ t: 'error', message: 'El núcleo no aceptó la partida guardada; no se carga para no sobrescribirla' });
+        return post({ t: 'error', message: this.t.saveRejected });
       }
       this.lastSaved = emulator.saveRam();
       this.pendingBackup = this.onDisk = saved;
@@ -312,7 +317,7 @@ export class EngineHost {
       this.owed = 0;
       this.cancelLoop = (this.deps.schedule ?? everyTick)(() => this.step());
     } catch (err) {
-      post({ t: 'error', message: `No se pudo cargar la ROM: ${message(err)}` });
+      post({ t: 'error', message: this.t.loadFailed(this.why(err)) });
     }
   }
 
@@ -381,17 +386,17 @@ export class EngineHost {
 
   private async saveState(slot: number): Promise<void> {
     // Un estado así no se podría cargar: el otro juego del combate no estaría (ADR 0038).
-    if (this.inDuoBattle()) return this.stateDone(false, 'No se puede guardar un estado en mitad de un combate en pareja');
+    if (this.inDuoBattle()) return this.stateDone(false, this.t.states.saveInDuo);
     const data = this.deps.emulator.saveState(); // entre dos tandas de fotogramas: nunca a mitad de una
-    if (!data) return this.stateDone(false, 'No se puede guardar un estado ahora');
+    if (!data) return this.stateDone(false, this.t.states.cannotSave);
     try {
       await this.deps.storage.put(this.stateKey(slot), packState({ rom: this.romSha1, core: this.deps.coreVersion ?? '' }, data));
     } catch (err) {
-      return this.stateDone(false, `No se pudo guardar el estado ${slot}: ${message(err)}`);
+      return this.stateDone(false, this.t.states.saveFailed(slot, this.why(err)));
     }
     this.slots[slot - 1] = Date.now();
     this.deps.post({ t: 'states', ...this.states() });
-    this.stateDone(true, `Estado ${slot} guardado`);
+    this.stateDone(true, this.t.states.saved(slot));
   }
 
   private async loadState(slot: number): Promise<void> {
@@ -399,50 +404,50 @@ export class EngineHost {
     try {
       file = await this.deps.storage.get(this.stateKey(slot));
     } catch (err) {
-      return this.stateDone(false, `No se pudo leer el estado ${slot}: ${message(err)}`);
+      return this.stateDone(false, this.t.states.readFailed(slot, this.why(err)));
     }
-    if (!file) return this.stateDone(false, `El hueco ${slot} está vacío`);
+    if (!file) return this.stateDone(false, this.t.states.empty(slot));
     const state = unpackState(file);
-    if (!state) return this.stateDone(false, `El estado ${slot} no se entiende: el archivo está dañado`);
-    if (state.meta.rom !== this.romSha1) return this.stateDone(false, `El estado ${slot} es de otra ROM`);
-    await this.withSaveWritten(`No se cargó el estado ${slot}`, () => {
+    if (!state) return this.stateDone(false, this.t.states.damaged(slot));
+    if (state.meta.rom !== this.romSha1) return this.stateDone(false, this.t.states.otherRom(slot));
+    await this.withSaveWritten((why) => this.t.states.notLoaded(slot, why), () => {
       const before = this.deps.emulator.saveState();
-      if (!before) return this.stateDone(false, 'No se puede cargar un estado ahora');
+      if (!before) return this.stateDone(false, this.t.states.cannotLoad);
       // Cargar en mitad de un combate en pareja es irse de él, y no se puede volver: el otro ya no estaría.
       const leaving = this.inDuoBattle();
       if (!this.restore(state.data)) {
         this.deps.emulator.loadState(before); // por si el emulador se quedó a medias
-        return this.stateDone(false, `No se pudo cargar el estado ${slot}: el emulador no lo acepta`);
+        return this.stateDone(false, this.t.states.loadRejected(slot));
       }
       this.undo = leaving ? null : before;
       this.deps.post({ t: 'states', ...this.states() });
-      this.stateDone(true, leaving ? `Estado ${slot} cargado: el combate en pareja no cuenta, y esta carga no se puede deshacer` : `Estado ${slot} cargado`);
+      this.stateDone(true, leaving ? this.t.states.loadedLeavingDuo(slot) : this.t.states.loaded(slot));
     });
   }
 
   private async undoLoad(): Promise<void> {
     const before = this.undo;
-    if (!before) return this.stateDone(false, 'No hay ninguna carga que deshacer');
-    await this.withSaveWritten('No se deshizo la carga', () => {
-      if (!this.restore(before)) return this.stateDone(false, 'No se pudo deshacer la carga: el emulador no la acepta');
+    if (!before) return this.stateDone(false, this.t.states.nothingToUndo);
+    await this.withSaveWritten((why) => this.t.states.notUndone(why), () => {
+      if (!this.restore(before)) return this.stateDone(false, this.t.states.undoRejected);
       this.undo = null;
       this.deps.post({ t: 'states', ...this.states() });
-      this.stateDone(true, 'Carga deshecha');
+      this.stateDone(true, this.t.states.undone);
     });
   }
 
   /**
    * Carga (`load`) con la partida ya escrita: antes lleva al disco lo que el juego haya guardado y aún no se haya
    * escrito (el guardado periódico tarda hasta 5 s), porque después de cargar ya no se escribiría. Mientras, el juego no
-   * avanza, así que no puede volver a guardar a medias. Si esa escritura falla, no carga y lo avisa con `why`; si
+   * avanza, así que no puede volver a guardar a medias. Si esa escritura falla, no carga y lo avisa con `failed`; si
    * entretanto se ha parado el motor, tampoco carga.
    */
-  private async withSaveWritten(why: string, load: () => void): Promise<void> {
+  private async withSaveWritten(failed: (why: string) => string, load: () => void): Promise<void> {
     this.settling = true;
     try {
       // Va detrás de las escrituras que ya estén en cola, y con el juego parado no se añade ninguna.
-      const failure = await this.flushSave().then(() => null, message);
-      if (failure !== null) return this.stateDone(false, `${why}: antes había que escribir la partida guardada y no se pudo (${failure})`);
+      const failure = await this.flushSave().then(() => null, this.why);
+      if (failure !== null) return this.stateDone(false, failed(failure));
       if (this.session && !this.stopped) load();
     } finally {
       this.settling = false;
@@ -591,7 +596,7 @@ export class EngineHost {
     this.reportSpeed(t);
     if (t - this.savedAt >= SAVE_EVERY_MS) {
       this.savedAt = t;
-      this.flushSave().catch((err) => this.deps.post({ t: 'error', message: `No se pudo guardar la partida: ${message(err)}`, saving: true }));
+      this.flushSave().catch((err) => this.deps.post({ t: 'error', message: this.t.saveFailed(this.why(err)), saving: true }));
     }
     if (imageDue && this.sendFrame(t) && refreshAt !== null) this.imageAt = refreshAt;
     if (n > 0) this.measure(n, t);
@@ -688,8 +693,7 @@ export class EngineHost {
       await this.deps.storage.put(`${this.key}.bak`, this.pendingBackup);
     } catch (err) {
       throw new Error(
-        `no se pudo hacer la copia de seguridad (${message(err)}); la partida guardada no se ha tocado. ` +
-          'Libera espacio o cierra el programa que tenga abierto el .sav.bak; se reintenta en unos segundos',
+        this.t.backupFailed(this.why(err)),
         { cause: err },
       );
     }
@@ -703,8 +707,7 @@ export class EngineHost {
       await this.deps.storage.put(`${this.key}.estado.bak`, this.beforeStateBackup);
     } catch (err) {
       throw new Error(
-        `no se pudo hacer la copia de seguridad de antes del estado (${message(err)}); la partida guardada no se ha tocado. ` +
-          'Libera espacio o cierra el programa que tenga abierto el .sav.estado.bak; se reintenta en unos segundos',
+        this.t.stateBackupFailed(this.why(err)),
         { cause: err },
       );
     }
@@ -714,7 +717,7 @@ export class EngineHost {
   /** Al cambiar, congela los fotogramas pero conserva el bucle hasta confirmar la escritura. */
   async stop(changing = false): Promise<void> {
     const checkBattle = () => {
-      if (changing && this.inDuoBattle()) throw Error('No puedes cambiar de juego durante un combate en pareja.');
+      if (changing && this.inDuoBattle()) throw Error(this.t.duoBattle);
     };
     checkBattle();
     this.stopped = true;
@@ -723,7 +726,7 @@ export class EngineHost {
       try {
         await this.flushSave();
       } catch (err) {
-        const reason = `No se pudo guardar la partida: ${message(err)}`;
+        const reason = this.t.saveFailed(this.why(err));
         if (changing) throw Error(reason, { cause: err });
         this.deps.post({ t: 'error', message: reason });
       }

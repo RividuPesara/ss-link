@@ -44,14 +44,14 @@ function sessionOf(gameCode: string) {
 test('con Platino, todas las funcionalidades están disponibles y la columna no avisa de nada', () => {
   const session = sessionOf('CPUS');
   expect(session.features.map((f) => f.id)).toContain('friends-on-map');
-  expect(gameWarnings({ level: 'exact', features: session.features })).toEqual([]);
+  expect(gameWarnings({ locale: 'es', level: 'exact', features: session.features })).toEqual([]);
   session.dispose();
 });
 
 test.each([['Diamante', 'ADAS'], ['Perla', 'APAE']])('con %s, todas las funcionalidades están disponibles y la columna no avisa de nada', (_, code) => {
   const session = sessionOf(code);
   expect(session.features.map((f) => f.id)).toContain('friends-on-map');
-  expect(gameWarnings({ level: 'exact', features: session.features })).toEqual([]);
+  expect(gameWarnings({ locale: 'es', level: 'exact', features: session.features })).toEqual([]);
   session.dispose();
 });
 

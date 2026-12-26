@@ -10,7 +10,7 @@ function setup() {
   const path = join(root, 'Juego.nds');
   writeFileSync(path, romWithCode('IPGS'));
   const file = join(root, 'rom-library.json');
-  const lib = desktopLibrary(root, async () => -1);
+  const lib = desktopLibrary(root, async () => -1, 'es');
   return { root, path, file, lib, cleanup: () => rmSync(root, { recursive: true, force: true }) };
 }
 
@@ -24,7 +24,7 @@ test('la lista sobrevive al reinicio y --rom respeta una partida reservada', asy
   expect(await s.lib.add(s.path)).toBeNull();
   const entry = await s.lib.add(s.path, true);
   expect(entry).toMatchObject({ save: 'Juego', game: 'soul-silver', version: expect.any(String) });
-  const again = desktopLibrary(s.root, async () => -1);
+  const again = desktopLibrary(s.root, async () => -1, 'es');
   expect((await again.add(s.path))?.id).toBe(entry?.id);
   expect(readFileSync(save, 'utf8')).toBe('partida');
 });

@@ -1,9 +1,10 @@
 import { RoomClient } from '@ss-link/adapter-network-websocket';
-import type { PlacedScreen } from '@ss-link/core';
+import type { Locale, PlacedScreen } from '@ss-link/core';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { SPEEDS, WIDE_RATIOS, type FromEngine } from '../engine/protocol';
 import type { SslinkApi } from '../preload/preload';
+import { texts } from '../texts';
 import { Audio } from './audio';
 import { ControlsTab } from './ControlsTab';
 import { emoteOf, loadControls, saveControls } from './controls';
@@ -27,7 +28,6 @@ import { noticeIn, useNotices } from './notices';
 import { GameTab } from './GameTab';
 import { LayoutTab } from './LayoutTab';
 import { enterRoom } from './Room';
-import { LOCALE } from '../locale';
 import { RoomCard } from './RoomCard';
 import { RoomChat } from './room-chat';
 import { linkRoomToEngine } from './room-link';
@@ -57,7 +57,8 @@ const FEATURES = [...new Set([...[featureUis, IN_SETTINGS, IN_HERE, OVER_GAME].f
 /** Los amigos en el mapa: los emotes de las teclas 1 a 8 y el motivo de su aviso son suyos (ADR 0048). */
 const FRIENDS_ON_MAP = 'friends-on-map';
 
-export function App() {
+export function App({ locale }: { locale: Locale }) {
+  const t = texts[locale];
   const game = useRef<HTMLDivElement>(null);
   const canvases = useRef<(HTMLCanvasElement | null)[]>([]);
   /** Los de la imagen con filtro, encima de los otros. */
@@ -108,8 +109,8 @@ export function App() {
   const modal = settingsOpen || !!changing;
   const [padName, setPadName] = useState<string | null>(null);
   /** Para quien lee fuera de React (el bucle del mando, los atajos): siempre al día. */
-  const live = useRef({ controls, settingsOpen, shownWide, filter: settings.filter, resolution: settings.resolution });
-  live.current = { controls, settingsOpen: modal, shownWide, filter: settings.filter, resolution: settings.resolution };
+  const live = useRef({ t, controls, settingsOpen, shownWide, filter: settings.filter, resolution: settings.resolution });
+  live.current = { t, controls, settingsOpen: modal, shownWide, filter: settings.filter, resolution: settings.resolution };
   const inputNow = useRef<Input | null>(null);
   const padPress = useRef(new Set<(button: number) => void>());
   const shortcutKeys = useRef<ShortcutListener | null>(null);
@@ -121,7 +122,7 @@ export function App() {
     };
     window.addEventListener('message', onPort);
     window.sslink.onEngineCrashed((code) => {
-      setError(`El motor se ha cerrado inesperadamente (código ${code}). Puedes volver a cargar la ROM.`);
+      setError(live.current.t.app.crashed(code));
       setChanging(null);
       setStatus('');
       setClient(null); // ese motor ya no existe: la sala deja de anunciar su juego
@@ -240,6 +241,8 @@ export function App() {
   useEffect(() => input?.setSuspended(modal), [input, modal]);
   useEffect(() => shortcutKeys.current?.setSuspended(modal), [modal]);
 
+  useEffect(() => void (document.documentElement.lang = locale), [locale]);
+
   // Los ajustes: se recuerdan, y cada uno llega a quien le toca.
   useEffect(() => saveSettings(window.localStorage, saved), [saved]);
   useLayoutEffect(() => {
@@ -284,7 +287,7 @@ export function App() {
     const speed = SPEEDS[SPEEDS.indexOf(settings.speed) + (shortcut === 'faster' ? 1 : -1)] ?? settings.speed;
     change({ speed });
     // Con la ventana normal ya se ve en el icono de Opciones.
-    if (document.fullscreenElement) notify(times(speed), { ms: SPEED_NOTICE_MS, kind: 'speed' });
+    if (document.fullscreenElement) notify(times(speed, locale), { ms: SPEED_NOTICE_MS, kind: 'speed' });
   };
   useEffect(() => {
     const sub = listenShortcuts(window, (s) => shortcuts.current(s), live.current.controls.keyboard);
@@ -328,7 +331,7 @@ export function App() {
       for (const line of c.lines) {
         if (line.id <= seen) continue;
         seen = line.id;
-        if (line.kind !== 'msg') notify(`${line.name} ${line.kind === 'joined' ? 'ha entrado en la sala' : 'ha salido de la sala'}`);
+        if (line.kind !== 'msg') notify(live.current.t.app[line.kind](line.name));
       }
     });
     return () => {
@@ -346,14 +349,14 @@ export function App() {
   }, [room, client]);
 
   function requestGame() {
-    if (saveFailed.current) return setError('No se pudo guardar la partida. Espera al siguiente guardado antes de cambiar de juego.');
+    if (saveFailed.current) return setError(t.app.waitForSave);
     setChanging('confirm');
   }
 
   async function changeGame() {
     setChanging('saving');
     try {
-      if (saveFailed.current) throw Error('No se pudo guardar la partida.');
+      if (saveFailed.current) throw Error(t.app.saveFailed);
       await window.sslink.changeGame();
       setSession(null);
       setClient(null);
@@ -371,7 +374,7 @@ export function App() {
     setError(null);
     saveFailed.current = false;
     setSession(null);
-    setStatus('Cargando…');
+    setStatus(live.current.t.app.loading);
     setRoomForm(null);
     playing.current = null;
     try {
@@ -380,32 +383,32 @@ export function App() {
       game.current?.focus();
     } catch (err) {
       setStatus('');
-      setError(`No se pudo cargar: ${romError(err)}`);
+      setError(live.current.t.app.loadFailed(romError(err)));
     }
   }
 
-  const featureUi = (id: string, Ui = featureUis[id]) => <Ui key={id} channel={client!.channel(id)} locale={LOCALE} />;
-  const warnings = session ? gameWarnings({ ...session, now: featureNow }) : [];
+  const featureUi = (id: string, Ui = featureUis[id]) => <Ui key={id} channel={client!.channel(id)} locale={locale} />;
+  const warnings = session ? gameWarnings({ ...session, now: featureNow, locale }) : [];
   const overGame = (screens: PlacedScreen[], size: { width: number; height: number }) => (
     <>
       {Object.entries(OVER_GAME)
         .filter(([id]) => available(id))
         .map(([id, Ui]) => (
-          <Ui key={id} channel={client!.channel(id)} locale={LOCALE} screens={screens} width={size.width} height={size.height} />
+          <Ui key={id} channel={client!.channel(id)} locale={locale} screens={screens} width={size.width} height={size.height} />
         ))}
     </>
   );
 
   return (
     <>
-      <UpdateBar api={window.sslink} inert={modal} />
+      <UpdateBar locale={locale} api={window.sslink} inert={modal} />
       {error && (
         <p className="error" inert={modal}>
           {error}
         </p>
       )}
       <main inert={modal} className={home ? 'home' : settings.column ? undefined : 'no-column'}>
-        {home ? <Selector api={window.sslink.library} play={load} /> : (
+        {home ? <Selector locale={locale} api={window.sslink.library} play={load} /> : (
           <GameView
             screens={session?.screens ?? []}
             status={status}
@@ -423,8 +426,9 @@ export function App() {
           />
         )}
         <Toolbar
+          locale={locale}
           game={session && { label: session.label, path: lastRom ?? '', savedAt: session.savedAt, keepsSound: session.keepsSound }}
-          home={home && (room?.client ? <HomeRoom room={room.client} open={roomForm} onOpen={setRoomForm} /> : <></>)}
+          home={home && (room?.client ? <HomeRoom locale={locale} room={room.client} open={roomForm} onOpen={setRoomForm} /> : <></>)}
           onPick={requestGame}
           settings={settings}
           onChange={change}
@@ -459,7 +463,7 @@ export function App() {
                     focusGame={() => game.current?.focus()}
                     render={(id, shows) => {
                       const Ui = IN_HERE[id];
-                      return <Ui channel={client!.channel(id)} locale={LOCALE} shows={shows} />;
+                      return <Ui channel={client!.channel(id)} locale={locale} shows={shows} />;
                     }}
                   />
                 )
@@ -471,7 +475,7 @@ export function App() {
                   <RoomCard
                     key="room"
                     room={room.client}
-                    locale={LOCALE}
+                    locale={locale}
                     appVersion={room.version}
                     chat={chat}
                     game={session?.label ?? null}
@@ -491,37 +495,39 @@ export function App() {
       </main>
       {changing && (
         <div className="modal-backdrop">
-          <div className="modal" role="dialog" aria-modal="true" aria-label="Cambiar de juego"
+          <div className="modal" role="dialog" aria-modal="true" aria-label={t.changeGame.label}
             onKeyDown={e => { if (changing === 'confirm' && e.key === 'Escape') setChanging(null); }}>
-            <strong>¿Cambiar de juego?</strong>
-            <p>Guarda dentro del juego antes de salir. Perderás el progreso sin guardar. La sala y el chat seguirán abiertos.</p>
-            <button autoFocus disabled={changing === 'saving'} onClick={() => setChanging(null)}>Cancelar</button>
-            <button className="primary" disabled={changing === 'saving'} onClick={changeGame}>{changing === 'saving' ? 'Guardando…' : 'Volver al selector'}</button>
+            <strong>{t.changeGame.title}</strong>
+            <p>{t.changeGame.detail}</p>
+            <button autoFocus disabled={changing === 'saving'} onClick={() => setChanging(null)}>{t.cancel}</button>
+            <button className="primary" disabled={changing === 'saving'} onClick={changeGame}>{changing === 'saving' ? t.changeGame.saving : t.changeGame.confirm}</button>
           </div>
         </div>
       )}
       {settingsOpen && (
         <SettingsWindow
+          locale={locale}
           start={session ? 'game' : 'look'}
           tabs={[
-            { id: 'game', label: 'Partida', content: <GameTab loaded={!!session}>{Object.keys(IN_SETTINGS).filter(available).map((id) => featureUi(id, IN_SETTINGS[id]))}</GameTab> },
+            { id: 'game', label: t.settings.tabs.game, content: <GameTab locale={locale} loaded={!!session}>{Object.keys(IN_SETTINGS).filter(available).map((id) => featureUi(id, IN_SETTINGS[id]))}</GameTab> },
             {
               id: 'look',
-              label: 'Aspecto',
+              label: t.settings.tabs.look,
               content: (
                 <>
-                  <h3>Tema</h3>
-                  <ThemeTab theme={settings.theme} onPick={(theme) => change({ theme })} />
-                  <LayoutTab settings={settings} onChange={change} />
+                  <h3>{t.look.theme}</h3>
+                  <ThemeTab locale={locale} theme={settings.theme} onPick={(theme) => change({ theme })} />
+                  <LayoutTab locale={locale} settings={settings} onChange={change} />
                 </>
               ),
             },
-            { id: 'video', label: 'Vídeo', content: <VideoTab resolution={settings.resolution} opened={session && session.resolution} filter={settings.filter} wide={settings.wide} canWiden={session && session.canWiden} onChange={change} /> },
+            { id: 'video', label: t.settings.tabs.video, content: <VideoTab locale={locale} resolution={settings.resolution} opened={session && session.resolution} filter={settings.filter} wide={settings.wide} canWiden={session && session.canWiden} onChange={change} /> },
             {
               id: 'controls',
-              label: 'Controles',
+              label: t.settings.tabs.controls,
               content: (
                 <ControlsTab
+                  locale={locale}
                   controls={controls}
                   onChange={setControls}
                   padName={padName}
@@ -535,9 +541,9 @@ export function App() {
             },
             {
               id: 'debug',
-              label: 'Diagnóstico',
+              label: t.settings.tabs.debug,
               apart: true,
-              content: <DebugTab info={debugInfo({ version: DEV_VERSION ?? room?.version ?? null, session, speed: settings.speed, realSpeed, padName })} />,
+              content: <DebugTab locale={locale} info={debugInfo({ version: DEV_VERSION ?? room?.version ?? null, session, speed: settings.speed, realSpeed, padName, locale })} />,
             },
           ]}
           onClose={() => {

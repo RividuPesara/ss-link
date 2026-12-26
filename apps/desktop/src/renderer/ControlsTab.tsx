@@ -1,11 +1,13 @@
 // Ajustes → Controles: qué tecla y qué botón del mando hacen cada cosa.
-import type { Disposable } from '@ss-link/core';
+import type { Disposable, Locale } from '@ss-link/core';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { ACTION_NAMES, buttonLabel, keyLabel } from './control-names';
+import { texts } from '../texts';
+import { actionName, buttonLabel, keyLabel } from './control-names';
 import { APP_SHORTCUTS, assign, DEFAULT_CONTROLS, CONSOLE_BUTTONS, RESERVED_KEYS, STICK_DIRECTIONS, type Action, type Controls, type Device } from './controls';
 
 export interface ControlsTabProps {
   controls: Controls;
+  locale: Locale;
   onChange(controls: Controls): void;
   /** El nombre del mando conectado, o null. */
   padName: string | null;
@@ -19,9 +21,9 @@ type Capture = { device: Device; action: Action } | null;
 
 /** Lo que dura resaltada la fila que se ha quedado sin tecla. */
 const FLASH_MS = 1500;
-const WHERE: Record<Device, string> = { keyboard: 'teclado', gamepad: 'mando' };
 
 export function ControlsTab(p: ControlsTabProps) {
+  const t = texts[p.locale].controls;
   const [capturing, setCapturing] = useState<Capture>(null);
   const [flash, setFlash] = useState<Action | null>(null);
   const latest = useRef(p);
@@ -84,16 +86,16 @@ export function ControlsTab(p: ControlsTabProps) {
 
   const cell = (device: Device, action: Action) => {
     const code = p.controls[device][action];
-    const name = device === 'keyboard' ? keyLabel(code as string | null) : buttonLabel(code as number | null);
+    const name = device === 'keyboard' ? keyLabel(code as string | null, p.locale) : buttonLabel(code as number | null, p.locale);
     const here = capturing?.device === device && capturing.action === action;
     return (
       <td>
         <span className="binding">
-          <button type="button" aria-label={`${ACTION_NAMES[action]}, ${WHERE[device]}: ${here ? 'esperando' : name}`} aria-pressed={here} onClick={() => capture(here ? null : { device, action })}>
-            {here ? (device === 'keyboard' ? 'Pulsa una tecla…' : 'Pulsa un botón…') : name}
+          <button type="button" aria-label={t.binding[device](actionName(action, p.locale), here ? t.waiting : name)} aria-pressed={here} onClick={() => capture(here ? null : { device, action })}>
+            {here ? t.press[device] : name}
           </button>
           {code !== null && !here && (
-            <button type="button" className="clear" aria-label={`Quitar ${ACTION_NAMES[action]} del ${WHERE[device]}`} title="Dejar sin asignar" onClick={() => set(device, action, null)}>
+            <button type="button" className="clear" aria-label={t.clear[device](actionName(action, p.locale))} title={t.clearHint} onClick={() => set(device, action, null)}>
               ×
             </button>
           )}
@@ -103,23 +105,23 @@ export function ControlsTab(p: ControlsTabProps) {
   };
   const line = (action: Action, pad: ReactNode) => (
     <tr key={action} className={flash === action ? 'flash' : undefined}>
-      <th scope="row">{ACTION_NAMES[action]}</th>
+      <th scope="row">{actionName(action, p.locale)}</th>
       {cell('keyboard', action)}
       {pad}
     </tr>
   );
   const row = (action: Action) => line(action, cell('gamepad', action));
-  const stickRow = (action: Action) => line(action, <td className="muted">Stick izquierdo</td>);
+  const stickRow = (action: Action) => line(action, <td className="muted">{t.leftStick}</td>);
 
   return (
     <div className="controls">
-      <p className="muted">{p.padName ? `Mando: ${p.padName}` : 'No hay ningún mando: conéctalo y pulsa un botón'}</p>
+      <p className="muted">{p.padName ? t.pad(p.padName) : t.noPad}</p>
       <table>
         <thead>
           <tr>
-            <th scope="col">Botón</th>
-            <th scope="col">Teclado</th>
-            <th scope="col">Mando</th>
+            <th scope="col">{t.columns.button}</th>
+            <th scope="col">{t.columns.keyboard}</th>
+            <th scope="col">{t.columns.gamepad}</th>
           </tr>
         </thead>
         <tbody>
@@ -129,13 +131,13 @@ export function ControlsTab(p: ControlsTabProps) {
         <tbody>
           <tr>
             <th colSpan={3} scope="colgroup">
-              Atajos
+              {t.shortcuts}
             </th>
           </tr>
           {APP_SHORTCUTS.map(row)}
         </tbody>
       </table>
-      <p className="muted">Esc cancela. Esc, F1–F4 (estados de guardado) y Mayús izquierda no se pueden asignar.</p>
+      <p className="muted">{t.reserved}</p>
       <div className="actions">
         <button
           type="button"
@@ -145,7 +147,7 @@ export function ControlsTab(p: ControlsTabProps) {
             setFlash(null);
           }}
         >
-          Restaurar valores de fábrica
+          {t.reset}
         </button>
       </div>
     </div>

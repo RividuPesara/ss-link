@@ -24,7 +24,7 @@ function show(entries: RomRow[] = []) {
     path: vi.fn(async () => row.path),
   };
   const play = vi.fn();
-  render(<Selector api={api} play={play} />);
+  render(<Selector locale="es" api={api} play={play} />);
   return { api, play };
 }
 const click = async (text: string) => fireEvent.click(await screen.findByText(text));

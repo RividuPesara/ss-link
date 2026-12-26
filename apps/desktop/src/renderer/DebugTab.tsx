@@ -1,20 +1,23 @@
 // Ajustes → Diagnóstico: cómo está la app ahora mismo, y copiarlo para contar un fallo.
+import type { Locale } from '@ss-link/core';
 import { useState } from 'react';
+import { texts } from '../texts';
 import type { DebugLine } from './debug-info';
 
-export function DebugTab({ info }: { info: DebugLine[] }) {
+export function DebugTab({ info, locale }: { info: DebugLine[]; locale: Locale }) {
+  const t = texts[locale].debug;
   const [done, setDone] = useState('');
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(info.map(([name, value]) => `${name}: ${value}`).join('\n'));
-      setDone('Copiado');
+      setDone(t.copied);
     } catch {
-      setDone('No se ha podido copiar');
+      setDone(t.copyFailed);
     }
   };
   return (
     <>
-      <p className="muted">Si algo falla, copia esto y mándalo al contarlo.</p>
+      <p className="muted">{t.hint}</p>
       <dl className="debug">
         {info.map(([name, value]) => (
           <div key={name}>
@@ -28,7 +31,7 @@ export function DebugTab({ info }: { info: DebugLine[] }) {
           {done}
         </span>
         <button type="button" onClick={() => void copy()}>
-          Copiar
+          {t.copy}
         </button>
       </div>
     </>
