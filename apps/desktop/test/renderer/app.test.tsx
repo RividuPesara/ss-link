@@ -130,7 +130,8 @@ test('con --room (desarrollo) la ventana entra sola en la sala, y recuerda nombr
   render(<App />);
   fireEvent.click(await screen.findByText('Salir'));
   expect(FakeWebSocket.last!.url).toContain('/rooms/PRUEBA?');
-  fireEvent.click(screen.getByText('Tengo un código'));
+  // «Salir» se pinta antes de que la ventana se suscriba a la sala: el cambio puede llegar un poco después.
+  fireEvent.click(await screen.findByText('Tengo un código'));
   expect((screen.getByLabelText('Tu nombre') as HTMLInputElement).value).toBe('Jugador A');
   expect((screen.getByLabelText('Código de sala') as HTMLInputElement).value).toBe('PRUEBA');
 });
@@ -315,6 +316,7 @@ test('sin juego, en la sala estás tú igual', async () => {
     FakeWebSocket.last!.onopen?.({});
     FakeWebSocket.last!.onmessage?.({ data: JSON.stringify({ t: 'welcome', you: 'p0', peers: [] }) });
   });
+  await screen.findByText('Tú');
   expect(people()).toEqual(['Tú']);
 });
 
