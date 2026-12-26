@@ -14,6 +14,7 @@ import { LibretroCore } from './libretro';
 const DLL = join(__dirname, '..', '..', '..', '..', 'cores', 'azahar_libretro.dll');
 const PROGRAM = process.env.SSLINK_3DS_PROGRAM ?? '';
 const NO_VULKAN = !!process.env.SSLINK_NO_VULKAN;
+if (PROGRAM && !existsSync(PROGRAM)) throw new Error(`No existe ${PROGRAM}: se saltaría todo y parecería que va bien.`);
 const ready = existsSync(DLL) && existsSync(PROGRAM);
 
 let dir: string;
