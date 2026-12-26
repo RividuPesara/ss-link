@@ -1,8 +1,10 @@
-// pnpm --filter @ss-link/tools exec tsx duo-battle/reto.ts <salida temporal> <individual|doble|huir|empate|corte0|corte1|entrada|sala> <rom A> <rom B> <copia.sav> [copia B.sav] [--exp] [--corte=<n>]
+// pnpm --filter @ss-link/tools exec tsx duo-battle/reto.ts <salida temporal> <individual|doble|huir|empate|corte0|corte1|entrada|sala|relevo> <rom A> <rom B> <copia.sav> [copia B.sav] [--exp] [--corte=<n>] [--hablando]
 // `--corte`: en qué momento se va el otro (de 10 en 10; por defecto, 50). Tiene que caer con el combate en reposo: si cae en una
 // animación, el juego se atasca, vuelve al punto de retorno y no suma el récord. En Diamante, 60.
-// En Blanco y Negro lo hace `reto-botones.ts`, con las mismas órdenes; `--corte` y `entrada` no valen allí.
+// En Blanco y Negro lo hace `reto-botones.ts`, con las mismas órdenes; `--corte` y `entrada` no valen allí. `relevo`, solo allí y
+// con `--exp`: individual, y a quien pierde le cae el primero y saca al segundo.
 // `sala`: con el panel y el servidor de salas. Entre dos juegos iguales se combate, y entre dos distintos no se puede retar.
+// Con `--hablando`, el reto no sale del panel: el primero pulsa A ante el otro en el mapa. Las dos partidas, en la misma casilla.
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { Player, type Point, type Save } from './remote';
@@ -13,9 +15,11 @@ import { startLocalServer } from '../../apps/rooms-server/src/node-server';
 import type { FriendPanelMsg } from '../../packages/features/friend-panel/src/messages';
 
 const [dir, mode, a, b, copy, copyB = copy] = process.argv.slice(2).filter(x => !x.startsWith('--'));
-assert(copy && ['individual', 'doble', 'huir', 'empate', 'corte0', 'corte1', 'entrada', 'sala'].includes(mode));
+assert(copy && ['individual', 'doble', 'huir', 'empate', 'corte0', 'corte1', 'entrada', 'sala', 'relevo'].includes(mode));
 const exp = process.argv.includes('--exp');
-if (exp) assert(['individual', 'doble', 'corte1'].includes(mode));
+if (exp) assert(['individual', 'doble', 'corte1', 'relevo'].includes(mode));
+const talking = process.argv.includes('--hablando');
+if (talking) assert(mode === 'sala');
 const early = mode === 'entrada';
 const cutAt = early ? 40 : Number(process.argv.find(x => x.startsWith('--corte='))?.slice(8) ?? 50);
 assert(cutAt >= 40 && cutAt % 10 === 0);
@@ -52,10 +56,35 @@ async function reopen(p: Player, i: number, record: RecordData) {
   }
 }
 
+/** El segundo se aparta una casilla y el primero pulsa A mirando hacia él. */
+async function talk(menu: () => Promise<boolean>) {
+  const [one, other] = players;
+  const at = (p: Player) => p.ask<{ map: number; x: number; z: number } | null>({ op: 'where' });
+  const start = await at(one);
+  assert.deepEqual(await at(other), start, 'Las dos partidas no están en la misma casilla');
+  for (const way of ['DOWN', 'LEFT', 'RIGHT']) {
+    await Promise.all([one.run(16), other.run(16, [way])]);
+    await both(p => p.run(60));
+    const now = (await at(other))!;
+    if (Math.abs(now.x - start!.x) + Math.abs(now.z - start!.z) !== 1) continue;
+    await Promise.all([one.run(3, [way]), other.run(3)]); // solo se gira
+    await both(p => p.run(60));
+    assert.deepEqual(await at(one), start, 'Se ha movido en vez de girarse');
+    for (let n = 0; n < 10; n++) {
+      await Promise.all([one.run(6, ['A']), other.run(6)]);
+      await both(p => p.run(30));
+      if (await menu()) return shot(0);
+    }
+    break;
+  }
+  await shot(0);
+  throw new Error('Pulsar A ante el amigo no abre el menú');
+}
+
 async function room(buttons = false) {
   const server = await startLocalServer({ port: 0 });
   try {
-    await both((p, i) => p.ask({ op: 'app', url: server.url, name: ['Ana', 'Leo'][i] }));
+    await both((p, i) => p.ask({ op: 'app', url: server.url, name: ['Ana', 'Leo'][i], onMap: talking }));
     await both(p => p.ask({ op: 'enter', code: 'PRUEBA' }));
     const panels = () => both(async p => (await p.ask<{ panel: FriendPanelMsg | null }>({ op: 'panel' })).panel);
     const until = async (what: string, ok: (now: (FriendPanelMsg | null)[]) => boolean) => {
@@ -71,8 +100,13 @@ async function room(buttons = false) {
     const [ana, leo] = seen.map(x => x!.friends[0]);
     console.log('En la sala', seen.map(x => x!.friends[0].game + ': ' + (x!.friends[0].challenge!.reason ?? 'se puede retar')));
     const options = { wager: 0, exp: false, double: false };
+    if (talking) {
+      await talk(async () => (await panels())[0]?.dialog?.step === 'menu');
+      console.log('Al pulsar A ante el amigo se abre el menú');
+    }
     // `friends[0]` es el otro: Ana reta a quien ve en su panel.
     await players[0].ask({ op: 'click', request: { t: 'challenge-open', id: ana.id } });
+    if (talking) await both(p => p.run(30)); // que acabe el evento de hablar, como mientras se eligen las opciones
     await players[0].ask({ op: 'click', request: { t: 'challenge-send', id: ana.id, options } });
     if (!same) {
       for (let n = 0; n < 30; n++) {
@@ -118,6 +152,7 @@ async function main() {
     await prepareTeams(all, 0);
     return room(true);
   }
+  assert(mode !== 'relevo', '«relevo» solo vale en los juegos de botones');
   // Geodude y Totodile, que se preparan en memoria si la copia trae otros.
   await both(async p => {
     const { mons } = await p.ask<Save>({ op: 'save' });

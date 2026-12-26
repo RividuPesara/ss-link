@@ -56,10 +56,14 @@ Es otro motor que `pokemon-gen4` porque es otro programa: ni sus huellas ni sus 
     - Comprobado en los dos juegos: ganar y capturar cada uno, con uno ya caído y con el equipo lleno (a la caja), y guardar y volver a abrir. En uno de los dos: huir, perder, anular y que se vaya cualquiera. Sin comprobar jugando: Surf, la pesca, lo que se mueve en la hierba y un objeto del compañero que no sea una Ball.
   - `PHASE.over`: la escena puede traer otro combate sin pasar por el mapa libre. Al perder sin guion, el evento del combate pasa a ser el que lleva al Centro Pokémon: no esperes a que acabe.
   - Si alguien se va, `giveUp` vuelve al punto de antes. El compañero de la Liga y el retado vuelven a tener su combate retenido, y lo pelean a solas.
+  - **Los retos** (`PLAYER_BATTLE`, ADR 0058): `Duel.player`, con el mismo conector. `reserve` crea el evento del combate entre consolas (`versusEvent`) y lo deja retenido; `prepare` y `start` lo rellenan, y `cancel` vuelve al punto de antes. Si la app deja de contestar mientras tanto, el evento libera lo suyo y acaba sin combate.
+    - Manda el puesto 0: `OURS.score` lleva el resultado y todo lo ganado. El juego dice 1 si ganas, 0 si pierdes, 2 empate, 3 si huyes tú y 4 si huye el otro.
+    - La experiencia (`expChecks`): dos preguntas del combate que se cambian para que la calcule también aquí. Se reparte sobre el equipo de antes, y solo evoluciona quien gana.
+    - El dinero está en `save.money` (`game.json`) y cambia una sola vez, al liquidar. Quien se va antes de que se decida pierde la apuesta y conserva la experiencia.
+    - Comprobado con `tools/duo-battle/reto.ts`, un Blanco contra un Negro: individual, doble, huir, empate, irse cualquiera, relevo, la sala desde el panel y pulsando A, y guardar y volver a abrir. Sin comprobar: el récord de combates de la ficha y la C-Gear encendida.
   - `difficulty.ts` y `league.ts` son las reglas; los datos, los de `games/bw/`. El Alto Mando no lleva orden, y su marca se pone antes de pelear.
   - Si tocas algo de aquí, pasa los casos de `tools/duo-battle` que toque, en los dos juegos.
 - El código lleva los nombres de sus archivos fuente (`fieldmap.c`, `printsys.c`…), que se pasan al reservar memoria: buscar quién usa cada nombre lleva a sus funciones.
-- **Lo demás no está hecho** y se declara en `NOT_YET` (`index.ts`): así la app dice por qué falta. Al hacer una capacidad, quítala de ahí.
 
 ## Pruebas con el juego
 

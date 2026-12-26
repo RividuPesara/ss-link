@@ -140,6 +140,12 @@ node -r ./tools/duo-battle/isolated.js tools/duo-battle/cli.ts "rom A.nds" copia
 
 **Cuánto se prueba.** Los casos que toque el cambio, todos en un idioma. En los demás idiomas del mismo juego, dos: uno directo y otro por la sala (por ejemplo, `liga` y `sala-liga`). Si cambian las direcciones o las huellas de una versión, todos también en ella. Mientras arreglas algo, solo el caso afectado; la tanda entera, una vez, al final. Cada caso tarda de 1 a 4 minutos, y `sala-liga-campeon`, unos 8. Un combate que deja de avanzar se corta solo, con una captura `-parado`.
 
+**Los retos entre jugadores** (ADR 0058 y 0059) van aparte, con dos ROMs y dos copias. Comprueba el resultado, que la apuesta cambie de manos una sola vez, que el equipo vuelva como estaba (o con su experiencia, con `--exp`) y que todo siga al guardar y volver a abrir. Los modos están en la cabecera del archivo. En Blanco y Negro, ponlos uno contra otro, y en los dos órdenes: quien va primero es quien decide.
+
+```bash
+pnpm --filter @ss-link/tools exec tsx duo-battle/reto.ts <carpeta temporal> individual "rom A.nds" "rom B.nds" copiaA.sav copiaB.sav --exp
+```
+
 ## Comprobar los iconos de los Pokémon
 
 Los iconos de los equipos salen de la ROM de cada jugador (ADR 0035). `tools/sprites` los saca todos en hojas PNG, para mirarlos, y compara unos cuantos (dieciocho en la 4.ª generación, veinticuatro en Blanco y Negro), píxel a píxel, con el menú de equipo del juego, con formas y huevos. Cuáles y cómo se abre el menú lo dice cada motor (`iconTest`, en su `testing`). Las hojas llevan dibujos del juego: no las subas al repositorio.

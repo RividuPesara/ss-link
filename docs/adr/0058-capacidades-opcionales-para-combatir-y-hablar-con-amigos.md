@@ -14,6 +14,8 @@ En Blanco y Negro no se cambia código del juego. Al pulsar A ante un amigo, el 
 
 **PLAYER_BATTLE** declara compatibilidad, disponibilidad, saldo y número de Pokémon aptos. El motor reserva el mapa y proporciona el equipo entero. Comprueba el equipo rival y prepara un puesto y unas opciones antes de arrancar. Hasta entonces se puede cancelar sin liquidar. El motor valida los paquetes, resuelve la salida y la rendición y publica su propio resultado tras restaurar la partida.
 
+En Blanco y Negro, lo que se reserva es ya un combate entre consolas del propio juego, retenido antes de empezar: el mapa queda quieto, y al preparar se rellena con el puesto y la regla acordados. Los dos juegos calculan el combate por su cuenta, pero **vale lo que dice el del puesto 0**: el resultado y todo lo ganado viajan juntos en su último paquete, y con eso liquida cada uno su partida. Si cada cual liquidara con lo suyo, una apuesta podría cobrarse dos veces. En un combate así el juego no da experiencia: con ella pedida, se le hace calcularla, se apunta y se reparte al volver, sobre el equipo de antes.
+
 ## Alternativas consideradas
 
 - Exigir ambas capacidades impediría retar desde el panel en juegos sin interacción en el mapa.
@@ -22,4 +24,4 @@ En Blanco y Negro no se cambia código del juego. Al pulsar A ante un amigo, el 
 
 ## Consecuencias
 
-El motor puede ofrecer cada capacidad por separado. Sin consumidor, pulsar A conserva el comportamiento habitual. Blanco y Negro registran la interacción, sin PLAYER_BATTLE. HG/SS, Platino y Diamante registran la interacción y, con acceso a la ROM, también PLAYER_BATTLE. Solo se puede retar a quien juega al mismo programa (`rules`), en cualquier idioma. Donde no se ofrece, el panel abre el menú igual, con «Combate» apagado y el motivo que da el motor, y no lo esconde para que hablar con un amigo responda siempre lo mismo. Los combates individuales y dobles comparten el conector de los combates en pareja.
+El motor puede ofrecer cada capacidad por separado. Sin consumidor, pulsar A conserva el comportamiento habitual. HG/SS, Platino, Diamante, Blanco y Negro registran la interacción y, con acceso a la ROM, también PLAYER_BATTLE. Solo se puede retar a quien juega al mismo programa (`rules`), en cualquier idioma; Blanco y Negro son el mismo. Donde no se ofrece, el panel abre el menú igual, con «Combate» apagado y el motivo que da el motor, y no lo esconde para que hablar con un amigo responda siempre lo mismo. Los combates individuales y dobles comparten el conector de los combates en pareja.

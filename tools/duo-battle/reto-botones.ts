@@ -58,6 +58,7 @@ export async function contest(c: Contest): Promise<void> {
   // Con experiencia, quien se va es quien la ha ganado: es quien podría perderla.
   const winner = exp && cut === 1 ? 1 : 0;
   const loser = cut === 0 ? 0 : 1;
+  assert(mode !== 'relevo' || exp, '«relevo» necesita --exp: la caída del primero se sabe por lo apuntado');
   await prepareTeams(c, winner);
   await all((p) => p.ask({ op: 'status' }));
   await all((p) => p.run(30));
@@ -73,10 +74,14 @@ export async function contest(c: Contest): Promise<void> {
   let left = false;
   let started = 0;
   let info: Info[] = [];
+  /** Lo que tiene que hacer quien pierde para sacar al segundo. */
+  const swap: (string | Point)[] = [];
   for (let n = 0; n < 2400; n++) {
     for (const [frames, press] of [[4, true], [20, false]] as const) {
       const out = await all((p, i) => {
         const flee = flees(i) && n % 3 === 0;
+        const next = i === loser && swap.length > 0 ? (press ? swap.shift()! : '') : undefined;
+        if (next !== undefined) return typeof next === 'string' ? p.run(frames, next ? [next] : []) : p.run(frames, [], next);
         return p.run(frames, press && !flee ? ['A'] : [], press && flee ? (data.buttons!.flee as Point) : undefined);
       });
       if (!left) for (const p of players) p.inbox.push(...out.flat());
@@ -85,6 +90,11 @@ export async function contest(c: Contest): Promise<void> {
     if (n % 4) continue;
     info = await all((p) => p.ask<Info>({ op: 'info' }));
     if (info[0].gained.length) gained = info[0].gained;
+    // Se repite hasta que caiga también el segundo: el menú tarda en salir.
+    if (mode === 'relevo' && gained.length === 1 && swap.length === 0) {
+      const [, slot, confirm] = data.buttons!.swap as Point[];
+      swap.push(...Array.from({ length: 4 }, () => ''), 'B', '', 'B', '', slot, '', '', '', '', '', '', confirm, '', '', 'A', '', '', 'A', '', '', 'A');
+    }
     if (n % 16 === 0) await all((p) => p.ask({ op: 'shot', file: join(dir, `${mode}${exp ? '-exp' : ''}-${String(n).padStart(4, '0')}-${p.name}.png`) }));
     if (cut >= 0 && !left && (exp ? gained.length > 0 : started && n > started + 80)) {
       left = true;
@@ -127,7 +137,7 @@ export async function contest(c: Contest): Promise<void> {
       assert.equal(m.exp - old[winner][slot].exp, points, 'No ha recibido lo que ha ganado, una vez');
       assert.equal(m.maxHp - m.hp, old[winner][slot].maxHp - old[winner][slot].hp, 'Le quedan los golpes del combate');
     });
-    assert(mine.length > 0);
+    assert.equal(mine.length, mode === 'relevo' ? 2 : mine.length || 1, 'No ha caído quien tenía que caer');
     if (mode === 'doble') assert.equal(mons[winner][0].species, old[winner][0].species + 1, 'No ha evolucionado');
     else assert.deepEqual(later[winner], details[winner]);
   }
