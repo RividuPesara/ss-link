@@ -9,7 +9,7 @@ export interface ControlsTabProps {
   onChange(controls: Controls): void;
   /** El nombre del mando conectado, o null. */
   padName: string | null;
-  /** La consola que está abierta tiene joystick (ADR 0075): se enseñan sus direcciones. */
+  /** La consola que está abierta tiene joystick (ADR 0076): se enseñan sus direcciones. */
   stick: boolean;
   /** Avisa de cada botón del mando que se pulsa mientras la pestaña está a la vista. */
   onPadPress(listener: (button: number) => void): Disposable;

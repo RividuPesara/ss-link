@@ -53,7 +53,7 @@ export class Input {
     this.releaseKeys();
   }
 
-  /** ¿Tiene joystick la consola (ADR 0075)? Sin él, el stick izquierdo del mando es otra cruceta y sus teclas no hacen nada. */
+  /** ¿Tiene joystick la consola (ADR 0076)? Sin él, el stick izquierdo del mando es otra cruceta y sus teclas no hacen nada. */
   setStick(on: boolean): void {
     if (on === (this.stick !== null)) return;
     this.stick = on ? STICK_AT_REST : null;

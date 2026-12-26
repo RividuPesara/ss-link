@@ -36,6 +36,14 @@ describe('EngineHost', () => {
     });
   });
 
+  test('los plugins saben en qué idioma escribir sus textos (ADR 0075)', async () => {
+    let locale = '';
+    const reader: FeaturePlugin = { kind: 'feature', id: 'f', name: 'F', requires: [], activate: (ctx) => ((locale = ctx.locale), { dispose: () => {} }) };
+    const { host } = setup({ features: [reader], locale: 'en' });
+    await host.handle({ t: 'load', romPath: PATH });
+    expect(locale).toBe('en');
+  });
+
   // Los plugins leen de la ROM lo que el juego no tiene en memoria, como los sprites (ADR 0035).
   test('los plugins pueden leer la ROM cargada, a trozos', async () => {
     let read: number[] = [];

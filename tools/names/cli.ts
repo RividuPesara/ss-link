@@ -24,6 +24,7 @@ async function main(): Promise<number> {
   if (!id?.match) throw new Error('Ningún motor reconoce la ROM');
   const { maps, samples } = testing(id.match, 'mapSamples').mapSamples(id.match);
   const generation = generationOf(id.rom);
+  if (generation === 6) throw new Error('Aún no hay tablas de nombres para X e Y');
   const lists: [NameKind, string, (n: number) => string | null][] = [
     ['move', 'movimientos', moveName],
     ['ability', 'habilidades', abilityName],

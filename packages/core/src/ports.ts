@@ -34,7 +34,7 @@ export interface InputState {
   buttons: number;
   /** De -0x7fff a 0x7fff en cada eje, sobre la imagen entera; a la derecha y abajo, positivo. */
   pointer: { x: number; y: number; pressed: boolean };
-  /** El joystick de la consola (`SystemPlugin.stick`), con el mismo rango y sentido que `pointer`. Sin él, está suelto (ADR 0075). */
+  /** El joystick de la consola (`SystemPlugin.stick`), con el mismo rango y sentido que `pointer`. Sin él, está suelto (ADR 0076). */
   stick?: { x: number; y: number };
 }
 

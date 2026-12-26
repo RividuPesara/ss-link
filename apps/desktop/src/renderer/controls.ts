@@ -10,7 +10,7 @@ export const CONSOLE_BUTTONS = ['a', 'b', 'x', 'y', 'l', 'r', 'start', 'select',
 export const EMOTE_SHORTCUTS = ['emote1', 'emote2', 'emote3', 'emote4', 'emote5', 'emote6', 'emote7', 'emote8'] as const;
 export const APP_SHORTCUTS = ['slower', 'faster', 'swap', ...EMOTE_SHORTCUTS] as const;
 export type ConsoleButton = (typeof CONSOLE_BUTTONS)[number];
-/** El joystick de la consola que lo tenga, con teclas (ADR 0075). En el mando es siempre el stick izquierdo. */
+/** El joystick de la consola que lo tenga, con teclas (ADR 0076). En el mando es siempre el stick izquierdo. */
 export const STICK_DIRECTIONS = ['stickUp', 'stickDown', 'stickLeft', 'stickRight'] as const;
 export type AppShortcut = (typeof APP_SHORTCUTS)[number];
 export type StickDirection = (typeof STICK_DIRECTIONS)[number];

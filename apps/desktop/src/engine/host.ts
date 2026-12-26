@@ -24,6 +24,7 @@ import {
   type SystemPlugin,
   type WideView,
   type InputState,
+  type Locale,
 } from '@ss-link/core';
 import { DUO_BATTLE } from '@ss-link/family-pokemon';
 import { createNetworkProxy } from '@ss-link/adapter-network-websocket';
@@ -70,6 +71,8 @@ export interface EngineHostDeps {
   readRom: (path: string) => Promise<Uint8Array>;
   /** La ROM a trozos: para identificarla (ADR 0072) y para los plugins (puerto `ROM`, ADR 0035). */
   romFile: (path: string) => RomFile;
+  /** El idioma de los avisos y motivos de los plugins (ADR 0075). */
+  locale: Locale;
   now?: () => number;
   /** Arranca el bucle llamando a `tick` a menudo, y enseguida si responde que aún le queda trabajo; devuelve cómo pararlo. */
   schedule?: (tick: () => boolean) => () => void;
@@ -284,7 +287,7 @@ export class EngineHost {
       const toWindow = { postMessage: (msg: unknown) => post(msg as FromEngine), on: (cb: (m: unknown) => void) => this.listen(cb) };
       ports.set(UI_BRIDGE, createUiBridge(toWindow));
       ports.set(NETWORK, createNetworkProxy(toWindow)); // la sala la lleva la ventana (ADR 0013)
-      this.session = startSession(id, plugins, ports);
+      this.session = startSession(id, plugins, ports, this.deps.locale);
       const wideView = this.session.ctx.capabilities.get(WIDE_VIEW);
       this.wideView = isUnavailable(wideView) ? null : wideView;
 

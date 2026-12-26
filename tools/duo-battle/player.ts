@@ -42,7 +42,7 @@ async function main(): Promise<void> {
   ports.set(MEMORY, emu);
   ports.set(ROM, { read: async (offset, length) => rom.slice(offset, offset + length) });
   const capabilities = new CapabilityRegistry();
-  const ctx = { ...id, match: id.match, capabilities, ports, events: new EventBus<CoreEvents>(), memory: (region?: string, part?: MemoryPart) => emu.read(region ?? 'main', part) };
+  const ctx = { ...id, match: id.match, locale: 'es' as const, capabilities, ports, events: new EventBus<CoreEvents>(), memory: (region?: string, part?: MemoryPart) => emu.read(region ?? 'main', part) };
   const engine = plugins.engines.find((e) => e.id === id.match?.engineId);
   if (!engine) throw new Error('No hay motor para esta ROM');
   engine.activate(ctx, id.match);

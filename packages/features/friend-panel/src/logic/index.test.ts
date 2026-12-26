@@ -108,6 +108,7 @@ function setup({ gameId = null as string | null, engineId = 'pokemon-gen4', talk
   ports.set(NETWORK, room.net);
   const events = new EventBus<CoreEvents>();
   const ctx: SessionContext = {
+    locale: 'es',
     rom: { sha1: 'x', header: { title: 'T', gameCode: engineId === 'pokemon-gen5' ? 'IRBS' : 'IPGS' }, systemId: 'nds' },
     match: gameId === null ? null : { gameId, engineId, level: 'exact', versionId: null, label: 'El mío' },
     capabilities: new CapabilityRegistry(),

@@ -14,7 +14,9 @@ import { desktopLibrary } from './library-file';
 import { LibrarySession } from './rom-library';
 import { RomAccess } from './rom-access';
 import { pickRoomsUrl } from './rooms-url';
+import type { EngineConfig } from '../engine/process';
 import { RESOLUTIONS } from '../engine/protocol';
+import { LOCALE } from '../locale';
 import { lockNavigation } from './secure';
 import { squirrelShortcuts } from './shortcuts';
 import { coresDir, option, startApp } from './startup';
@@ -60,7 +62,8 @@ const engineConfig = (resolution: number) => ({
   saves: join(app.getPath('userData'), 'saves'),
   storageRoot: app.getPath('userData'),
   resolution,
-});
+  locale: LOCALE,
+}) satisfies EngineConfig & { t: 'config' };
 
 function createWindow(): BrowserWindow {
   const win = new BrowserWindow({

@@ -1,4 +1,4 @@
-// El joystick en la ventana: el stick izquierdo del mando o las teclas que hacen de él (ADR 0075).
+// El joystick en la ventana: el stick izquierdo del mando o las teclas que hacen de él (ADR 0076).
 import { JOYPAD } from './controls';
 
 /** Hacia dónde está empujado, de -1 a 1 en cada eje. Como en la API Gamepad: a la derecha y abajo, positivo. */

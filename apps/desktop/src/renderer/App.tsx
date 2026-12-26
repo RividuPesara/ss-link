@@ -27,6 +27,7 @@ import { noticeIn, useNotices } from './notices';
 import { GameTab } from './GameTab';
 import { LayoutTab } from './LayoutTab';
 import { enterRoom } from './Room';
+import { LOCALE } from '../locale';
 import { RoomCard } from './RoomCard';
 import { RoomChat } from './room-chat';
 import { linkRoomToEngine } from './room-link';
@@ -383,14 +384,14 @@ export function App() {
     }
   }
 
-  const featureUi = (id: string, Ui = featureUis[id]) => <Ui key={id} channel={client!.channel(id)} />;
+  const featureUi = (id: string, Ui = featureUis[id]) => <Ui key={id} channel={client!.channel(id)} locale={LOCALE} />;
   const warnings = session ? gameWarnings({ ...session, now: featureNow }) : [];
   const overGame = (screens: PlacedScreen[], size: { width: number; height: number }) => (
     <>
       {Object.entries(OVER_GAME)
         .filter(([id]) => available(id))
         .map(([id, Ui]) => (
-          <Ui key={id} channel={client!.channel(id)} screens={screens} width={size.width} height={size.height} />
+          <Ui key={id} channel={client!.channel(id)} locale={LOCALE} screens={screens} width={size.width} height={size.height} />
         ))}
     </>
   );
@@ -458,7 +459,7 @@ export function App() {
                     focusGame={() => game.current?.focus()}
                     render={(id, shows) => {
                       const Ui = IN_HERE[id];
-                      return <Ui channel={client!.channel(id)} shows={shows} />;
+                      return <Ui channel={client!.channel(id)} locale={LOCALE} shows={shows} />;
                     }}
                   />
                 )
@@ -470,6 +471,7 @@ export function App() {
                   <RoomCard
                     key="room"
                     room={room.client}
+                    locale={LOCALE}
                     appVersion={room.version}
                     chat={chat}
                     game={session?.label ?? null}

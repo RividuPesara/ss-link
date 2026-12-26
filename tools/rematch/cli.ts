@@ -67,7 +67,7 @@ async function main() {
   ports.set(ROM, reader);
   const capabilities = new CapabilityRegistry();
   const engine = plugins.engines.find((e) => e.id === match.engineId)!;
-  engine.activate({ ...id, match, capabilities, ports, events: new EventBus<CoreEvents>(), memory: (r, p) => emu.read(r ?? 'main', p) }, match);
+  engine.activate({ ...id, match, locale: 'es', capabilities, ports, events: new EventBus<CoreEvents>(), memory: (r, p) => emu.read(r ?? 'main', p) }, match);
   const [rematch, battles, party, duel] = [capabilities.get(REMATCH), capabilities.get(BATTLE), capabilities.get(PARTY), capabilities.get(DUO_BATTLE)];
   if (isUnavailable(rematch)) throw new Error(rematch.reason);
   if (isUnavailable(battles) || isUnavailable(party) || isUnavailable(duel)) throw new Error('Faltan los combates o el equipo');

@@ -20,6 +20,12 @@ Además, hay ROMs de 3DS cifradas. Son de la consola, pero no se pueden jugar, y
 
 **En la 3DS solo se lee.** `write`, `writeCode` y `checkpoint` responden que no. El núcleo sabe escribir, pero nadie lo usa todavía.
 
+**La partida de la 3DS va por `saveRam`, como la de DS**, aunque Azahar la escriba solo en una carpeta que imita la tarjeta SD. El perfil dice dónde está (`GameSave`), y ni el puerto ni la app cambian:
+
+- La buena es el `.sav` de la app, con el contenido de `main`. La de la carpeta es una copia de trabajo: se borra al cargar la ROM y se pone la del `.sav`. La carpeta va por título, y si no, dos ROMs del mismo juego compartirían partida.
+- El núcleo no dice cuándo termina de guardar. Pokémon X e Y escriben el archivo entero en un fotograma, pero otro juego podría tardar varios: `saveRam` solo da un archivo que lleva 30 fotogramas sin cambiar, y mientras, el anterior.
+- La carpeta es siempre la misma, `saves/Azahar`: un estado guardado lleva dentro la ruta de la partida.
+
 **`SystemPlugin.readHeader` falla, con un mensaje para el jugador, si la ROM es de la consola pero no sirve.** Null sigue siendo «no es de esta consola».
 
 ## Alternativas consideradas
@@ -28,10 +34,16 @@ Además, hay ROMs de 3DS cifradas. Son de la consola, pero no se pueden jugar, y
 - **Una clase de emulador por núcleo**: casi todo (cargar, avanzar, mandos, imagen, sonido, estados) es libretro, igual para los dos.
 - **Una región por zona**: las zonas cambian mientras se juega, y las regiones de un sistema son fijas. Además, un dato que cruza dos zonas seguidas no se podría leer de una vez.
 - **Dar la región entera con ceros en los huecos**: serían 1 GB por copia, y un cero no se distingue de un hueco.
+- **Que la app recoja el archivo de Azahar**: repetiría para una consola las copias, los avisos y los estados que ya funcionan con `saveRam`.
+- **Una carpeta de Azahar por ROM**: separa las partidas igual, pero al cambiarla de sitio los estados guardarían en la vieja sin avisar.
+- **Comprobar las sumas de la partida**: dirían si está entera, pero son de cada juego, y el adaptador no sabe de juegos.
 - **Un puerto que diga qué zonas hay**: solo lo necesitan los volcados de las herramientas. Está en el adaptador (`zones`), no en el contrato.
 
 ## Consecuencias
 
 - Una consola nueva es un sistema, un perfil y una línea en `cores.ts`.
 - Un motor de 3DS pide siempre trozos. Lo que recorre la memoria entera buscando algo no vale en ella.
-- Lo que falta de Azahar tiene su sitio en el perfil: la hora y la resolución (#410). La partida guardada no va por `saveRam`, porque Azahar la escribe en su carpeta (#408). Hasta entonces la app no registra la 3DS, y `tools/headless` la añade por su cuenta.
+- Lo que falta de Azahar tiene su sitio en el perfil: la hora y la resolución (#410). La app aún no registra la 3DS (#413), y `tools/headless` la añade por su cuenta.
+- Al empezar de cero, el juego crea su partida al arrancar, y la app escribe un `.sav` y avisa de que ha guardado aunque el jugador no lo haya hecho.
+- Si se cierra nada más guardar (hasta 50 fotogramas, 0,8 s de juego), queda la partida anterior.
+- Si se mueve la carpeta de datos de la app, los estados de antes guardan en la ruta vieja. Evitarlo pide un parche en el núcleo.

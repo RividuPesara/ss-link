@@ -1,4 +1,4 @@
-# 0075. El joystick de la consola entra en el estado de los mandos
+# 0076. El joystick de la consola entra en el estado de los mandos
 
 - Fecha: 2026-12-26
 
