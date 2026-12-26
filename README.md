@@ -48,7 +48,7 @@ Every bit helps: testing your version of the game, translating or coding. [`CONT
 ```bash
 npm i -g pnpm      # once, if you don't have pnpm
 pnpm install       # also installs the git pre-commit and pre-push hooks
-pnpm fetch-core    # downloads the melonDS DS core to cores/ (pinned version, ADR 0016). To build your own: tools/core/melonds/LEEME.md
+pnpm fetch-core    # downloads the emulator cores (melonDS DS and Azahar) to cores/ (pinned versions, ADR 0016). To build your own: tools/core/*/LEEME.md
 pnpm lint && pnpm typecheck && pnpm test && pnpm build
 ```
 

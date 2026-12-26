@@ -27,6 +27,7 @@ Desde el mismo hilo que `retro_run`, y nunca dentro de él.
 
 ## Quién lo compila
 
+Lo normal es no compilarlo: `pnpm fetch-core` baja el que fija `tools/core/pinned-core.mjs`.
 `.github/workflows/core-azahar.yml` lo compila y lo prueba en cada PR que toque esta carpeta, y al unirlo a `main` publica
 la release `core-azahar-<versión>`. Una versión publicada no se cambia nunca. Allí no hay tarjeta gráfica ni juegos: se
 prueba con un Vulkan por software y un programa libre (`azahar.test.ts` del adaptador). **El parón y la imagen del juego
