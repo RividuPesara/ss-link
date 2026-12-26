@@ -254,7 +254,7 @@ export class EngineHost {
       if (this.stopped) return;
       if (binding && binding.sha1 !== id.rom.sha1) return post({ t: 'error', message: 'La ROM ha cambiado desde que se eligió' });
       const system = plugins.systems.find((s) => s.id === id.rom.systemId);
-      // Solo se lee entera para cambiarla: una de 2 GB no cabe, y el emulador abre el archivo por su cuenta.
+      // Solo se lee entera para cambiarla (ADR 0072): `readFile` no admite 2 GB. Si no, el emulador abre el archivo por su cuenta.
       const rom = system?.soundPacing ? await this.deps.readRom(romPath) : null;
       if (this.stopped) return;
       this.pacing = rom && system ? this.prepareSound(rom, system) : null; // ya identificada: estos cambios no cuentan en su huella

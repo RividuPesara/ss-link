@@ -26,6 +26,6 @@ La huella tiene que seguir siendo el SHA-1 del archivo entero: reconoce las vers
 ## Consecuencias
 
 - Identificar una ROM de 2 GB sube la memoria unos 10 MB.
-- Una ROM de DS se lee dos veces al cargarla: a trozos para la huella y entera para el sonido. Son 0,1 s más con 128 MB.
+- Una ROM de DS se lee dos veces al cargarla: a trozos para la huella y entera para el sonido. Son 0,1 s más con 128 MB. Si el archivo cambiara justo entre las dos lecturas, se cargaría una ROM distinta de la comprobada; antes eran los mismos bytes. Se acepta por improbable.
 - Una consola con ROMs que no caben en memoria no puede tener `soundPacing` tal como es hoy.
 - Quien ponga la app en la web (ADR 0007) tiene que dar un `sha1()` por trozos, por ejemplo con WebAssembly, o leer entera la ROM si cabe.

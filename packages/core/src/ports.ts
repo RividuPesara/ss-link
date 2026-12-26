@@ -38,7 +38,7 @@ export interface InputState {
 export interface Emulator {
   /**
    * Arranca el juego. `rom`: sus bytes, si hay que darle una copia con cambios (`RomPatch`). Con null, el emulador lee el
-   * archivo de `path` por su cuenta: una ROM de 2 GB no cabe en un `Uint8Array` de la app (ADR 0072).
+   * archivo de `path` por su cuenta: así la app no tiene que leer entera una ROM de 2 GB (ADR 0072).
    */
   load(rom: Uint8Array | null, path: string): AvInfo;
   /**

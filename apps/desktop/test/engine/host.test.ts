@@ -72,6 +72,20 @@ describe('EngineHost', () => {
     expect(s.posted.find((m) => m.t === 'session')).toMatchObject({ gameCode: 'IPGS', keepsSound: false });
   });
 
+  test('si llega stop mientras se lee la ROM entera, no se carga', async () => {
+    const s = setup();
+    const { deps } = s.host as unknown as { deps: { readRom: () => Promise<Uint8Array> } };
+    const readRom = deps.readRom;
+    deps.readRom = async () => {
+      await s.host.stop();
+      return readRom();
+    };
+    await s.host.handle({ t: 'load', romPath: PATH });
+    expect(s.wholeReads()).toBe(1);
+    expect(s.emulator.path).toBeNull();
+    expect(s.posted.some((m) => m.t === 'session')).toBe(false);
+  });
+
   test('si el archivo no es el que se eligió, no arranca', async () => {
     const s = setup();
     await s.host.handle({ t: 'load', romPath: PATH, binding: { save: 'juego', sha1: '0'.repeat(40) } });
