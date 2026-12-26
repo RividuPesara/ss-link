@@ -1,7 +1,7 @@
 import type { SystemPlugin } from '@ss-link/core';
 import { join } from 'node:path';
 import { AZAHAR, type CoreProfile, MELONDS } from './core-profiles';
-import { LibretroEmulator, type VideoOptions } from './emulator';
+import { LibretroEmulator, type EmulatorOptions } from './emulator';
 
 /** El núcleo de cada consola, por el id de su sistema. */
 const CORES = new Map([
@@ -19,7 +19,7 @@ function profileFor(systemId: string): CoreProfile {
 export const coreFile = (systemId: string): string => profileFor(systemId).file;
 
 /** El emulador de una consola, con su núcleo, que está en `coresDir`. */
-export function openEmulator(system: Pick<SystemPlugin, 'id' | 'memoryMap'>, coresDir: string, dirs: { system: string; save: string }, video?: VideoOptions): LibretroEmulator {
+export function openEmulator(system: Pick<SystemPlugin, 'id' | 'memoryMap'>, coresDir: string, dirs: { system: string; save: string }, options?: EmulatorOptions): LibretroEmulator {
   const profile = profileFor(system.id);
-  return new LibretroEmulator(join(coresDir, profile.file), dirs, system.memoryMap, video, profile);
+  return new LibretroEmulator(join(coresDir, profile.file), dirs, system.memoryMap, options, profile);
 }

@@ -1,8 +1,10 @@
 import { readFileSync } from 'node:fs';
+import type { Locale } from '@ss-link/core';
 import koffi from 'koffi';
 import { CoreOptions } from './core-options';
 import type { HardwareRender } from './hidden-gl';
 import { AUDIO_VIDEO, ENV, MEMORY_SYSTEM_RAM, PIXEL_FORMAT } from './libretro-types';
+import { texts } from './texts';
 
 export interface CoreCallbacks {
   video(rgba: Uint8ClampedArray<ArrayBuffer>, width: number, height: number): void;
@@ -167,7 +169,8 @@ export class LibretroCore {
     return { name: info.library_name, version: info.library_version, needFullpath: !!info.need_fullpath };
   }
 
-  loadGame(romPath: string, data?: Uint8Array): AvInfo {
+  /** `locale`: el idioma del motivo si la ROM no carga, que lo lee el jugador (ADR 0075). */
+  loadGame(romPath: string, data?: Uint8Array, locale: Locale = 'es'): AvInfo {
     const { needFullpath } = this.systemInfo();
     const game: any = { path: romPath, data: null, size: 0, meta: null };
     if (!needFullpath) {
@@ -177,7 +180,7 @@ export class LibretroCore {
       game.data = this.romMem;
       game.size = rom.length;
     }
-    if (!this.fn.loadGame(game)) throw new Error(`El núcleo no pudo cargar la ROM: ${romPath}`);
+    if (!this.fn.loadGame(game)) throw new Error(texts[locale].cannotLoad(romPath));
     this.loaded = true;
     const av: any = {};
     this.fn.avInfo(av);

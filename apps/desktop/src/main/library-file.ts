@@ -3,6 +3,7 @@ import { existsSync, readdirSync, readFileSync, renameSync, rmSync, statSync, wr
 import { join } from 'node:path';
 import { identifyRom } from '@ss-link/core';
 import { romFile } from '../engine/rom-file';
+import { LOCALE } from '../locale';
 import { plugins } from '../plugins';
 import { RomLibrary, type Entry, type LibraryStore } from './rom-library';
 
@@ -102,7 +103,7 @@ export function desktopLibrary(root: string, ask: LibraryStore['ask']): RomLibra
       return { ...entry, game: game ?? null, code, verified: match?.level === 'exact' };
     },
     async inspect(path) {
-      const id = await identifyRom(romFile(path), path, plugins);
+      const id = await identifyRom(romFile(path), path, plugins, LOCALE);
       if (!id) throw Error('Ningún sistema reconoce esta ROM');
       return {
         path,

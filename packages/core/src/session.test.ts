@@ -83,6 +83,13 @@ describe('identifyRom', () => {
     await expect(identifyRom(romBytes(rom), 'a.rom', plugins({ systems: [strict] }))).rejects.toThrow('Esta ROM está cifrada');
   });
 
+  test('la consola escribe el motivo en el idioma pedido; si no, en español', async () => {
+    const strict: SystemPlugin = { ...system, readHeader: (_rom, locale) => Promise.reject(new Error(locale)) };
+    const all = plugins({ systems: [strict] });
+    await expect(identifyRom(romBytes(rom), 'a.rom', all, 'en')).rejects.toThrow('en');
+    await expect(identifyRom(romBytes(rom), 'a.rom', all)).rejects.toThrow('es');
+  });
+
   test('el motor con la mejor coincidencia gana: exacta > código > prefijo', async () => {
     const id = await identifyRom(romBytes(rom), 'C:\\juegos\\a.ROM', plugins({ engines: [engine('p', 'prefix'), engine('e', 'exact'), engine('c', 'code')] }));
     expect(id?.match).toMatchObject({ level: 'exact', engineId: 'e' });

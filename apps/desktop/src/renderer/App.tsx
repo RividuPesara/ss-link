@@ -131,7 +131,7 @@ export function App() {
 
     void window.sslink.appInfo().then(({ version, roomsUrl, joinRoom, speed }) => {
       setDevSpeed(speed);
-      const client = roomsUrl ? new RoomClient({ serverUrl: roomsUrl, appVersion: version }) : null;
+      const client = roomsUrl ? new RoomClient({ serverUrl: roomsUrl, appVersion: version, locale: LOCALE }) : null;
       try {
         if (client && joinRoom) enterRoom(client, window.localStorage, joinRoom.code, joinRoom.name);
       } catch (err) {
