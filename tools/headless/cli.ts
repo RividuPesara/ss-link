@@ -157,6 +157,7 @@ async function main() {
         const view = emu.read('main', zone);
         const name = zones.length === 1 ? step.dump : `${step.dump}-${hex(zone.address)}`;
         if (view) writeFileSync(join(outDir, `${name}.ram`), view.raw);
+        else console.warn(`${name}: no se ha podido leer (${zone.length} bytes)`);
       }
     }
   }

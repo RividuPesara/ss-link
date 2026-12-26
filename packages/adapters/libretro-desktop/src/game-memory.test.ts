@@ -30,6 +30,7 @@ test('la región entera, con sus huecos, es null, y ni se le pide al emulador', 
   expect(memory.read()).toBeNull();
   expect(memory.read({ address: 0x4000_0000, length: 4 })).toBeNull();
   expect(memory.read({ address: 0x0800_0000 + 0.5, length: 4 })).toBeNull();
+  for (const length of [-4, 0, 1.5, NaN]) expect(memory.read({ address: 0x0800_0000, length }), String(length)).toBeNull();
   expect(asked).toEqual([]);
 });
 

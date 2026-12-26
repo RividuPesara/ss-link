@@ -108,7 +108,8 @@ export class MappedMemory implements GameMemory {
   ) {}
 
   read(part?: MemoryPart): MemoryView | null {
-    if (!part || offsetInRegion(this.region, part.address, part.length) === null) return null;
+    if (!part || !Number.isInteger(part.length) || part.length <= 0) return null; // el tamaño puede salir de la memoria del juego
+    if (offsetInRegion(this.region, part.address, part.length) === null) return null;
     const bytes = this.access.read(part.address, part.length);
     return bytes && new MemoryView({ name: this.region.name, base: part.address, size: part.length }, bytes);
   }
