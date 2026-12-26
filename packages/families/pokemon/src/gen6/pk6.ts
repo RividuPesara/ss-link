@@ -6,8 +6,7 @@ const BOX_SIZE = 8 + 4 * BLOCK_SIZE;
 export const MAX_SPECIES_GEN6 = 721;
 export const PK6_PARTY_SIZE = 260;
 
-/** Lectura local hasta que la capacidad de equipo admita la sexta generación. */
-export type PartyMon6 = Omit<PartyMon, 'generation'> & { generation: 6 };
+export type PartyMon6 = PartyMon & { generation: 6 };
 
 export function decodePartyPk6(raw: Uint8Array): PartyMon6 | null {
   if (raw.length !== PK6_PARTY_SIZE) return null;
