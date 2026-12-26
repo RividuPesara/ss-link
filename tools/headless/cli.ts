@@ -7,7 +7,7 @@ import { plugins as appPlugins } from '../../apps/desktop/src/plugins';
 // Un paso `until` juega hasta llegar a un punto (docs/herramientas.md, «Esperar en vez de contar fotogramas»).
 // Nunca le pases tu .sav original: usa una copia.
 import { LibretroEmulator } from '@ss-link/adapter-libretro-desktop';
-import { identifyRom, isUnavailable, MEMORY, PortRegistry, ROM, startSession, WIDE_VIEW, type VideoFrame } from '@ss-link/core';
+import { identifyRom, isUnavailable, MEMORY, PortRegistry, ROM, startSession, WIDE_VIEW, type VideoFrame, romBytes } from '@ss-link/core';
 import { GAME_TEXT, INSTANT_TEXT, MAP_ITEMS } from '@ss-link/family-pokemon';
 import { ndsSystem } from '@ss-link/system-nds';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -47,7 +47,7 @@ process.on('exit', () => {
 async function main() {
   const rom = new Uint8Array(readFileSync(romPath));
   const plugins = { ...appPlugins, features: [] };
-  const id = await identifyRom(rom, romPath, plugins);
+  const id = await identifyRom(romBytes(rom), romPath, plugins);
   console.log(`ROM: ${id?.rom.header.gameCode ?? '?'} · ${id?.match ? `${id.match.label} (${id.match.level})` : 'sin motor'} · sha1 ${id?.rom.sha1 ?? '?'}`);
 
   const emu = new LibretroEmulator(join(root, 'cores', 'melondsds_libretro.dll'), { system: work, save: work }, ndsSystem.memoryMap, { resolution });

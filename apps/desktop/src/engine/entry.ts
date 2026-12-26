@@ -28,7 +28,7 @@ runEngineProcess(process.parentPort as unknown as ParentLike, (config, post) => 
     // MessagePortMain no transfiere ArrayBuffers: se copian (~0,4 MB por fotograma, y 3,5 al triple de resolución).
     post,
     readRom: async (path) => new Uint8Array(await readFile(path)),
-    romReader: romFile,
+    romFile,
     probe: __PRODUCT__ === null ? readGame : undefined,
   });
 });

@@ -2,7 +2,8 @@ import { describe, expect, test } from 'vitest';
 import { defineKey, isUnavailable } from './keys';
 import { MemoryView } from './memory';
 import type { EngineMatch, EnginePlugin, FamilyPlugin, FeaturePlugin, Plugins, RomInfo, SystemPlugin } from './plugin';
-import { MEMORY, PortRegistry, type Memory } from './ports';
+import { MEMORY, PortRegistry, type Memory, type RomFile } from './ports';
+import { romBytes } from './rom-bytes';
 import { identifyRom, startSession } from './session';
 
 const CAP = defineKey<{ value: number }>('test.cap');
@@ -15,7 +16,10 @@ const system: SystemPlugin = {
   extensions: ['.rom'],
   screens: [],
   memoryMap: [MAIN],
-  readHeader: (rom) => (rom[0] === 0x53 ? { title: 'T', gameCode: String.fromCharCode(...rom.subarray(1, 5)) } : null),
+  readHeader: async (rom) => {
+    const head = await rom.read(0, 5);
+    return head[0] === 0x53 ? { title: 'T', gameCode: String.fromCharCode(...head.subarray(1, 5)) } : null;
+  },
 };
 
 function engine(id: string, level: EngineMatch['level'] | null, log: string[] = []): EnginePlugin {
@@ -64,20 +68,44 @@ const plugins = (over: Partial<Plugins> = {}): Plugins => ({ systems: [system], 
 
 describe('identifyRom', () => {
   test('el motor con la mejor coincidencia gana: exacta > código > prefijo', async () => {
-    const id = await identifyRom(rom, 'C:\\juegos\\a.ROM', plugins({ engines: [engine('p', 'prefix'), engine('e', 'exact'), engine('c', 'code')] }));
+    const id = await identifyRom(romBytes(rom), 'C:\\juegos\\a.ROM', plugins({ engines: [engine('p', 'prefix'), engine('e', 'exact'), engine('c', 'code')] }));
     expect(id?.match).toMatchObject({ level: 'exact', engineId: 'e' });
     expect(id?.rom).toMatchObject({ systemId: 'sys', header: { gameCode: 'ABCD' } });
     expect(id?.rom.sha1).toMatch(/^[0-9a-f]{40}$/);
   });
 
   test('sin motor que la reconozca, la sesión sigue identificada por su sistema', async () => {
-    const id = await identifyRom(rom, 'a.rom', plugins({ engines: [engine('x', null)] }));
+    const id = await identifyRom(romBytes(rom), 'a.rom', plugins({ engines: [engine('x', null)] }));
     expect(id).toMatchObject({ match: null, rom: { systemId: 'sys' } });
   });
 
   test('si ningún sistema la reconoce, null', async () => {
-    expect(await identifyRom(rom, 'a.gba', plugins())).toBeNull();
-    expect(await identifyRom(Uint8Array.of(0, 0, 0), 'a.rom', plugins())).toBeNull();
+    expect(await identifyRom(romBytes(rom), 'a.gba', plugins())).toBeNull();
+    expect(await identifyRom(romBytes(Uint8Array.of(0, 0, 0)), 'a.rom', plugins())).toBeNull();
+  });
+
+  /** Un archivo de 3 GB que no cabe en memoria: falla si alguien lo pide de una vez. */
+  const huge = (first: number) => {
+    const asked = { hashes: 0 };
+    const file: RomFile = {
+      read: async (offset, length) => {
+        if (length > 1 << 20) throw new Error('no cabe en memoria');
+        return offset === 0 ? Uint8Array.of(first, ...rom.subarray(1, length)) : new Uint8Array(length);
+      },
+      sha1: async () => (asked.hashes++, 'f'.repeat(40)),
+    };
+    return { file, asked };
+  };
+
+  test('un archivo enorme se identifica sin leerlo entero: la huella la da el archivo', async () => {
+    const id = await identifyRom(huge(0x53).file, 'a.rom', plugins({ engines: [engine('e', 'exact')] }));
+    expect(id).toMatchObject({ rom: { sha1: 'f'.repeat(40), header: { gameCode: 'ABCD' } }, match: { level: 'exact' } });
+  });
+
+  test('sin una cabecera que valga, no se calcula la huella, que puede tardar', async () => {
+    const { file, asked } = huge(0);
+    expect(await identifyRom(file, 'a.rom', plugins())).toBeNull();
+    expect(asked.hashes).toBe(0);
   });
 });
 

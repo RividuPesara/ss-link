@@ -64,6 +64,35 @@ describe('EngineHost', () => {
     expect(emulator.written[0]).toEqual(Uint8Array.of(7, 7, 7));
   });
 
+  test('si la consola no cambia nada en la ROM, no se lee entera: el emulador abre el archivo', async () => {
+    const s = setup({ system: { soundPacing: undefined } });
+    await s.host.handle({ t: 'load', romPath: PATH });
+    expect(s.wholeReads()).toBe(0);
+    expect(s.emulator).toMatchObject({ rom: null, path: PATH });
+    expect(s.posted.find((m) => m.t === 'session')).toMatchObject({ gameCode: 'IPGS', keepsSound: false });
+  });
+
+  test('si llega stop mientras se lee la ROM entera, no se carga', async () => {
+    const s = setup();
+    const { deps } = s.host as unknown as { deps: { readRom: () => Promise<Uint8Array> } };
+    const readRom = deps.readRom;
+    deps.readRom = async () => {
+      await s.host.stop();
+      return readRom();
+    };
+    await s.host.handle({ t: 'load', romPath: PATH });
+    expect(s.wholeReads()).toBe(1);
+    expect(s.emulator.path).toBeNull();
+    expect(s.posted.some((m) => m.t === 'session')).toBe(false);
+  });
+
+  test('si el archivo no es el que se eligió, no arranca', async () => {
+    const s = setup();
+    await s.host.handle({ t: 'load', romPath: PATH, binding: { save: 'juego', sha1: '0'.repeat(40) } });
+    expect(s.emulator.path).toBeNull();
+    expect(s.posted).toEqual([{ t: 'error', message: 'La ROM ha cambiado desde que se eligió' }]);
+  });
+
   test('una ROM que no reconoce ningún sistema da un error y no arranca', async () => {
     const { host, posted } = setup({ rom: new Uint8Array(16) });
     await host.handle({ t: 'load', romPath: PATH });

@@ -1,5 +1,5 @@
 // Dobles de prueba del motor: un emulador y un almacenamiento de mentira, y un EngineHost que se mueve a mano.
-import { MemoryView, type AvInfo, type Emulator, type FeaturePlugin, type InputState, type Memory, type Plugins, type Storage, type SystemPlugin, type VideoFrame } from '@ss-link/core';
+import { MemoryView, romBytes, type AvInfo, type Emulator, type FeaturePlugin, type InputState, type Memory, type Plugins, type Storage, type SystemPlugin, type VideoFrame } from '@ss-link/core';
 import { gen4Engine } from '@ss-link/engine-pokemon-gen4';
 import { pokemonFamily } from '@ss-link/family-pokemon';
 import { ndsSystem } from '@ss-link/system-nds';
@@ -21,8 +21,11 @@ export class FakeEmulator implements Emulator, Memory {
   private video: (f: VideoFrame) => void = () => {};
   /** La ROM que le han dado, tal como estaba en ese momento. */
   rom: Uint8Array | null = null;
-  load(rom: Uint8Array): AvInfo {
-    this.rom = rom.slice();
+  /** El archivo que le han dicho que cargue. */
+  path: string | null = null;
+  load(rom: Uint8Array | null, path: string): AvInfo {
+    this.rom = rom && rom.slice();
+    this.path = path;
     return { fps: 60, sampleRate: 32768, width: 256, height: 384 };
   }
   /** Los fotogramas que se han pedido con imagen. */
@@ -136,6 +139,8 @@ export function setup(opts: { rom?: Uint8Array; features?: FeaturePlugin[]; syst
   const emulator = new FakeEmulator();
   const storage = new FakeStorage();
   const posted: FromEngine[] = [];
+  /** Las veces que se ha leído la ROM entera. */
+  let wholeReads = 0;
   let now = 0;
   const plugins: Plugins = { systems: [{ ...ndsSystem, ...opts.system }], families: [pokemonFamily], engines: opts.engines ?? [gen4Engine], features: opts.features ?? [] };
   const host = new EngineHost({
@@ -143,11 +148,8 @@ export function setup(opts: { rom?: Uint8Array; features?: FeaturePlugin[]; syst
     storage,
     plugins,
     post: (m) => posted.push(m),
-    readRom: async () => opts.rom ?? romWithCode('IPGS'),
-    romReader: () => {
-      const rom = opts.rom ?? romWithCode('IPGS');
-      return { read: async (offset, length) => rom.slice(offset, offset + length) };
-    },
+    readRom: async () => (wholeReads++, opts.rom ?? romWithCode('IPGS')),
+    romFile: () => romBytes(opts.rom ?? romWithCode('IPGS')),
     coreVersion: opts.coreVersion,
     resolution: opts.resolution,
     probe: opts.probe,
@@ -162,6 +164,7 @@ export function setup(opts: { rom?: Uint8Array; features?: FeaturePlugin[]; syst
     posted,
     advance,
     scheduled: () => scheduled,
+    wholeReads: () => wholeReads,
     clock: () => now,
     /** Pasa el tiempo sin que el motor tenga turno. */
     pass: (ms: number) => void (now += ms),

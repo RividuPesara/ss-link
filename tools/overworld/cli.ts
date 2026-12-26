@@ -9,7 +9,7 @@ import { plugins } from '../../apps/desktop/src/plugins';
 // --dialogo lleva al jugador delante de un personaje. Con --interaccion también se comprueba la prioridad al hablar.
 // Usa siempre una copia de la partida.
 import { JOYPAD, LibretroEmulator } from '@ss-link/adapter-libretro-desktop';
-import { CapabilityRegistry, EventBus, identifyRom, isUnavailable, MEMORY, PortRegistry, ROM, type CoreEvents, type VideoFrame } from '@ss-link/core';
+import { CapabilityRegistry, EventBus, identifyRom, isUnavailable, MEMORY, PortRegistry, ROM, type CoreEvents, type VideoFrame, romBytes } from '@ss-link/core';
 import { type Actor, ON_SCREEN, OVERWORLD } from '@ss-link/family-pokemon';
 import { ndsSystem } from '@ss-link/system-nds';
 import { spawnSync } from 'node:child_process';
@@ -62,7 +62,7 @@ const check = (ok: boolean, what: string) => {
 
 async function main(): Promise<void> {
   const rom = new Uint8Array(readFileSync(romPath));
-  const id = await identifyRom(rom, romPath, plugins);
+  const id = await identifyRom(romBytes(rom), romPath, plugins);
   if (!id?.match) throw new Error('Ningún motor reconoce la ROM');
 
   const kit = testing(id.match, 'friendsTest').friendsTest(id.match);

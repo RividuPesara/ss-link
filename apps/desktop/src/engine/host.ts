@@ -17,10 +17,11 @@ import {
   type Emulator,
   type Memory,
   type Plugins,
-  type RomReader,
+  type RomFile,
   type Session,
   type SoundPacing,
   type Storage,
+  type SystemPlugin,
   type WideView,
   type InputState,
 } from '@ss-link/core';
@@ -65,9 +66,10 @@ export interface EngineHostDeps {
   storage: Storage;
   plugins: Plugins;
   post: (m: FromEngine, transfer?: Transferable[]) => void;
+  /** Los bytes de la ROM, para cambiarlos antes de cargarla. Solo se piden si la consola lo necesita (ADR 0072). */
   readRom: (path: string) => Promise<Uint8Array>;
-  /** La ROM para los plugins, a trozos (puerto `ROM`, ADR 0035). */
-  romReader: (path: string) => RomReader;
+  /** La ROM a trozos: para identificarla (ADR 0072) y para los plugins (puerto `ROM`, ADR 0035). */
+  romFile: (path: string) => RomFile;
   now?: () => number;
   /** Arranca el bucle llamando a `tick` a menudo, y enseguida si responde que aún le queda trabajo; devuelve cómo pararlo. */
   schedule?: (tick: () => boolean) => () => void;
@@ -245,13 +247,17 @@ export class EngineHost {
     }
     this.loadRequested = true;
     try {
-      const rom = await this.deps.readRom(romPath);
-      const id = await identifyRom(rom, romPath, plugins);
+      const file = this.deps.romFile(romPath);
+      const id = await identifyRom(file, romPath, plugins);
       if (!id) return post({ t: 'error', message: 'Ningún sistema reconoce esta ROM' });
 
       if (this.stopped) return;
       if (binding && binding.sha1 !== id.rom.sha1) return post({ t: 'error', message: 'La ROM ha cambiado desde que se eligió' });
-      this.pacing = this.prepareSound(rom, id.rom.systemId); // ya identificada: estos cambios no cuentan en su huella
+      const system = plugins.systems.find((s) => s.id === id.rom.systemId);
+      // Solo se lee entera para cambiarla (ADR 0072): `readFile` no admite 2 GB. Si no, el emulador abre el archivo por su cuenta.
+      const rom = system?.soundPacing ? await this.deps.readRom(romPath) : null;
+      if (this.stopped) return;
+      this.pacing = rom && system ? this.prepareSound(rom, system) : null; // ya identificada: estos cambios no cuentan en su huella
       const av = emulator.load(rom, romPath);
       this.fps = av.fps;
       const save = binding?.save ?? romName(romPath);
@@ -274,7 +280,7 @@ export class EngineHost {
       ports.set(EMULATOR, emulator);
       ports.set(MEMORY, emulator);
       ports.set(STORAGE, storage);
-      ports.set(ROM, this.deps.romReader(romPath));
+      ports.set(ROM, file);
       const toWindow = { postMessage: (msg: unknown) => post(msg as FromEngine), on: (cb: (m: unknown) => void) => this.listen(cb) };
       ports.set(UI_BRIDGE, createUiBridge(toWindow));
       ports.set(NETWORK, createNetworkProxy(toWindow)); // la sala la lleva la ventana (ADR 0013)
@@ -291,7 +297,7 @@ export class EngineHost {
         features: this.session.features,
         hello: peerHello(id, plugins, this.session.features),
         keepsSound: this.pacing !== null,
-        screens: plugins.systems.find((s) => s.id === id.rom.systemId)?.screens ?? [],
+        screens: system?.screens ?? [],
         canWiden: this.wideView !== null,
         resolution: this.deps.resolution?.() ?? { wanted: 1, shown: 1 },
         savedAt,
@@ -454,9 +460,9 @@ export class EngineHost {
   }
 
   /** Prepara la copia de la ROM para poder llevar el sonido a su ritmo. Si algo falla, el juego va como siempre. */
-  private prepareSound(rom: Uint8Array, systemId: string): SoundPacing | null {
+  private prepareSound(rom: Uint8Array, system: SystemPlugin): SoundPacing | null {
     try {
-      const pacing = this.deps.plugins.systems.find((s) => s.id === systemId)?.soundPacing?.(rom) ?? null;
+      const pacing = system.soundPacing?.(rom) ?? null;
       const patches = pacing?.patches ?? [];
       const outside = patches.find((p) => p.offset < 0 || p.offset + p.bytes.length > rom.length);
       if (outside) throw new Error(`cambio fuera de la ROM, en ${outside.offset}`); // todos o ninguno: nunca a medias

@@ -36,7 +36,11 @@ export interface InputState {
 }
 
 export interface Emulator {
-  load(rom: Uint8Array, path: string): AvInfo;
+  /**
+   * Arranca el juego. `rom`: sus bytes, si hay que darle una copia con cambios (`RomPatch`). Con null, el emulador lee el
+   * archivo de `path` por su cuenta: así la app no tiene que leer entera una ROM de 2 GB (ADR 0072).
+   */
+  load(rom: Uint8Array | null, path: string): AvInfo;
   /**
    * Avanza un fotograma. Con `draw` a false, su imagen no se va a ver (el juego va acelerado): el juego avanza exactamente
    * igual, y quien emula puede ahorrarse prepararla y no avisar a `onVideo`. Es una ayuda para ir más rápido, no una
@@ -181,6 +185,15 @@ export interface Network {
  */
 export interface RomReader {
   read(offset: number, length: number): Promise<Uint8Array>;
+}
+
+/**
+ * El archivo de una ROM, para identificarla sin cargarla entera (ADR 0072). La huella la calcula quien lo lee: Web Crypto,
+ * lo único que hay en todas las plataformas, no admite trozos.
+ */
+export interface RomFile extends RomReader {
+  /** SHA-1 del archivo entero, en hexadecimal y minúsculas. Lo recorre todo: con 2 GB tarda segundos. */
+  sha1(): Promise<string>;
 }
 
 export const EMULATOR = defineKey<Emulator>('core.emulator');

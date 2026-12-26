@@ -10,7 +10,7 @@ import { plugins } from '../../apps/desktop/src/plugins';
 // vale para una partida normal. Trabaja sobre la partida en memoria: nunca escribe en el .sav que se le pasa, pero dale
 // igualmente una COPIA.
 import { JOYPAD, LibretroEmulator } from '@ss-link/adapter-libretro-desktop';
-import { CapabilityRegistry, EMULATOR, EventBus, identifyRom, isUnavailable, MEMORY, PortRegistry, type CoreEvents, type VideoFrame } from '@ss-link/core';
+import { CapabilityRegistry, EMULATOR, EventBus, identifyRom, isUnavailable, MEMORY, PortRegistry, type CoreEvents, type VideoFrame, romBytes } from '@ss-link/core';
 import { OVERWORLD, STORY, type StoryGift } from '@ss-link/family-pokemon';
 import { ndsSystem } from '@ss-link/system-nds';
 import { spawnSync } from 'node:child_process';
@@ -56,7 +56,7 @@ const check = (ok: boolean, what: string) => {
 
 async function main(): Promise<void> {
   const rom = new Uint8Array(readFileSync(romPath));
-  const id = await identifyRom(rom, romPath, plugins);
+  const id = await identifyRom(romBytes(rom), romPath, plugins);
   if (!id?.match) throw new Error('Ningún motor reconoce la ROM');
 
   const data = testing(id.match, 'storyTest').storyTest(id.match);

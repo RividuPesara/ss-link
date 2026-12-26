@@ -2,8 +2,7 @@ import { CapabilityRegistry } from './capabilities';
 import { EventBus } from './events';
 import { type Disposable, isUnavailable } from './keys';
 import type { CoreEvents, FeaturePlugin, FeatureStatus, Plugins, SessionContext, SessionIdentity } from './plugin';
-import { MEMORY, type PortRegistry } from './ports';
-import { sha1Hex } from './sha1';
+import { MEMORY, type PortRegistry, type RomFile } from './ports';
 
 const LEVEL_RANK = { exact: 3, code: 2, prefix: 1 } as const;
 
@@ -12,14 +11,14 @@ const message = (err: unknown) => (err instanceof Error ? err.message : String(e
 
 /**
  * Identifica una ROM (ADR 0008): el sistema por extensión y cabecera; el motor, por la mejor
- * coincidencia (exacta > código > prefijo). null si ningún sistema la reconoce.
+ * coincidencia (exacta > código > prefijo). null si ningún sistema la reconoce. No carga el archivo entero (ADR 0072).
  */
-export async function identifyRom(rom: Uint8Array, path: string, plugins: Plugins): Promise<SessionIdentity | null> {
+export async function identifyRom(rom: RomFile, path: string, plugins: Plugins): Promise<SessionIdentity | null> {
   const ext = extensionOf(path);
   for (const system of plugins.systems.filter((s) => s.extensions.includes(ext))) {
-    const header = system.readHeader(rom);
+    const header = await system.readHeader(rom);
     if (!header) continue;
-    const info = { sha1: await sha1Hex(rom), header, systemId: system.id };
+    const info = { sha1: await rom.sha1(), header, systemId: system.id };
     const match =
       plugins.engines
         .filter((e) => e.systemId === system.id)

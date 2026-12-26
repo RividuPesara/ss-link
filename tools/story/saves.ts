@@ -7,7 +7,7 @@ import { plugins } from '../../apps/desktop/src/plugins';
 // Uso (desde la raíz): pnpm --filter @ss-link/tools saves -- <rom> <copia.sav> [--capturas <carpeta>]
 // Trabaja sobre la partida en memoria: nunca escribe en el .sav que se le pasa, pero dale igualmente una COPIA.
 import { LibretroEmulator } from '@ss-link/adapter-libretro-desktop';
-import { CapabilityRegistry, EMULATOR, EventBus, identifyRom, isUnavailable, MEMORY, PortRegistry, type CoreEvents, type VideoFrame } from '@ss-link/core';
+import { CapabilityRegistry, EMULATOR, EventBus, identifyRom, isUnavailable, MEMORY, PortRegistry, type CoreEvents, type VideoFrame, romBytes } from '@ss-link/core';
 import { OVERWORLD, POSITION, STORY } from '@ss-link/family-pokemon';
 import { ndsSystem } from '@ss-link/system-nds';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
@@ -38,7 +38,7 @@ const check = (ok: boolean, what: string) => {
 
 async function main(): Promise<void> {
   const rom = new Uint8Array(readFileSync(romPath));
-  const id = await identifyRom(rom, romPath, plugins);
+  const id = await identifyRom(romBytes(rom), romPath, plugins);
   const engine = plugins.engines.find((e) => e.id === id?.match?.engineId);
   if (!id?.match || !engine) throw new Error('Ningún motor reconoce la ROM');
   const { alternates, copies, counters, isValid, last, place, saveTouch, toTheMap: steps } = testing(id.match, 'savesTest').savesTest(id.match);

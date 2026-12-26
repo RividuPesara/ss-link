@@ -5,7 +5,7 @@
 // El combate es contra el primer entrenador de los datos de prueba; el cambio de mapa, el de llegar hasta él. Usa siempre una
 // copia de la partida.
 import { JOYPAD, LibretroEmulator } from '@ss-link/adapter-libretro-desktop';
-import { identifyRom, type VideoFrame } from '@ss-link/core';
+import { identifyRom, type VideoFrame, romBytes } from '@ss-link/core';
 import { ndsSystem } from '@ss-link/system-nds';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -44,7 +44,7 @@ const check = (ok: boolean, what: string) => {
 const hex = (n: number) => `0x${n.toString(16)}`;
 
 async function run(name: Case, rom: Uint8Array): Promise<void> {
-  const id = await identifyRom(rom, romPath, { ...appPlugins, features: [] });
+  const id = await identifyRom(romBytes(rom), romPath, { ...appPlugins, features: [] });
   if (!id?.match) throw new Error('Ningún motor reconoce la ROM');
   const { freeProbe, mapProgram, testData, travel } = testing(id.match, 'freeProbe', 'mapProgram', 'testData', 'travel');
   const [program, data] = [mapProgram(id.match), testData(id.match)];
