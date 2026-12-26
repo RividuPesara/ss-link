@@ -49,10 +49,20 @@ diff --git a/src/citra_libretro/citra_libretro.cpp b/src/citra_libretro/citra_li
          break;
      }
 diff --git a/src/citra_libretro/emu_window/libretro_window.cpp b/src/citra_libretro/emu_window/libretro_window.cpp
-index 307e14a..8bfe2b8 100644
+index 307e14a..b347873 100644
 --- a/src/citra_libretro/emu_window/libretro_window.cpp
 +++ b/src/citra_libretro/emu_window/libretro_window.cpp
-@@ -87,8 +87,10 @@ void EmuWindow_LibRetro::SwapBuffers() {
+@@ -12,6 +12,9 @@
+ #include "citra_libretro/core_settings.h"
+ #include "citra_libretro/environment.h"
+ #include "citra_libretro/input/input_factory.h"
++#ifdef ENABLE_VULKAN
++#include "citra_libretro/libretro_vk.h" // ss-link
++#endif
+ #include "common/settings.h"
+ #include "core/3ds.h"
+ #ifdef ENABLE_OPENGL
+@@ -87,8 +90,10 @@ void EmuWindow_LibRetro::SwapBuffers() {
      case Settings::GraphicsAPI::Vulkan: {
  #ifdef ENABLE_VULKAN
          // Cursor is drawn inside the Vulkan render pass (RendererVulkan::DrawCursor)

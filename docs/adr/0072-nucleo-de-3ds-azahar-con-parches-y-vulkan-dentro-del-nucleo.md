@@ -44,6 +44,8 @@ Citra) la tiene, es GPL-3.0 y arranca con nuestro `LibretroCore`. Como lo public
 
 ## Consecuencias
 
+- Con Pokémon Y y gráficos que el controlador no había visto, en el mismo equipo, el peor fotograma es de 0,34 s al entrar
+  al mapa y de 0,33 s en el primer combate. Mientras se preparan, el juego va a la mitad de velocidad que después (unas 2×).
 - Cada versión nueva de Azahar pide volver a aplicar los parches y probar con un juego real: `tools/core/azahar/LEEME.md`.
 - **La integración continua no ve el parón ni un juego de verdad**: no tiene tarjeta gráfica ni ROMs. Prueba que el núcleo
   carga, que sin Vulkan lo dice, y con un Vulkan por software y un programa libre, que da imagen y memoria. Lo demás se mira
