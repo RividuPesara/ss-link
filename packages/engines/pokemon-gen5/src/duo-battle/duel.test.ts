@@ -205,6 +205,8 @@ describe('juntos', () => {
     b.finish(1);
     run(80);
     expect(b.duel.moves()).toMatchObject([{ pid: 3, name: 'M3', move: 52 }]);
+    // El juego lo tiene a medio descifrar: el PID sigue, lo demás no cuadra.
+    b.fake.put(0x0221bb6c + 0x18e00 + 8 + 8, new Uint8Array(32));
     b.duel.learn(3, 52, 2);
     run(5);
     expect(b.duel.moves()).toEqual([]);

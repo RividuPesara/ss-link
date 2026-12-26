@@ -67,6 +67,8 @@ const CHECK_MS = 1000;
 const JOIN_MS = 60_000;
 /** Cuánto puede tardar el juego en hacer algo que se le pide con el combate parado. */
 const CALL_MS = 10_000;
+/** Cuánto se espera a que el equipo se lea entero: el juego suele tener a uno a medio descifrar en uno de cada dos fotogramas. */
+const READ_MS = 1000;
 
 export interface DuelDeps {
   /** Los números de su programa y sus tablas. */
@@ -379,6 +381,7 @@ export class Duel implements DuoBattle {
     this.w32(this.program.missed, 0);
     this.writeGains();
     yield* this.call(this.program.settle, []);
+    yield* this.readable();
     if (this.check()) this.leveled();
     this.settleContest(result);
   }
@@ -407,6 +410,7 @@ export class Duel implements DuoBattle {
     const save = this.deps.save();
     if (!save || !this.before) throw new GaveUp();
     if (!this.gains && !this.matches(save.party, this.before.party)) this.write(save.party, this.before.party);
+    yield* this.readable();
     if (this.check() && this.gains) this.leveled();
     this.settleContest(this.contest!.forced?.result ?? (result === 1 ? 'won' : result === LOST ? 'lost' : 'draw'));
   }
@@ -1269,6 +1273,8 @@ export class Duel implements DuoBattle {
       this.chores.push(() => this.settleBag(bag, refunds, owed));
       caught = mine.flatMap((raw) => decodePartyPk4(raw)?.nickname ?? []);
     }
+    this.wayBack = null; // el combate ya cuenta: aunque el otro se vaya, no se deshace
+    yield* this.readable();
     const intact = this.check();
     const levels = intact ? this.leveled() : [];
     const exp = intact ? this.earned() : [];
@@ -1392,6 +1398,12 @@ export class Duel implements DuoBattle {
     }
   }
 
+  /** Espera a leer a todo el equipo: de uno a medio descifrar no se sabría ni que ha subido ni qué movimiento le falta. */
+  private *readable(): Script {
+    const limit = this.now() + READ_MS;
+    while (this.partyMons().includes(null) && this.now() < limit) yield;
+  }
+
   /** Los que han subido de nivel, y los movimientos para los que no tenían hueco. */
   private leveled(): DuoOutcome['levels'] {
     const now = this.partyMons();
@@ -1432,9 +1444,10 @@ export class Duel implements DuoBattle {
 
   private *teach(pid: number, move: number, instead: number): Script {
     const save = this.deps.save();
-    const slot = this.partyMons().findIndex((m) => m?.pid === pid);
-    if (!save || slot < 0) return;
-    const at = save.party + PARTY.mons + slot * PARTY.mon;
+    if (!save) return;
+    // Por el PID, que no va cifrado: el juego puede tenerlo a medio descifrar, y no aprendería el movimiento.
+    const at = Array.from({ length: Math.min(this.u32(save.party + PARTY.count), PARTY.max) }, (_, i) => save.party + PARTY.mons + i * PARTY.mon).find((a) => this.u32(a) === pid);
+    if (at === undefined) return;
     // Los PP extra del que olvida no son del nuevo. En Diamante, `setMove` no los quita, y los contaría en los PP.
     this.w32(this.program!.slots, 0);
     yield* this.call(this.ready().fn.setMon, [at, MON.firstPpUp + instead, this.program!.slots]);

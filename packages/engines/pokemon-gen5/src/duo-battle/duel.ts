@@ -1275,9 +1275,11 @@ export class Duel implements DuoBattle {
 
   private *teach(pid: number, move: number, instead: number): Script {
     const save = this.deps.save();
-    const slot = this.team().findIndex((m) => m?.pid === pid);
-    if (save === null || slot < 0) return;
-    yield* this.call(this.code().setMove, [save + game.save.party + PARTY.mons + slot * PK5_PARTY_SIZE, move, instead]);
+    if (save === null) return;
+    const party = save + game.save.party;
+    // Por el PID, que no va cifrado: el juego puede tenerlo a medio descifrar, y no aprendería el movimiento.
+    const at = Array.from({ length: Math.min(this.u32(party + PARTY.count), PARTY.max) }, (_, i) => party + PARTY.mons + i * PK5_PARTY_SIZE).find((a) => this.u32(a) === pid);
+    if (at !== undefined) yield* this.call(this.code().setMove, [at, move, instead]);
   }
 
   private finish(result: DuoOutcome['result'], prize = 0, exp: NonNullable<DuoOutcome['exp']> = [], caught?: string[]): void {
