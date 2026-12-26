@@ -3,6 +3,7 @@
 import type { RomReader } from '@ss-link/core';
 import { openNarc, romFiles } from '@ss-link/system-nds';
 import { program } from '../game';
+import type { Previous } from './difficulty';
 
 export interface TrainerMon {
   species: number;
@@ -47,24 +48,28 @@ export async function loadTeams(rom: RomReader): Promise<(TrainerTeam | null)[] 
   }));
 }
 
+/** Hasta cuántos niveles de diferencia se prefiere a uno de la misma clase. */
+const CLASS_REACH = 5;
+
 /**
  * A quién se le pide prestado el segundo: al Pokémon de nivel más cercano, de otra especie, que lleve alguien de la misma
- * clase; y si nadie de esa clase tiene otro, de cualquiera.
+ * clase; y si nadie de esa clase tiene otro a `CLASS_REACH` niveles, de cualquiera. No sirve uno que a ese nivel aún no habría
+ * evolucionado (un Lilligant en la Ruta 2, #415), salvo que no haya otro: sin segundo no hay combate en pareja.
  */
-export function spareFor(teams: readonly (TrainerTeam | null)[], trainer: number): { trainer: number; slot: number } | null {
+export function spareFor(teams: readonly (TrainerTeam | null)[], previous: Previous, trainer: number): { trainer: number; slot: number } | null {
   const own = teams[trainer];
   const only = own?.mons[0];
   if (!own || !only) return null;
-  for (const sameClass of [true, false]) {
-    let best: { trainer: number; slot: number; off: number } | null = null;
-    for (const [t, team] of teams.entries()) {
-      if (!team || t === trainer || (team.trainerClass === own.trainerClass) !== sameClass) continue;
-      for (const [slot, mon] of team.mons.entries()) {
-        const off = Math.abs(mon.level - only.level);
-        if (mon.species !== 0 && mon.species !== only.species && (!best || off < best.off)) best = { trainer: t, slot, off };
-      }
+  let best: { trainer: number; slot: number; rank: number; off: number } | null = null;
+  for (const [t, team] of teams.entries()) {
+    if (!team || t === trainer) continue;
+    for (const [slot, mon] of team.mons.entries()) {
+      if (mon.species === 0 || mon.species === only.species) continue;
+      const off = Math.abs(mon.level - only.level);
+      const tooEvolved = only.level < (previous.get(mon.species)?.level ?? 0);
+      const rank = tooEvolved ? 2 : team.trainerClass === own.trainerClass && off <= CLASS_REACH ? 0 : 1;
+      if (!best || rank < best.rank || (rank === best.rank && off < best.off)) best = { trainer: t, slot, rank, off };
     }
-    if (best) return { trainer: best.trainer, slot: best.slot };
   }
-  return null;
+  return best && { trainer: best.trainer, slot: best.slot };
 }

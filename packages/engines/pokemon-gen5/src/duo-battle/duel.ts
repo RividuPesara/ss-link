@@ -1041,8 +1041,8 @@ export class Duel implements DuoBattle {
     const [party, other] = [1, 3].map((i) => this.u32(setup + SETUP.parties + i * 4));
     if (!inRam(party) || !inRam(other)) throw new GaveUp();
     if (this.u32(party + PARTY.count) !== 1) return;
-    const { code, teams } = this.ready();
-    const spare = spareFor(teams, trainer);
+    const { code, teams, previous } = this.ready();
+    const spare = spareFor(teams, previous, trainer);
     if (!spare) throw new GaveUp();
     const load = (id: number) => this.call(code.loadTrainer, [setup, data, 3, setup + SETUP.parties + 3 * 4, id, HEAP]);
     yield* load(spare.trainer);
