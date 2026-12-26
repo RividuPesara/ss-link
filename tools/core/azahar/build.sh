@@ -33,9 +33,9 @@ tar -xf "$work/$source_name" -C "$work/az" --strip-components=1 \
 for patch in "$here/patches/"*.patch; do
   tr -d '\r' < "$patch" | patch -d "$work/az" -p1 --binary --fuzz=0
 done
-printf '%s' "$version" > "$work/az/GIT-TAG" # la versión que dice el núcleo
 
-cmake -S "$work/az" -B "$work/b" -G Ninja -DCMAKE_BUILD_TYPE=Release \
+# GIT_TAG es la versión que dice el núcleo. El archivo GIT-TAG del código no vale: en GitHub Actions no lo mira.
+cmake -S "$work/az" -B "$work/b" -G Ninja -DCMAKE_BUILD_TYPE=Release -DGIT_TAG="$version" \
   -DENABLE_LIBRETRO=ON -DENABLE_VULKAN=ON -DENABLE_LTO=OFF -DENABLE_TESTS=OFF \
   -DCITRA_WARNINGS_AS_ERRORS=OFF -DCMAKE_SHARED_LINKER_FLAGS=-static -DCMAKE_POLICY_VERSION_MINIMUM=3.5
 cmake --build "$work/b" --target citra_libretro --parallel "$(nproc)"
