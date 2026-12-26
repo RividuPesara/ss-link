@@ -1,5 +1,5 @@
 // Sonda del issue #396: volver a combatir contra un entrenador vencido desviando el final de su frase a un guion nuestro, solo con
-// escrituras de datos. Uso: tsx research/rematch.ts <rom> <copia.sav> <capturas> <nombre> <caso> [--cada n] [--lider trainer,map,x,y,dir,script]
+// escrituras de datos. Uso: tsx research/rematch.ts <rom> <copia.sav> <capturas> <nombre> <caso> [--cada n] [--otro entrenador,mapa,x,y,dirección] [--lider trainer,map,x,y,dir,script]
 // Casos: ganar, perder, no, sin-app, estado, pareja, repetir, niveles (los ajustes a solas igualan los del rival).
 import { appendFileSync, writeFileSync } from 'node:fs';
 import { freeMemory } from '@ss-link/system-nds';

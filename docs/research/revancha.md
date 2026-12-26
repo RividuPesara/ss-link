@@ -74,7 +74,7 @@ HG inglesa salvo donde pone SS (SoulSilver española); Pt, D, P, B y N son las o
 
 ## Las sondas
 
-`rematch.sh <carpeta> juego:caso[:opciones]…` lanza varios casos a la vez con `rematch.ts`, que explica los casos y las opciones. Pide las copias de las partidas en `<carpeta>/sav`. `rematch-leaders.ts`, `rematch-where.ts` y `rematch-doubles.ts` buscan líderes, entrenadores y parejas en la ROM; `rematch-dump.ts`, `rematch-script.ts` y `bw-scripts.ts` vuelcan guiones.
+`rematch.sh <carpeta> juego:caso[:opciones]…` se lanza desde `tools/`, con la carpeta de las ROMs en `ROMS`, y corre varios casos a la vez con `rematch.ts`, que explica los casos y las opciones. Pide las copias de las partidas en `<carpeta>/sav`. `rematch-leaders.ts`, `rematch-where.ts` y `rematch-doubles.ts` buscan líderes, entrenadores y parejas en la ROM; `rematch-dump.ts`, `rematch-script.ts` y `bw-scripts.ts` vuelcan guiones.
 
 Dos trampas de estas sondas: el motor carga datos de la ROM con promesas, así que un bucle síncrono nunca le deja terminar (hay que esperar una vez con `await`); y el reto retenido espera a que alguien llame a `fightAlone`, también con ajustes a solas.
 
