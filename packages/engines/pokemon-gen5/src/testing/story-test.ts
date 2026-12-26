@@ -3,11 +3,15 @@ import type { Emulator, EngineMatch, Memory } from '@ss-link/core';
 import { program } from '../game';
 import { PLAYER_ID } from '../overworld/field';
 import { saveAt } from '../readers';
-import { BOSSES } from '../story/bosses';
+import { BOSSES as TABLE } from '../story/bosses';
 import { copyIsValid, lastCopy, lastSaved } from '../story/cartridge';
 import { compareSaves, LAYOUT } from './save-diff';
 import { SCENES } from './scenes';
 import { fieldOf, type Place, travelTo, versionOf } from './travel';
+import { texts } from '../texts';
+import { nameBosses } from '@ss-link/family-pokemon';
+
+const BOSSES = nameBosses(TABLE, texts.es.story);
 
 const playing = {
   toTheMap: [{ wait: 900 }, { press: 'START', after: 150 }, ...Array.from({ length: 5 }, () => ({ press: 'A', after: 150 })), { wait: 200 }],

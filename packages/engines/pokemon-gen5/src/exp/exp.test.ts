@@ -6,6 +6,7 @@ import { fakeBattle } from '../test/fake-exp';
 import { FakeMemory } from '../test/fake-memory';
 import { BLOCK_SIZE, buildHooks, DATA_AT, dataOf, findSites } from './code';
 import { GameExp } from './exp';
+import { texts } from '../texts';
 
 const battle = fakeBattle();
 const code = findSites(battle)!;
@@ -22,7 +23,7 @@ const pristine = () => code.sites.every((s) => fake.bytes(s.at, 4).join() === s.
 const data = () => fake.bytes(BLOCK + DATA_AT, 8);
 
 const open = async (battleCode: () => Promise<typeof battle | null> = async () => battle) => {
-  const exp = new GameExp({ memory: fake.memory, region: 'main', battleCode, badges: () => badges });
+  const exp = new GameExp({ texts: texts.es, memory: fake.memory, region: 'main', battleCode, badges: () => badges });
   for (let i = 0; i < 4; i++) await Promise.resolve();
   return exp;
 };

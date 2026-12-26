@@ -78,7 +78,7 @@ function ram({ kind = 1, rule = 0, clients = [side(TEAM, 0), side(FOES, 12)], na
   });
   return { raw, u32, u16, u8 };
 }
-const reader = (raw: Uint8Array | null) => battleReader({ memory: () => raw && new MemoryView({ name: 'main', base: BASE, size: raw.length }, raw) }, version);
+const reader = (raw: Uint8Array | null) => battleReader({ locale: 'es', memory: () => raw && new MemoryView({ name: 'main', base: BASE, size: raw.length }, raw) }, version);
 function read(raw: Uint8Array) {
   const battle = reader(raw).read();
   if (isUnavailable(battle)) throw new Error(battle.reason);

@@ -9,6 +9,7 @@ import { dataFor, hasExp } from '../game';
 import { capFor } from '@ss-link/family-pokemon';
 import { clipCode, findCap, GameLevelCap } from './cap';
 import { leadersOf } from './leaders';
+import { texts } from '../texts';
 
 const [hgss, pt, dp] = [dataFor('heart-gold'), dataFor('platinum'), dataFor('diamond')].map((program) => {
   if (!hasExp(program)) throw new Error('Faltan datos de la experiencia');
@@ -117,7 +118,7 @@ test.each([
   const narcs = { mons: narcFile(mons), curves: narcFile(curves) };
   const bytes = ndsRom(Object.fromEntries(Object.entries(paths).map(([path, what]) => [path, narcs[what as keyof typeof narcs]])));
   let badges = 0;
-  const rule = new GameLevelCap(program, memory, 'main', () => badges, { read: async (a, n) => bytes.slice(a, a + n) }, Promise.resolve({ base, code }));
+  const rule = new GameLevelCap(program, memory, 'main', () => badges, { read: async (a, n) => bytes.slice(a, a + n) }, Promise.resolve({ base, code }), texts.es);
   await new Promise((resolve) => setTimeout(resolve, 0));
   const gate = base - start + 10;
   rule.apply(-10);

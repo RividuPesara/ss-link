@@ -10,6 +10,7 @@ import type { Field as MapField } from '../overworld/field';
 import { DUO_CODE as C } from './fake-duo';
 import { FakeMemory } from './fake-memory';
 import { wildTable } from './wild-table';
+import { texts } from '../texts';
 
 const GAME_POINTER = 0x02146208;
 const GAME = 0x02250000;
@@ -84,7 +85,7 @@ export class DuoGame {
     };
     const field = { game: GAME, at: 0x02270000 } as MapField;
     this.duel = new Duel({
-      memory: fake.memory, region: 'main', gamePointer: GAME_POINTER, save: () => SAVE, badges: () => 1, now: () => this.now, noWild: () => this.noWild, random: () => 0.3,
+      texts: texts.es, memory: fake.memory, region: 'main', gamePointer: GAME_POINTER, save: () => SAVE, badges: () => 1, now: () => this.now, noWild: () => this.noWild, random: () => 0.3,
       field: () => ({ ...field, busy: this.busy }),
       code: async () => ({ code: C, original: (p: MemoryPiece) => ({ address: p.address, bytes: new Uint8Array(p.bytes.length) }) }),
       previous: async () => PREVIOUS, teams: async () => teams, names: async () => Array.from(teams, (_, i) => `T${i}`),

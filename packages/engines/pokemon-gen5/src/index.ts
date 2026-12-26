@@ -25,6 +25,7 @@ import { loadVersions } from './versions';
 import { wideView } from './wide-view';
 import { outdoorMaps } from './zones';
 import { wildEncounters } from './wild/wild-encounters';
+import { texts } from './texts';
 
 export { identifyGen5 } from './identify';
 export { type GameVersion, loadVersions } from './versions';
@@ -41,23 +42,24 @@ export const gen5Engine: EnginePlugin = {
   familyId: 'pokemon',
   identify: (rom) => identifyGen5(rom, versions),
   activate(ctx, match) {
+    const t = texts[ctx.locale];
     const version = versions.find((v) => v.id === match.versionId);
     // Sin datos de la versión (otro idioma), el equipo se busca por su contenido y lo demás no se sabe dónde está.
-    const unknown = unavailable('No se sabe leer en esta versión del juego');
+    const unknown = unavailable(t.cannotRead);
     const romFile = ctx.ports.get(ROM);
-    const noRom = unavailable('No se puede leer la ROM');
+    const noRom = unavailable(t.noRom);
     const overworld = version ? createOverworld(ctx, version, romFile ? outdoorMaps(romFile) : () => false) : unknown;
     const memory = ctx.ports.get(MEMORY);
     const region = memory?.regions()[0]?.name;
     const game = memory && region !== undefined ? { memory, region } : null;
-    const noGame = unavailable('No se puede cambiar la memoria del juego');
+    const noGame = unavailable(t.cannotWriteMemory);
     // El reparto y el tope cambian la misma cuenta del juego: son la misma pieza.
-    const exp = !version ? unknown : !romFile ? noRom : game ? new GameExp({ ...game, battleCode: () => openOverlay(romFile, program.battleOverlay), badges: badgesReader(game, version) }) : noGame;
+    const exp = !version ? unknown : !romFile ? noRom : game ? new GameExp({ ...game, texts: t, battleCode: () => openOverlay(romFile, program.battleOverlay), badges: badgesReader(game, version) }) : noGame;
     const live = 'live' in overworld ? overworld.live : null;
     const save = game && version ? () => saveIn(memoryReader(game.memory, game.region).u32, version) : () => null;
     const repel = !version ? unknown : game && live ? gameRepel(game, version, live, romFile) : noGame;
     const noWild = () => 'blocksAll' in repel && repel.blocksAll();
-    const duel = !version ? unknown : !romFile ? noRom : !game || !live || !(exp instanceof GameExp) ? noGame : new Duel({ ...game, gamePointer: version.gamePointer, badges: badgesReader(game, version), field: live.field, save, exp, noWild, ...romDuelData(romFile) });
+    const duel = !version ? unknown : !romFile ? noRom : !game || !live || !(exp instanceof GameExp) ? noGame : new Duel({ ...game, texts: t, gamePointer: version.gamePointer, badges: badgesReader(game, version), field: live.field, save, exp, noWild, ...romDuelData(romFile) });
     const provided = [
       ctx.capabilities.provide(OVERWORLD, overworld, 'engine'),
       ctx.capabilities.provide(FRIEND_INTERACTION, 'talk' in overworld ? overworld.talk : overworld, 'engine'),
@@ -76,7 +78,7 @@ export const gen5Engine: EnginePlugin = {
       // Más mundo a los lados (ADR 0064): solo cambia un dato de la cámara del mapa.
       ctx.capabilities.provide(WIDE_VIEW, !version ? unknown : game ? wideView(game.memory, game.region, version) : noGame, 'engine'),
       // El texto de golpe (ADR 0068): cambia el código fijo del juego, que se busca en la ROM.
-      ctx.capabilities.provide(INSTANT_TEXT, !romFile ? noRom : game ? new GameInstantText({ ...game, code: () => openArm9(romFile) }) : noGame, 'engine'),
+      ctx.capabilities.provide(INSTANT_TEXT, !romFile ? noRom : game ? new GameInstantText({ ...game, texts: t, code: () => openArm9(romFile) }) : noGame, 'engine'),
       // La experiencia de los que no combaten (ADR 0044) y el tope de nivel (ADR 0056): cambian el código del combate.
       ctx.capabilities.provide(EXP_SHARE, exp, 'engine'),
       ctx.capabilities.provide(LEVEL_CAP, exp, 'engine'),

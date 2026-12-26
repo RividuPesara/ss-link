@@ -6,11 +6,10 @@ import { CALLER_SIZE, CodeHooks, freeMemory, type Hooks, type Overlay } from '@s
 import { BLOCK_SIZE as DUO_BLOCK_SIZE, PARTY } from '../duo-battle/program';
 import type { ExpProgram } from '../game';
 import { BLOCK_SIZE, buildHooks, DATA_AT, DATA_SIZE, findSites, MARK, type Site } from './code';
+import type { Texts } from '../texts';
 
 /** Cada cuántas llamadas se vuelve a mirar el equipo: descifrarlo cuesta, y en un combate no cambia. */
 const PARTY_EVERY = 30;
-const NOT_HERE = 'Esta versión del juego no permite repartir la experiencia';
-const NO_ROOM = 'No queda sitio en la memoria del juego para repartir la experiencia';
 
 export interface ExpShareDeps {
   /** Dónde está la memoria libre en su programa. */
@@ -21,6 +20,7 @@ export interface ExpShareDeps {
   battleCode(): Promise<Overlay | null>;
   /** Dónde está el equipo en la partida, o null si no hay partida. */
   party(): number | null;
+  texts: Texts;
 }
 
 export class GameExpShare implements ExpShare {
@@ -47,11 +47,11 @@ export class GameExpShare implements ExpShare {
     this.percent = 0;
     const { found } = this;
     if (found === 'reading') return true; // es leer un archivo: aún no hay ni mapa
-    if (!found) return unavailable(NOT_HERE);
+    if (!found) return unavailable(this.deps.texts.noShare);
     const base = this.place();
     const now = base === null ? null : this.code.look(base, BLOCK_SIZE);
     if (base === null || !now) return true; // el juego aún está arrancando
-    if (now === 'taken') return unavailable(NO_ROOM);
+    if (now === 'taken') return unavailable(this.deps.texts.noShareRoom);
 
     if (!isSharePercent(percent)) {
       this.code.off(base, new Uint8Array(DATA_SIZE));

@@ -10,6 +10,7 @@ import { GameCaller, project, type Vec } from '@ss-link/system-nds';
 import type { Interaction } from './interaction';
 import { isHarmlessScript } from './script';
 import type { SurfMount } from './surf-mount';
+import { texts } from '../texts';
 
 const FACINGS: Facing[] = ['up', 'down', 'left', 'right'];
 
@@ -118,11 +119,12 @@ export interface OverworldParts {
 }
 
 /** `data`: los datos del programa en marcha. */
-export function createOverworld(ctx: Pick<SessionContext, 'ports'>, data: MapProgram, { shared, calls, monLook, talk, surf }: OverworldParts = {}): Overworld & OnScreen {
+export function createOverworld(ctx: Pick<SessionContext, 'ports' | 'locale'>, data: MapProgram, { shared, calls, monLook, talk, surf }: OverworldParts = {}): Overworld & OnScreen {
+  const t = texts[ctx.locale];
   const memory = ctx.ports.get(MEMORY);
   const region = memory?.regions()[0]?.name;
   if (!memory || region === undefined) {
-    return { self: () => unavailable('No hay memoria del juego'), show: () => [], where: () => ({ self: null, friends: new Map() }) };
+    return { self: () => unavailable(t.noMemory), show: () => [], where: () => ({ self: null, friends: new Map() }) };
   }
 
   const caller = calls ?? new GameCaller(memory, region, data);
@@ -172,8 +174,8 @@ export function createOverworld(ctx: Pick<SessionContext, 'ports'>, data: MapPro
   return {
     self() {
       const f = watch.read();
-      if (watch.unknown()) return unavailable('Esta versión del juego no se reconoce');
-      if (!watch.code()) return unavailable('El juego aún está arrancando');
+      if (watch.unknown()) return unavailable(t.unknownVersion);
+      if (!watch.code()) return unavailable(t.starting);
       if (!f) {
         landing ||= hiddenLast;
         return 'away';

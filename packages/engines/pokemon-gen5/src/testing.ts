@@ -80,7 +80,7 @@ export function friendsTest(match: EngineMatch) {
     },
     /** Hablar con un amigo (ADR 0058), con un mapa solo para eso. */
     interaction(emu: Emulator & Memory, ports: PortRegistry) {
-      const overworld = friendsMap({ ports }, versionOf(match), () => true);
+      const overworld = friendsMap({ ports, locale: 'es' }, versionOf(match), () => true);
       const read = () => {
         const field = readField(emu, 'main', gamePointer);
         if (typeof field === 'string') throw new Error('No hay mapa en marcha');
