@@ -51,12 +51,14 @@ async function main(): Promise<boolean> {
   if (only && (!only.length || only.some((id) => !/^[A-Z0-9]{4}:./.test(id)))) throw new Error('--only necesita pruebas como IPGS:sala,CPUS:tope');
   const { tests, look } = only ? { tests: only, look: [] } : choose(changed());
 
-  const main = dirname(git('rev-parse', '--path-format=absolute', '--git-common-dir'));
-  const fixed = join(main, '.pruebas', 'fijas');
+  const clone = dirname(git('rev-parse', '--path-format=absolute', '--git-common-dir'));
+  const fixed = join(clone, '.pruebas', 'fijas');
   const saves = findSaves(fixed);
-  const roms = tests.length ? findRoms([process.env.SS_LINK_ROMS ?? '', join(main, '.pruebas', 'roms'), join(homedir(), 'Downloads')].filter(Boolean)) : new Map<string, string>();
+  const roms = tests.length ? findRoms([process.env.SS_LINK_ROMS ?? '', join(clone, '.pruebas', 'roms'), join(homedir(), 'Downloads')].filter(Boolean)) : new Map<string, string>();
   const ready = tests.filter((id) => roms.has(codeOf(id)) && saves.has(codeOf(id)));
   const missing = tests.filter((id) => !ready.includes(id));
+  // Quien pide una prueba por su nombre quiere verla correr: sin ella no hay «Todo bien».
+  if (only && missing.length) throw new Error(`Falta la ROM o la partida fija (${join(fixed, '<código>.sav')}) de ${missing.join(', ')}`);
   const notes = [
     ...(missing.length ? [`SIN PROBAR, porque falta la ROM o su partida fija (${join(fixed, '<código>.sav')}): ${missing.join(', ')}`] : []),
     ...look,
