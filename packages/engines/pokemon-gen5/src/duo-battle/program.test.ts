@@ -98,8 +98,9 @@ describe('el evento de un combate de entrenador', () => {
     g.fake.w32(STEP, step);
     g.fake.w32(DATA + 8, SETUP);
     const calls: number[][] = [];
-    const run = (result = 0) => g.run(g.program.event, [EVENT, STEP, DATA], [[event.func, (r) => (calls.push([r[0], r[1], r[2]]), result)]]);
-    return { ...g, run, calls, func: () => g.fake.u32(EVENT + 4) };
+    const freed: number[] = [];
+    const run = (result = 0) => g.run(g.program.event, [EVENT, STEP, DATA], [[event.func, (r) => (calls.push([r[0], r[1], r[2]]), result)], [DUO_CODE.freeSetup, (r) => void freed.push(r[0])]]);
+    return { ...g, run, calls, freed, func: () => g.fake.u32(EVENT + 4) };
   };
 
   test('sin nadie a quien preguntar, sigue el del juego', () => {
@@ -163,6 +164,17 @@ describe('el evento de un combate de entrenador', () => {
     g.box('phase', PHASE.fight);
     g.run(0);
     expect(g.box('phase')).toBe(PHASE.fight);
+  });
+
+  test('el de un reto que se queda sin la app no llega a empezar: libera lo suyo y acaba', () => {
+    const g = start();
+    g.box('event', EVENT);
+    g.box('setup', SETUP);
+    g.box('versus', 1);
+    g.box('patience', 1);
+    g.box('phase', PHASE.held);
+    expect([g.run(), g.freed]).toEqual([0, []]);
+    expect([g.run(), g.freed, g.calls, g.box('phase'), g.box('versus')]).toEqual([1, [SETUP], [], PHASE.idle, 0]);
   });
 
   test('otro evento con lo nuestro a medias no lo toca', () => {
@@ -359,6 +371,27 @@ describe('la experiencia', () => {
     expect([full.box('logged'), full.fake.u32(full.program.log + LOG_MAX * LOG_ENTRY)]).toEqual([LOG_MAX, 0]);
   });
 
+  describe('en un reto', () => {
+    const versus = (fallen: 0 | 1) => {
+      const g = start(fallen);
+      g.fake.w32(SETUP + 0x38, THEIRS);
+      g.box('versus', 1);
+      g.field(1, [1, 0]);
+      return g;
+    };
+
+    test('la gana quien ha tirado al caído, con su ficha, su reparto y su tope', () => {
+      const [mine, theirs] = [versus(1), versus(0)];
+      expect([mine.run(), theirs.run()]).toEqual([0, 0]);
+      expect(mine.asked).toEqual([[0, FALLEN, MINE, 5, 14]]);
+      expect(theirs.asked).toEqual([[1, FALLEN, THEIRS, 6, 20]]);
+      expect([mine.box('logged'), theirs.box('logged')]).toEqual([1, 1]);
+      expect([0, 4].map((o) => theirs.fake.u32(theirs.program.log + o))).toEqual([1, 100]);
+      expect([0, 1].map((row) => theirs.fake.bytes(theirs.program.log + 4 + row * ROW + ROW_SLOT, 1)[0])).toEqual([7, 6]);
+      for (const g of [mine, theirs]) expect([g.fake.u32(MAIN + 0xc0), g.fake.u32(EXP), g.fake.u32(EXP + 4)]).toEqual([MINE, 5, 14]);
+    });
+  });
+
   test('fuera de un combate en pareja, la da el juego', () => {
     const g = start();
     g.box('phase', PHASE.idle);
@@ -366,10 +399,16 @@ describe('la experiencia', () => {
   });
 });
 
+test('en un reto, el juego da experiencia, y como la de un entrenador', () => {
+  const { program } = game();
+  // movs r0, #1; nop
+  expect(program.versusExp).toEqual([DUO_CODE.expChecks.allowed, DUO_CODE.expChecks.trainer].map((address) => ({ address, bytes: Uint8Array.of(0x01, 0x20, 0xc0, 0x46) })));
+});
+
 test('nada se pisa dentro del bloque', () => {
   const { program } = game();
   const last = program.pieces[1];
   expect(last.address + last.bytes.length).toBeLessThanOrEqual(BASE + BLOCK_SIZE);
-  const spots = [program.box.caught + 4, program.handle, program.handle + 0x200, program.slots, program.slots + 0x40, program.log, program.log + LOG_MAX * LOG_ENTRY, program.out, program.out + 4 + QUEUE_SIZE, program.in, program.in + 4 + QUEUE_SIZE, last.address];
+  const spots = [program.box.versus + 4, program.handle, program.handle + 0x200, program.slots, program.slots + 0x40, program.log, program.log + LOG_MAX * LOG_ENTRY, program.out, program.out + 4 + QUEUE_SIZE, program.in, program.in + 4 + QUEUE_SIZE, last.address];
   expect(spots).toEqual([...spots].sort((a, b) => a - b));
 });

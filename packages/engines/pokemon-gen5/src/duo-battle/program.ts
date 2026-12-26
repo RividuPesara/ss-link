@@ -1,5 +1,5 @@
 // El código que va dentro del juego en un combate en pareja (ADR 0038): retiene los combates de entrenador hasta que se decide,
-// lleva la conexión de las dos consolas por la app en vez de por la radio, y apunta la experiencia de los dos en vez de darla.
+// lleva la conexión de las dos consolas por la app en vez de por la radio, y apunta la experiencia de los dos en vez de darla. Y lo mismo en un combate entre dos jugadores (ADR 0058).
 import { assemble, callTo, type Overlay } from '@ss-link/system-nds';
 import type { MemoryPiece } from '@ss-link/core';
 import { program as game } from '../game';
@@ -43,6 +43,8 @@ const FIELDS = [
   'armedWild', 'wild',
   /** Quién ha lanzado la última Ball, su puesto en el primer byte y cuál es en los otros, hasta que la app lo lee; y el puesto del capturado. 0, ninguno. */
   'thrower', 'caught',
+  /** El evento es de un reto entre jugadores: cada lado, uno, y quien gana la experiencia es quien ha tirado al caído. */
+  'versus',
 ] as const;
 export type Field = (typeof FIELDS)[number];
 const word = (name: Field) => FIELDS.indexOf(name) * 4;
@@ -277,6 +279,17 @@ wait:
 release:
   movs r0, #${PHASE.idle}
   str r0, [r7, ${box('phase')}]
+  ldr r1, [r7, ${box('versus')}]
+  cmp r1, #0
+  beq let_go
+; Un reto que se ha quedado sin la app: no hay combate del juego que seguir.
+  str r0, [r7, ${box('versus')}]
+  ldr r0, [r6, #8]
+  ldr r3, =freeSetup
+  blx r3
+  movs r0, #1
+  add sp, #4
+  pop {r4, r5, r6, r7, pc}
 let_go:
   ldr r3, =eventFunc
   str r3, [r4, #4]
@@ -424,7 +437,8 @@ first_foe:
   ldr r3, =gameFoe
   bx r3
 .pool
-; En lugar de dar la experiencia de un rival caído, (combate, caído): apunta lo que gana cada uno de los dos jugadores.
+; En lugar de dar la experiencia de un caído, (combate, caído): apunta lo que gana cada uno de los dos jugadores. En un reto, solo
+; quien lo ha tirado: con el puesto 1 va la ficha de ese puesto.
 gains:
   push {r4, r5, r6, r7, lr}
   sub sp, #12
@@ -445,9 +459,24 @@ ours:
   blx r3
   ldr r3, =sideOf
   blx r3
+  ldr r1, [r4, #4]
+  movs r2, #${MAIN_PROFILE}
+  ldr r3, [r1, r2]
+  str r3, [sp, #0]
+  ldr r1, [r7, ${box('versus')}]
+  cmp r1, #0
+  beq pair
+  movs r6, #1
+  subs r6, r6, r0
+  beq first
+  ldr r3, [r7, ${box('setup')}]
+  ldr r3, [r3, #${PROFILES + 4}]
+  b other
+pair:
   cmp r0, #1
   bne none
   movs r6, #0
+first:
   ldr r0, [r7, ${box('share0')}]
   ldr r1, [r7, ${box('cap0')}]
 each:
@@ -503,14 +532,16 @@ nobody:
 restore:
   cmp r6, #0
   bne both
-; El otro jugador: con su ficha, que dice cuáles son intercambiados, y con su reparto y su tope.
+  ldr r0, [r7, ${box('versus')}]
+  cmp r0, #0
+  bne both
   movs r6, #2
-  ldr r1, [r4, #4]
-  movs r2, #${MAIN_PROFILE}
-  ldr r3, [r1, r2]
-  str r3, [sp, #0]
   ldr r3, [r7, ${box('setup')}]
   ldr r3, [r3, #${PROFILES + 8}]
+; El otro jugador: con su ficha, que dice cuáles son intercambiados, y con su reparto y su tope.
+other:
+  ldr r1, [r4, #4]
+  movs r2, #${MAIN_PROFILE}
   cmp r3, #0
   beq known
   str r3, [r1, r2]
@@ -556,6 +587,8 @@ export interface Program {
   /** Mientras dura un combate: las funciones de la conexión. */
   link(id: 0 | 1): MemoryPiece[];
   gains: MemoryPiece;
+  /** En un reto con experiencia: el combate por conexión la da, y como contra un entrenador. */
+  versusExp: MemoryPiece[];
   /** Con salvajes, en el juego de quien decide: lo que apunta quién captura a quién. */
   catches: MemoryPiece[];
   /** Y en el del compañero, que su copia del combate no gaste la Ball: puede no llegar a jugar ese turno. */
@@ -567,6 +600,9 @@ const words = (...values: number[]) => new Uint8Array(Uint32Array.from(values.ma
 const farJump = (to: number) => words(0xe59fc000, 0xe12fff1c, to);
 /** Contestar un número: `mov r0, #n; bx lr`. */
 const answer = (n: number) => words(0xe3a00000 | n, 0xe12fff1e);
+
+/** En Thumb, en el sitio de una llamada: `movs r0, #1; nop`. */
+const YES = Uint8Array.of(0x01, 0x20, 0xc0, 0x46);
 
 /** El código para esta versión, colocado en `base` (múltiplo de 16). `expData`: donde lee sus datos el reparto (`exp/`). */
 export function buildProgram(code: DuoCode, base: number, expData: number): Program {
@@ -600,6 +636,7 @@ export function buildProgram(code: DuoCode, base: number, expData: number): Prog
       { address: code.connected, bytes: answer(2) },
     ],
     gains: { address: code.giveExp.at, bytes: callTo(code.giveExp.at, labels.gains) },
+    versusExp: [code.expChecks.allowed, code.expChecks.trainer].map((address) => ({ address, bytes: YES.slice() })),
     catches: (['thrown', 'caught', 'foe'] as const).map((name) => ({ address: code.catches[name].at, bytes: callTo(code.catches[name].at, labels[name]) })),
     unspent: { address: code.catches.thrown.at, bytes: callTo(code.catches.thrown.at, labels.unspent) },
   };

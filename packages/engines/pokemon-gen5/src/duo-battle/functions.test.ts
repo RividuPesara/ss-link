@@ -1,7 +1,7 @@
 import { callTo } from '@ss-link/system-nds';
 import { describe, expect, test } from 'vitest';
 import { DUO_CODE as C } from '../test/fake-duo';
-import { BATTLE, FIXED, findDuoCode, TRAINER_EVENT, WILD_EVENT } from './functions';
+import { BATTLE, FIXED, findDuoCode, TRAINER_EVENT, VERSUS_EVENT, WILD_EVENT } from './functions';
 
 /** Un trozo de código con esas huellas en su sitio. Lo que cambia de una versión a otra va a cero. */
 function part(base: number, size: number, prints: (readonly [number, string])[]) {
@@ -19,10 +19,12 @@ function rom() {
   const { loop, ...prints } = FIXED;
   const fixed = part(0x02004000, 0x40000, [...Object.entries(prints).map(([name, print]) => [C[name as keyof typeof prints], print] as const), [LOOP, loop]]);
   fixed.call(C.netCall.at, C.netCall.to);
-  const events = part(0x0216e000, 0x1000, [[C.trainerEvent, TRAINER_EVENT], [C.wildEvent, WILD_EVENT]]);
+  fixed.call(C.fillDuo + 0x1c, C.fillVersus);
+  const events = part(0x0216e000, 0x1000, [[C.trainerEvent, TRAINER_EVENT], [C.wildEvent, WILD_EVENT], [C.versusEvent, VERSUS_EVENT]]);
   events.word(C.event.at, C.event.func);
   events.word(C.wild.at, C.wild.func);
   const battle = part(0x021b60c0, 0x40000, [[C.giveExp.to, BATTLE.giveExp], [C.giveExp.at - 4, BATTLE.giveExpCall], [FIRST, BATTLE.firstOrder],
+    [C.expChecks.allowed - 0x0c, BATTLE.expAllowed], [C.expChecks.trainer - 0x02, BATTLE.trainerBonus],
     [C.catches.thrown.at - 0x0a, BATTLE.thrown], [C.catches.caught.at - 0x0a, BATTLE.caught], [C.catches.foe.at - 0x0c, BATTLE.foe]]);
   for (const { at, to } of Object.values(C.catches)) battle.call(at, to);
   battle.call(C.catches.thrown.to + 0x22, C.removeItem);
@@ -60,6 +62,15 @@ describe('las funciones de los combates en pareja', () => {
     const parts = rom();
     parts.events.word(C.event.at, 0);
     expect(find(parts)).toBeNull();
+  });
+
+  test('sin las de los retos, tampoco', () => {
+    const [fill, event, allowed, bonus] = [rom(), rom(), rom(), rom()];
+    fill.fixed.word(C.fillDuo + 0x1c, 0);
+    event.events.word(C.versusEvent, 0);
+    allowed.battle.word((C.expChecks.allowed & ~3) + 4, 0);
+    bonus.battle.word((C.expChecks.trainer & ~3) + 4, 0);
+    expect([find(fill), find(event), find(allowed), find(bonus)]).toEqual([null, null, null, null]);
   });
 
   test('sin las de los salvajes, ninguna: los dos juegos tienen que poder lo mismo', () => {
