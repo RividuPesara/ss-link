@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Compila el núcleo de 3DS (ADR 0072): Azahar para libretro con los parches de patches/ (MSYS2 MINGW64).
+# Compila el núcleo de 3DS (ADR 0073): Azahar para libretro con los parches de patches/ (MSYS2 MINGW64).
 # Uso, desde una consola MINGW64 de MSYS2:  tools/core/azahar/build.sh [carpeta-de-trabajo]
 # Deja en <carpeta-de-trabajo>/out el zip azahar_libretro-sslink-win64.zip y su .sha256.
 #
@@ -58,7 +58,7 @@ cp "$work/az/LICENSE.txt" "$pkg/azahar-LICENSE.txt"
 cp "$here/patches/"*.patch "$pkg/patches/"
 cp "$here/build.sh" "$here/source.env" "$pkg/"
 cat > "$pkg/FUENTES.txt" <<EOF
-Azahar $version, compilado para ss-link (https://github.com/SamuelFriasNieto/ss-link, ADR 0072).
+Azahar $version, compilado para ss-link (https://github.com/SamuelFriasNieto/ss-link, ADR 0073).
 
 Es software libre, GPL-3.0 (azahar-LICENSE.txt). Se compila así:
 - Azahar $AZAHAR_VERSION: $AZAHAR_REPO, commit $AZAHAR_COMMIT

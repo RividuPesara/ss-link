@@ -1,4 +1,4 @@
-# Núcleo de 3DS: Azahar con parches (ADR 0072)
+# Núcleo de 3DS: Azahar con parches (ADR 0073)
 
 ss-link usa [Azahar](https://github.com/azahar-emu/azahar) (GPL-3.0) para la 3DS, en su versión para libretro y con estos
 cambios:

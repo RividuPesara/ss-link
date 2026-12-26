@@ -1,4 +1,4 @@
-# El núcleo de 3DS (ADR 0072): Azahar con los parches de tools/core/azahar. Funciona como core.yml, el de melonDS DS: en un
+# El núcleo de 3DS (ADR 0073): Azahar con los parches de tools/core/azahar. Funciona como core.yml, el de melonDS DS: en un
 # PR que lo toque se compila y se prueba, sin publicar nada; al unirlo a main se publica su release, si esa versión aún no
 # existe. Nada lo usa hasta que tools/core/pinned-core.mjs apunte a ella, en otro cambio.
 name: Núcleo de 3DS
@@ -147,5 +147,5 @@ jobs:
           fi
           gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest=false \
             --title "Núcleo de 3DS ${{ needs.build.outputs.version }}" \
-            --notes "Núcleo de 3DS de ss-link (ADR 0072): Azahar con los parches de tools/core/azahar. Código y cambios en FUENTES.txt, dentro del zip." \
+            --notes "Núcleo de 3DS de ss-link (ADR 0073): Azahar con los parches de tools/core/azahar. Código y cambios en FUENTES.txt, dentro del zip." \
             nucleo/*

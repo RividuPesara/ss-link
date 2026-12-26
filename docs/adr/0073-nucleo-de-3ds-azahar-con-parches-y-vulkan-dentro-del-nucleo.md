@@ -1,4 +1,4 @@
-# 0072. Núcleo de 3DS: Azahar con parches, y Vulkan dentro del núcleo
+# 0073. Núcleo de 3DS: Azahar con parches, y Vulkan dentro del núcleo
 
 - Fecha: 2026-12-26
 

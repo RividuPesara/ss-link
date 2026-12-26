@@ -7,7 +7,7 @@ import { CoreOptions } from './core-options';
 import { LibretroCore } from './libretro';
 
 /**
- * El núcleo de 3DS (ADR 0072): lo que ss-link le ha añadido. Un proceso, una carga, así que cada ejecución prueba una cosa:
+ * El núcleo de 3DS (ADR 0073): lo que ss-link le ha añadido. Un proceso, una carga, así que cada ejecución prueba una cosa:
  * con Vulkan, el programa libre de `SSLINK_3DS_PROGRAM` (lo baja `core-azahar.yml`); con `SSLINK_NO_VULKAN`, en un equipo
  * sin él, que lo diga en vez de cerrarse. Sin el núcleo o sin el programa, se saltan.
  */
