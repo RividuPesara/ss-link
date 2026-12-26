@@ -86,7 +86,7 @@ const detailsOf = (m: PartyMon): WireMonDetails => ({
 });
 
 /** La especie más alta de cada generación. */
-const SPECIES_MAX: Record<Generation, number> = { 4: MAX_SPECIES, 5: MAX_SPECIES_GEN5 };
+const SPECIES_MAX: Record<4 | 5, number> = { 4: MAX_SPECIES, 5: MAX_SPECIES_GEN5 };
 
 /** El objeto, solo si es uno de verdad en su generación. */
 const itemOf = (m: { item?: unknown }, generation: Generation = 4) => (isInt(m.item, 1, itemMax(generation)) ? { item: m.item } : {});
