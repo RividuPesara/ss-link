@@ -14,6 +14,8 @@ export * from './gen4/text4';
 export * from './gen5/msg';
 export * from './gen5/party';
 export * from './gen5/pk5';
+export * from './gen6/party';
+export * from './gen6/pk6';
 export * from './gen5/text5';
 export * from './generation';
 export * from './item';
