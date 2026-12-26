@@ -203,6 +203,16 @@ describe('puertos y fallos de los plugins', () => {
     expect(status.reason).toMatch(/feature\.discord/);
   });
 
+  // ADR 0075: los plugins escriben sus textos en el idioma de la sesión.
+  test('la sesión lleva el idioma del jugador, y los motivos del núcleo van en él', () => {
+    const broken: FeaturePlugin = { ...feature('rota', []), activate: () => { throw new Error('boom'); } };
+    const all = plugins({ features: [{ ...feature('d', []), requiresPorts: [DISCORD] }, feature('f', [CAP]), broken] });
+    const s = startSession(identity, all, new PortRegistry(), 'en');
+    expect(s.ctx.locale).toBe('en');
+    expect(s.features.map((f) => f.reason)).toEqual(['Needs feature.discord, which is not available on this platform', 'No plugin offers test.cap', 'Failed to start: boom']);
+    expect(startSession(identity, plugins(), new PortRegistry()).ctx.locale).toBe('es');
+  });
+
   test('una funcionalidad que falla al activarse queda no disponible y no impide cargar la ROM', () => {
     const log: string[] = [];
     const broken: FeaturePlugin = { ...feature('rota', []), activate: () => { throw new Error('boom'); } };

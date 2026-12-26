@@ -11,6 +11,7 @@ const MAIN = { name: 'main', base: 0x02000000, size: 0x10000 };
 
 function ctxWith(view: MemoryView | null, gameCode = 'IPGS'): SessionContext {
   return {
+    locale: 'es',
     rom: { sha1: 'x', header: { title: 'T', gameCode }, systemId: 'nds' },
     match: null,
     capabilities: new CapabilityRegistry(),

@@ -2,6 +2,7 @@
 import type { CapabilityRegistry } from './capabilities';
 import type { EventBus } from './events';
 import type { Disposable, Key } from './keys';
+import type { Locale } from './locale';
 import type { MemoryPart, MemoryRegion, MemoryView } from './memory';
 import type { PortRegistry, RomReader } from './ports';
 
@@ -50,6 +51,8 @@ export type CoreEvents = {
 export interface SessionContext {
   rom: RomInfo;
   match: EngineMatch | null;
+  /** El idioma de los textos para el jugador: avisos y motivos (ADR 0075). No cambia durante la sesión. */
+  locale: Locale;
   capabilities: CapabilityRegistry;
   ports: PortRegistry;
   events: EventBus<CoreEvents>;

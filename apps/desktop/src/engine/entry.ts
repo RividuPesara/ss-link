@@ -28,6 +28,7 @@ runEngineProcess(process.parentPort as unknown as ParentLike, (config, post, rom
     post,
     readRom: async (path) => new Uint8Array(await readFile(path)),
     romFile,
+    locale: config.locale,
     probe: __PRODUCT__ === null ? readGame : undefined,
   });
 });

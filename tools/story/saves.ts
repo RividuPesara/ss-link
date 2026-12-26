@@ -52,7 +52,7 @@ async function main(): Promise<void> {
   ports.set(MEMORY, emu);
   ports.set(EMULATOR, emu);
   const capabilities = new CapabilityRegistry();
-  engine.activate({ ...id, match: id.match, capabilities, ports, events: new EventBus<CoreEvents>(), memory: (region, part) => emu.read(region ?? 'main', part) }, id.match);
+  engine.activate({ ...id, match: id.match, locale: 'es', capabilities, ports, events: new EventBus<CoreEvents>(), memory: (region, part) => emu.read(region ?? 'main', part) }, id.match);
   const [position, overworld, story] = [capabilities.get(POSITION), capabilities.get(OVERWORLD), capabilities.get(STORY)];
   if (isUnavailable(position) || isUnavailable(overworld)) throw new Error('El motor no dice dónde está el jugador');
 

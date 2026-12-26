@@ -27,7 +27,7 @@ function open({ level = (): number => 1, game = 'x', cap = false, offered = true
   if (cap) capabilities.provide(PARTY, { read: () => ({ source: 'engine', mons: [partyMon({ level: level(), nickname: 'Poto', pid: 1, species: 158, hp: 12, maxHp: 12 })] }) }, 'engine');
   if (cap) capabilities.provide(LEVEL_CAP, { apply: (offset) => can !== true && offset !== null ? can : ({ leader: 'Pegaso', level: 13, limit: offset === null ? null : 13 + offset }) }, 'engine');
   const events = new EventBus<CoreEvents>();
-  const ctx: SessionContext = { rom: { sha1: game, header: { title: 'T', gameCode: 'XXXX' }, systemId: 'nds' }, match: null, capabilities, ports, events, memory: () => null };
+  const ctx: SessionContext = { locale: 'es', rom: { sha1: game, header: { title: 'T', gameCode: 'XXXX' }, systemId: 'nds' }, match: null, capabilities, ports, events, memory: () => null };
   const active = expShareLogic.activate(ctx);
   return { posted, asked, ask: (m: unknown) => ask(m as ExpShareRequest), frame: () => events.emit('frame', 1), active };
 }

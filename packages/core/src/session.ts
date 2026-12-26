@@ -1,13 +1,14 @@
 import { CapabilityRegistry } from './capabilities';
 import { EventBus } from './events';
 import { type Disposable, isUnavailable } from './keys';
+import type { Locale } from './locale';
 import type { CoreEvents, FeaturePlugin, FeatureStatus, Plugins, SessionContext, SessionIdentity, SystemPlugin } from './plugin';
 import { MEMORY, type PortRegistry, type RomFile } from './ports';
+import { texts } from './texts';
 
 const LEVEL_RANK = { exact: 3, code: 2, prefix: 1 } as const;
 
 const extensionOf = (path: string) => /\.[^./\\]+$/.exec(path)?.[0].toLowerCase() ?? '';
-const message = (err: unknown) => (err instanceof Error ? err.message : String(err)) || 'error sin mensaje';
 
 /** La consola de un archivo, por su extensión, o null. Para lo que hay que saber antes de leerlo: qué emulador le toca (ADR 0074). */
 export function systemFor(path: string, plugins: Pick<Plugins, 'systems'>): SystemPlugin | null {
@@ -46,20 +47,22 @@ export interface Session {
 /** Por qué no puede activarse una funcionalidad, o null si tiene todo lo que pide. */
 function missingFor(f: FeaturePlugin, ctx: SessionContext): string | null {
   const port = (f.requiresPorts ?? []).find((k) => ctx.ports.get(k) === undefined);
-  if (port) return `Necesita ${port.id}, que no existe en esta plataforma`;
+  if (port) return texts[ctx.locale].needsPort(port.id);
   return f.requires.map((k) => ctx.capabilities.get(k)).find(isUnavailable)?.reason ?? null;
 }
 
 /**
  * Arranca una sesión: familias que apliquen → motor → funcionalidades con todo lo que piden.
  * Los fallos de un plugin se aíslan: no impiden cargar la ROM ni desactivar a los demás.
+ * `locale` es el idioma de lo que lee el jugador (ADR 0075).
  */
-export function startSession(id: SessionIdentity, plugins: Plugins, ports: PortRegistry): Session {
+export function startSession(id: SessionIdentity, plugins: Plugins, ports: PortRegistry, locale: Locale = 'es'): Session {
   const events = new EventBus<CoreEvents>();
   const system = plugins.systems.find((s) => s.id === id.rom.systemId);
   const ctx: SessionContext = {
     ...id,
-    capabilities: new CapabilityRegistry(),
+    locale,
+    capabilities: new CapabilityRegistry(locale),
     ports,
     events,
     memory: (region, part) => ports.get(MEMORY)?.read(region ?? system?.memoryMap[0]?.name ?? 'main', part) ?? null,
@@ -71,7 +74,7 @@ export function startSession(id: SessionIdentity, plugins: Plugins, ports: PortR
       return null;
     } catch (err) {
       console.error(`No se pudo activar ${what}:`, err);
-      return message(err);
+      return (err instanceof Error ? err.message : String(err)) || texts[locale].noMessage;
     }
   };
 
@@ -86,7 +89,7 @@ export function startSession(id: SessionIdentity, plugins: Plugins, ports: PortR
     const missing = missingFor(f, ctx);
     if (missing) return { id: f.id, name: f.name, available: false, reason: missing };
     const failed = tryActivate(`la funcionalidad ${f.id}`, () => f.activate(ctx));
-    if (failed !== null) return { id: f.id, name: f.name, available: false, reason: `Error al activarse: ${failed}` };
+    if (failed !== null) return { id: f.id, name: f.name, available: false, reason: texts[locale].failedToStart(failed) };
     return { id: f.id, name: f.name, available: true };
   });
 

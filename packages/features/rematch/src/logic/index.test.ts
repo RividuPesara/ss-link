@@ -29,7 +29,7 @@ function start({ saved, engine = true, broken = false }: { saved?: Uint8Array; e
   const capabilities = new CapabilityRegistry();
   if (engine) capabilities.provide(REMATCH, { update: (on) => (updates.push(on), now), answer: (yes) => void answers.push(yes) }, 'engine');
   const events = new EventBus<CoreEvents>();
-  const ctx: SessionContext = { rom: { sha1: 'x', header: { title: 'T', gameCode: 'XXXX' }, systemId: 'nds' }, match: null, capabilities, ports, events, memory: () => null };
+  const ctx: SessionContext = { locale: 'es', rom: { sha1: 'x', header: { title: 'T', gameCode: 'XXXX' }, systemId: 'nds' }, match: null, capabilities, ports, events, memory: () => null };
   const plugin = rematchLogic.activate(ctx);
   return { posted, updates, answers, stored, plugin, send: (m: unknown) => hear(m), frame: () => events.emit('frame', 1), says: (a: typeof now) => (now = a) };
 }

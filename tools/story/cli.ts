@@ -75,7 +75,7 @@ async function main(): Promise<void> {
   const capabilities = new CapabilityRegistry();
   const engine = plugins.engines.find((e) => e.id === id.match?.engineId);
   if (!engine) throw new Error('No hay motor para esta ROM');
-  engine.activate({ ...id, match: id.match, capabilities, ports, events: new EventBus<CoreEvents>(), memory: (region, part) => emu.read(region ?? 'main', part) }, id.match);
+  engine.activate({ ...id, match: id.match, locale: 'es', capabilities, ports, events: new EventBus<CoreEvents>(), memory: (region, part) => emu.read(region ?? 'main', part) }, id.match);
   const story = capabilities.get(STORY);
   const overworld = capabilities.get(OVERWORLD);
   if (isUnavailable(story)) throw new Error(story.reason);

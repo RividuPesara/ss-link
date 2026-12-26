@@ -24,7 +24,7 @@ apps/<app>           → todo                 raíz de composición (apps/deskto
 
 ## Convenciones
 
-- Código e identificadores en inglés; comentarios, documentación, ADRs y textos de la interfaz en español. **Lo que ve el público va en inglés**: `README.md`, `CONTRIBUTING.md`, `docs/playing.md`, los formularios y la plantilla de `.github/`, los títulos de los PR (de ahí salen las notas de cada versión) y los issues para quien quiera colaborar (`good first issue`, `help wanted`). Quien viene de fuera puede escribir en inglés o en español, también los comentarios del código.
+- Código e identificadores en inglés; comentarios, documentación, ADRs y textos de la interfaz en español. En un paquete con `src/texts/`, lo que lee el jugador va ahí, en todos los idiomas (ADR 0075). **Lo que ve el público va en inglés**: `README.md`, `CONTRIBUTING.md`, `docs/playing.md`, los formularios y la plantilla de `.github/`, los títulos de los PR (de ahí salen las notas de cada versión) y los issues para quien quiera colaborar (`good first issue`, `help wanted`). Quien viene de fuera puede escribir en inglés o en español, también los comentarios del código.
 - TypeScript estricto. Paquetes solo-fuente (ADR 0004): sus `exports` apuntan a `src/*.ts`.
 - **TDD**: escribe el test, **míralo fallar**, implementa lo mínimo, míralo pasar. Para un bug, primero el test que lo reproduce.
 - Nunca versiones ROMs, partidas, BIOS ni núcleos (`*.nds`, `*.sav`, `cores/`, `bios/`). Para pruebas con el juego real usa una **copia** del `.sav`.
