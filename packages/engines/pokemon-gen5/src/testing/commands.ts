@@ -83,6 +83,7 @@ export function setField(raw: Uint8Array, what: number, value: number): Uint8Arr
       case 58: case 59: case 60: case 61: return data.setUint8(MON_AT.pp + what - 58, value);
       case 76: return data.setUint32(MON_AT.ivs, (value ? data.getUint32(MON_AT.ivs, true) | EGG : data.getUint32(MON_AT.ivs, true) & ~EGG) >>> 0, true);
       case 163: return half(MON_AT.hp);
+      case 164: return half(MON_AT.maxHp);
       case 165: return half(MON_AT.stats);
       case 167: return half(MON_AT.stats + 4);
       default: throw new Error(`No se sabe cambiar el dato ${what} en Blanco y Negro`);

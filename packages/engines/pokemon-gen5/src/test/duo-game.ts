@@ -115,6 +115,7 @@ export class DuoGame {
     fake.w32(SETUP + 0x24 + i * 4, PARTIES[i]);
     fake.w32(SETUP + 0x48 + i * 4, trainer ? TRAINERS[i] : 0);
     fake.w32(TRAINERS[i], trainer);
+    fake.w32(TRAINERS[i] + 8, 7); // cómo juega, según su ficha
     this.party(PARTIES[i], (TEAMS[trainer]?.mons ?? []).map((m, slot) => mon(100 * trainer + slot, m.level, { species: m.species })));
   }
   private prepare(first: number, second: number): void {

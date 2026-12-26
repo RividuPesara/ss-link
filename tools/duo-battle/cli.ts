@@ -736,10 +736,11 @@ async function scenario(name: string): Promise<void> {
     }
     if (name === 'relevo') {
       // Nivel de sobra y los cuatro movimientos, Rayo Hielo (del 54 al 57, y sus PP del 58 al 61): cualquier toque ataca, y
-      // nadie es inmune.
+      // nadie es inmune. Y PS de sobra (163 y 164): dos contra seis, y con los dos rivales atacando, se podría perder.
       for (const p of [a, b]) for (const slot of [0, 1]) {
         await p.ask({ op: 'exp', slot, exp: 800_000 });
         for (let i = 0; i < 4; i++) for (const [what, value] of [[54 + i, 58], [58 + i, 15]]) await p.ask({ op: 'set', slot, what, value });
+        for (const what of [163, 164]) await p.ask({ op: 'set', slot, what, value: 900 });
       }
     }
     // El que se queda lo pelea a solas.

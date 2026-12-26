@@ -148,6 +148,11 @@ describe('juntos', () => {
     });
   });
 
+  test.each([['uno con un Pokémon', [1]], ['uno', [2]], ['dos', [3, 4]]] as [string, [number, number?]][])('contra %s, el juego sabe que sus Pokémon son compañeros', (_, trainers) => {
+    together(...trainers);
+    for (const g of [a, b]) expect([1, 3].map((i) => g.fake.u32(g.setup(0x48 + i * 4) + 8))).toEqual([0x87, 0x87]);
+  });
+
   test('contra dos, cada uno lleva su puesto', () => {
     together(3, 4);
     a.loadBattle();

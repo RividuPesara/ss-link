@@ -74,7 +74,9 @@ const EXTRA = { ivs: 0x1ef7bdef, pid: 0x40000000 };
 /** El montón en el que el juego crea sus combates. */
 const HEAP = 4;
 const PARTY = { max: 6, count: 4, mons: 8 };
-const TRAINER = { id: 0x00 };
+const TRAINER = { id: 0x00, ai: 0x08 };
+/** En `ai`: elige pensando en un combate doble. Lo llevan los entrenadores de dobles del juego; sin ello, ataca también a su compañero. */
+const DOUBLES_AI = 0x80;
 const MAX_LEVEL = 100;
 const EVS = { each: 255, all: 510 };
 /** Lo que contesta la función que enseña el siguiente movimiento de un nivel: 0, no hay más; con ese bit, no le cabe. */
@@ -1007,7 +1009,16 @@ export class Duel implements DuoBattle {
     if (harder) for (const { party, id } of foes) yield* this.grow(party, id, harder.settings, this.oneFoe ? 6 : 3);
     if (this.oneFoe) yield* this.lend(setup, data, first);
     if (harder) for (const { party, id } of foes) yield* this.raise(party, id, harder.settings, harder.level);
+    if (trainers.length) this.teamUp(setup);
     this.arm(theirs);
+  }
+
+  /** Los dos de enfrente saben que son compañeros. Va lo último: cargar un entrenador vuelve a poner lo de su ficha. */
+  private teamUp(setup: number): void {
+    for (const i of [1, 3]) {
+      const trainer = this.u32(setup + SETUP.trainers + i * 4);
+      if (inRam(trainer)) this.w32(trainer + TRAINER.ai, this.u32(trainer + TRAINER.ai) | DOUBLES_AI);
+    }
   }
 
   private clearLink(): void {
