@@ -1,6 +1,6 @@
 import { romBytes } from '@ss-link/core';
 import { describe, expect, test } from 'vitest';
-import { n3dsSystem, readTitleId } from './index';
+import { n3dsSystem } from './index';
 import { cartridge } from './testing';
 
 const header = (rom: Uint8Array) => n3dsSystem.readHeader(romBytes(rom));
@@ -41,10 +41,5 @@ describe('n3dsSystem', () => {
     expect(await header(new Uint8Array(0x6000))).toBeNull();
     expect(await header(cartridge({ productCode: '' }))).toBeNull();
     expect(await header(cartridge().subarray(0, 0x4100))).toBeNull(); // cortada
-  });
-
-  test('el identificador del título, con el que la consola separa las partidas', async () => {
-    expect(await readTitleId(romBytes(cartridge()))).toBe('0004000000055e00');
-    expect(await readTitleId(romBytes(new Uint8Array(0x6000)))).toBeNull();
   });
 });

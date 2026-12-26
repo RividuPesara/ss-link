@@ -60,12 +60,6 @@ async function readHeader(rom: RomReader): Promise<RomHeader | null> {
   return { title: (await nameOf(rom, game)) ?? gameCode, gameCode };
 }
 
-/** El identificador del título, en hexadecimal: la consola guarda las partidas en una carpeta con ese nombre. */
-export async function readTitleId(rom: RomReader): Promise<string | null> {
-  const game = await openGame(rom);
-  return game && titleIdOf(game).toString(16).padStart(16, '0');
-}
-
 /**
  * Nintendo 3DS. Un juego ve su memoria en zonas sueltas (el programa desde 0x00100000, sus datos desde 0x08000000…) que
  * cambian mientras se juega: aquí son una sola región con huecos (ADR 0074).

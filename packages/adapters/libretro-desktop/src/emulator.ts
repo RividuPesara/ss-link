@@ -4,9 +4,10 @@ import type { CoreClock } from './core-clock';
 import { CoreOptions } from './core-options';
 import { type CoreProfile, MELONDS } from './core-profiles';
 import type { GameMemory } from './game-memory';
+import type { GameSave } from './game-save';
 import { HiddenGl, type HardwareRender } from './hidden-gl';
 import { LibretroCore } from './libretro';
-import { DEVICE_JOYPAD, DEVICE_POINTER, MEMORY_SAVE_RAM, POINTER } from './libretro-types';
+import { DEVICE_JOYPAD, DEVICE_POINTER, POINTER } from './libretro-types';
 import { seal, unseal } from './state-seal';
 
 /** Valor de entrada que pide el núcleo libretro, a partir del estado de los mandos. */
@@ -49,6 +50,7 @@ export class LibretroEmulator implements Emulator, Memory {
   private readonly hardware: HardwareRender | null;
   private readonly clock: CoreClock | null;
   private readonly memory: GameMemory | null;
+  private readonly save: GameSave;
   private input: InputState = { buttons: 0, pointer: { x: 0, y: 0, pressed: false } };
   private videoCb: (f: VideoFrame) => void = () => {};
   private audioCb: (s: Int16Array) => void = () => {};
@@ -70,6 +72,7 @@ export class LibretroEmulator implements Emulator, Memory {
       input: (port, device, _index, id) => inputValue(this.input, port, device, id),
     }, new CoreOptions(profile.options(this.hardware ? (video.resolution ?? 1) : 1)), this.hardware);
     this.memory = memoryMap[0] ? profile.memory(this.core, memoryMap[0]) : null;
+    this.save = profile.save(this.core, dirs.save);
   }
 
   /** Cuántas veces la resolución de la consola tiene la imagen de verdad: 1 si este equipo no puede con la pedida. Vale con el juego cargado. */
@@ -85,6 +88,7 @@ export class LibretroEmulator implements Emulator, Memory {
 
   load(rom: Uint8Array | null, path: string): AvInfo {
     if (!this.alive) throw new Error('El emulador ya se descargó: cada ROM necesita un proceso nuevo');
+    this.save.start(path);
     const av = this.core.loadGame(path, rom ?? undefined);
     this.loaded = true;
     return av;
@@ -94,6 +98,7 @@ export class LibretroEmulator implements Emulator, Memory {
     if (!this.loaded) return;
     this.clock?.update();
     this.core.runFrame(draw);
+    this.save.advanced();
     this.memory?.changed();
   }
 
@@ -110,11 +115,11 @@ export class LibretroEmulator implements Emulator, Memory {
   }
 
   saveRam(): Uint8Array | null {
-    return this.loaded ? this.core.memory(MEMORY_SAVE_RAM) : null;
+    return this.loaded ? this.save.read() : null;
   }
 
   writeSaveRam(data: Uint8Array): boolean {
-    return this.loaded ? this.core.writeMemory(MEMORY_SAVE_RAM, data) : false;
+    return this.loaded ? this.save.write(data) : false;
   }
 
   /** El estado del núcleo, sellado: melonDS no comprueba lo que se le da a cargar. */
