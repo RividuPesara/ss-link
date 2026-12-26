@@ -39,6 +39,7 @@
         "tools/wild",
         "tools/names",
         "tools/overworld",
+        "tools/ready",
         "tools/release",
         "tools/scaffold",
         "tools/scan",

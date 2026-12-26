@@ -96,6 +96,22 @@ node -e "require('fs').writeFileSync('vacia.sav', Buffer.alloc(524288, 255))"   
 pnpm --filter @ss-link/tools headless -- <rom> <vacia.sav> <carpeta-salida> tools/headless/plan-blanco-negro.json
 ```
 
+## Todo lo que pide un cambio, en una orden
+
+`pnpm ready` corre a la vez lint, tipos, tests y build y, si pasan, también a la vez, las pruebas con el juego que tocan por los archivos que cambia la rama, incluso sin commit. Reparte el procesador con los huecos de `duo-battle`, así que respeta lo que estén probando otras sesiones. Solo enseña lo que falla, un resumen y, al final, lo que tienes que mirar tú.
+
+```bash
+pnpm ready                                # todo
+pnpm ready --plan                         # solo dice qué correría
+pnpm ready --only IPGS:tope,CPUS:sala     # solo esas pruebas con el juego, sin las comprobaciones
+```
+
+- **Qué se prueba con cada archivo** está en `tools/ready/choose.ts`. El código que ninguna regla conoce pasa las pruebas generales. Si añades una parte nueva al motor, o un caso que la cubra, pon ahí su regla. Una prueba solo entra si pasa en `main`.
+- **Las partidas son fijas**: `.pruebas/fijas/<código del juego>.sav`, en el clon principal, que no va al repositorio (`IPGS`, `CPUS`, `ADAS`, `IRBS`). No uses la que estás jugando: cambia cada día, y con ella el resultado. Vale cualquiera pasada la introducción con la que pasen las pruebas. La de Blanco y Negro se puede fabricar («Partidas para las pruebas»).
+- **Las ROMs** se buscan por el código de su cabecera en `.pruebas/roms`, en Descargas y en la carpeta que diga `SS_LINK_ROMS`.
+- Si a un juego le falta la ROM o la partida, lo dice como «SIN PROBAR» y sigue con lo demás.
+- Si fallan los tipos, los tests o el build, no prueba los juegos: el código va a cambiar.
+
 ## Comprobar la partida guardada
 
 `tools/story/saves.ts` guarda tres veces con el juego real, un paso más allá cada vez, y comprueba que el motor lee el último guardado y que las dos copias del cartucho valen (ADR 0043). Sirve para HG/SS, Platino, Diamante, Perla, Blanco y Negro. `story` da jefes y, además, saca la lista de lo que cambia en la partida guardada frente a la misma sin dar nada: falla si hay algo que esos jefes no dan. En Blanco y Negro, lo que enseña la bolsa se mira en las capturas `1-mochila`.

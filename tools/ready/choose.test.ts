@@ -1,0 +1,72 @@
+import { execFileSync } from 'node:child_process';
+import { join } from 'node:path';
+import { describe, expect, test } from 'vitest';
+import { choose, WIDE } from './choose';
+
+const gen4 = 'packages/engines/pokemon-gen4/src/';
+const gen5 = 'packages/engines/pokemon-gen5/src/';
+const tests = (...files: string[]) => choose(files).tests;
+
+describe('las pruebas que tocan', () => {
+  test('el reparto de experiencia, con sus casos, y uno en otro juego del mismo motor', () => {
+    expect(tests(gen4 + 'exp-share/cap.ts')).toEqual(expect.arrayContaining(['IPGS:reparto', 'IPGS:tope', 'CPUS:tope']));
+    expect(tests(gen4 + 'exp-share/cap.ts')).not.toContain('IPGS:sala-liga');
+  });
+
+  test('un motor no prueba los juegos del otro', () => {
+    expect(tests(gen5 + 'exp/exp.ts').every((t) => t.startsWith('IRBS:'))).toBe(true);
+    expect(tests(gen4 + 'story/story.ts').some((t) => t.startsWith('IRBS:'))).toBe(false);
+  });
+
+  test('lo de un solo juego, en ese juego', () => {
+    for (const [dir, code] of [['hgss', 'IPGS'], ['pt', 'CPUS'], ['dp', 'ADAS']])
+      expect(new Set(tests(`${gen4}games/${dir}/game.json`).map((t) => t.split(':')[0]))).toEqual(new Set([code]));
+    expect(tests('packages/engines/pokemon-gen4/versions/platinum-en.json').every((t) => t.startsWith('CPUS:'))).toBe(true);
+  });
+
+  test('lo que usan los dos motores, en los dos', () => {
+    const codes = new Set(tests('packages/systems/nds/src/code-hooks.ts').map((t) => t.split(':')[0]));
+    expect([...codes]).toEqual(expect.arrayContaining(['IPGS', 'IRBS']));
+  });
+
+  test('una herramienta de pruebas se prueba a sí misma', () => {
+    expect(tests('tools/sprites/compare.ts')).toEqual(['IPGS:sprites']);
+  });
+
+  test('varias veces la misma prueba, una', () => {
+    const got = tests(gen4 + 'exp-share/cap.ts', gen4 + 'exp-share/code.ts');
+    expect(got).toEqual([...new Set(got)]);
+  });
+});
+
+describe('lo que no cambia el juego no lo prueba', () => {
+  test.each([
+    'docs/herramientas.md', 'README.md', gen4 + 'exp-share/cap.test.ts', gen4 + 'test/fake-text.ts', 'packages/engines/pokemon-gen4/CLAUDE.md',
+    'apps/site/src/index.html', 'tools/harness/gate.mjs', 'tools/ready/choose.ts', '.github/workflows/ci.yml', 'tools/release/next.mjs',
+  ])('%s', (file) => {
+    expect(choose([file])).toEqual({ tests: [], look: [] });
+  });
+});
+
+test('lo que se ve en la app no lo prueba nadie por el agente: se le dice que lo mire', () => {
+  const { tests: none, look } = choose(['apps/desktop/src/renderer/Chat.tsx', 'packages/features/item-panel/src/ui/ItemPanel.tsx']);
+  expect(none).toEqual([]);
+  expect(look).toHaveLength(1);
+  expect(look[0]).toContain('app');
+});
+
+test('ante la duda, de más: código que ninguna regla conoce pasa las pruebas generales', () => {
+  expect(tests('packages/engines/pokemon-gen9/src/algo.ts')).toEqual([...WIDE]);
+  expect(tests('packages/engines/pokemon-gen4/src/algo-nuevo.ts').length).toBeGreaterThan(0);
+});
+
+test('ningún archivo de código del motor, la consola o el emulador se queda sin prueba ni aviso', () => {
+  const root = join(__dirname, '..', '..');
+  const files = execFileSync('git', ['ls-files', 'packages/engines', 'packages/systems', 'packages/core', 'packages/adapters', 'packages/families', 'packages/features', 'apps/desktop/src', 'apps/rooms-server/src'], { cwd: root, encoding: 'utf8' })
+    .split('\n').filter((f) => /\/(src|versions)\/.*\.(tsx?|json)$/.test(f) && !/\.test\.|\/test\/|testing\.ts$/.test(f));
+  expect(files.length).toBeGreaterThan(200);
+  expect(files.filter((f) => {
+    const got = choose([f]);
+    return !got.tests.length && !got.look.length;
+  })).toEqual([]);
+});

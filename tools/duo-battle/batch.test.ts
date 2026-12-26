@@ -92,6 +92,14 @@ describe('forkCase', () => {
     expect((await fake('muerto', `process.kill(process.pid, 'SIGKILL');`)).state).toBe('mal');
   });
 
+  test('uno que no acaba se corta, y lo dice', async () => {
+    const file = join(dir, 'eterno.cjs');
+    writeFileSync(file, `console.log('sigo'); setInterval(() => {}, 1000);`);
+    const got = await forkCase(file, [], 1);
+    expect(got.state).toBe('mal');
+    expect(got.output).toContain('Error: no ha acabado en 1 s');
+  });
+
   test('si dice que ese juego no lo tiene, no está disponible', async () => {
     expect((await fake('sin', `console.log('${NOT_AVAILABLE} tope: no hay'); process.disconnect();`)).state).toBe('no disponible');
   });

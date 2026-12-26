@@ -18,7 +18,9 @@ export const NOT_AVAILABLE = 'No disponible en este juego:';
 /** Un caso son dos juegos y quien los coordina. */
 const PER_CASE = 3;
 const FIRST_PORT = 47731;
-const SLOT_PORTS = Array.from({ length: Math.max(1, Math.floor(cpus().length / PER_CASE)) }, (_, i) => FIRST_PORT + i);
+/** Cuántos casos caben a la vez en este equipo. */
+export const SLOTS = Math.max(1, Math.floor(cpus().length / PER_CASE));
+const SLOT_PORTS = Array.from({ length: SLOTS }, (_, i) => FIRST_PORT + i);
 const RETRY_MS = 500;
 
 /** Lo que tardan, más o menos, frente a un combate suelto. */
@@ -97,15 +99,20 @@ export async function runBatch(cases: readonly string[], { slot, run, say }: Bat
   return failed.length === 0;
 }
 
-/** Un caso en su proceso, con las mismas opciones que este. */
-export function forkCase(cli: string, args: readonly string[], env: NodeJS.ProcessEnv = process.env): Promise<CaseResult> {
+/** Un caso en su proceso, con las mismas opciones que este. `mostSeconds`: lo que puede tardar antes de darlo por colgado. */
+export function forkCase(cli: string, args: readonly string[], mostSeconds?: number): Promise<CaseResult> {
   const start = Date.now();
   return new Promise((done) => {
-    const child = fork(cli, args, { execArgv: process.execArgv, env: { ...env, [IN_BATCH]: '1' }, stdio: ['ignore', 'pipe', 'pipe', 'ipc'] });
+    const child = fork(cli, args, { execArgv: process.execArgv, env: { ...process.env, [IN_BATCH]: '1' }, stdio: ['ignore', 'pipe', 'pipe', 'ipc'] });
     const parts: Buffer[] = [];
     for (const stream of [child.stdout, child.stderr]) stream?.on('data', (d: Buffer) => parts.push(d));
+    const late = mostSeconds === undefined ? undefined : setTimeout(() => {
+      parts.push(Buffer.from(`\nError: no ha acabado en ${mostSeconds} s\n`));
+      child.kill();
+    }, mostSeconds * 1000);
     child.once('error', (err) => parts.push(Buffer.from(String(err))));
     child.once('close', (code) => {
+      clearTimeout(late);
       const output = Buffer.concat(parts).toString('utf8');
       const state = code !== 0 ? 'mal' : output.split('\n').some((line) => line.startsWith(NOT_AVAILABLE)) ? 'no disponible' : 'bien';
       done({ state, output, seconds: (Date.now() - start) / 1000 });
