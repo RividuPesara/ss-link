@@ -21,7 +21,7 @@ Queremos volver a combatir contra entrenadores y líderes ya vencidos (#395). El
 
 **El combate es uno corriente** para el resto de la app: se ofrece a la pareja e iguala niveles sin nada nuevo, y no hay formato de red.
 
-**Un diálogo con el juego esperando se contesta también con el mando.** `Dialog` pasa a la interfaz de la familia y, mientras hay uno, los botones son para él (`dialog-pad.ts`, en la app). No les hace caso los primeros 400 ms: lo que se pulsa al salir iba para el juego.
+**Los diálogos de las funcionalidades se contestan también con el mando.** `Dialog` pasa a la interfaz de la familia y, mientras hay uno, los botones son para él (`dialog-pad.ts`, en la app). No contesta hasta que pasan 400 ms sin pulsar nada nuevo: lo que se pulsa al salir iba para el juego, y machacando un botón no se acepta nada.
 
 ## Alternativas consideradas
 

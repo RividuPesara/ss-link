@@ -2,7 +2,10 @@
 // botones son para él y no llegan al juego, como con el teclado.
 import { JOYPAD } from './controls';
 
-/** Los diálogos salen mientras se juega: lo que se pulsa al salir uno iba para el juego. */
+/**
+ * Los diálogos salen mientras se juega: lo que se pulsa al salir uno iba para el juego. Hasta que no pase este rato sin
+ * pulsar nada nuevo no se contesta, para que nadie lo haga machacando un botón.
+ */
 export const SETTLE_MS = 400;
 
 const bits = (...buttons: number[]) => buttons.reduce((mask, b) => mask | (1 << b), 0);
@@ -33,6 +36,7 @@ export class DialogPad {
     const pressed = buttons & ~this.held;
     this.held = buttons;
     if (now >= this.from) this.press(dialog, pressed);
+    else if (pressed) this.from = now + SETTLE_MS;
     return 0;
   }
 

@@ -41,6 +41,7 @@
         "tools/overworld",
         "tools/ready",
         "tools/release",
+        "tools/rematch",
         "tools/scaffold",
         "tools/scan",
         "tools/sound",

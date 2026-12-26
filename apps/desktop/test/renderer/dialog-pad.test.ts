@@ -56,6 +56,18 @@ test('la A con la que se pasaba el texto no contesta: ni mantenida, ni machacada
   expect(done).toEqual(['Sí']);
 });
 
+test.each([['A', A, 'Sí'], ['B', B, 'Escape']])('machacando %s no se contesta nunca: antes hay que dejar de pulsar un momento', (_, button, answer) => {
+  dialog();
+  for (let i = 0; i < 20; i++) {
+    poll(button, 80);
+    poll(0, 80);
+  }
+  expect(done).toEqual([]);
+  settle();
+  poll(button);
+  expect(done).toEqual([answer]);
+});
+
 test('la que contesta no llega al juego al cerrarse, hasta soltarla', () => {
   dialog();
   poll(0);

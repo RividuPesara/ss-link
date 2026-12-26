@@ -66,7 +66,7 @@ const RULES: Rule[] = [
   { files: /^tools\/(free-memory|headless)\//, look: 'Prueba la propia herramienta (docs/herramientas.md).' },
 
   // 4.ª generación.
-  { files: at(GEN4_SRC, '(rematch/|games/[^/]+/rematch)'), tests: [...on(HG, 'revancha', 'revancha-mas'), ...on(PT, 'revancha', 'revancha-mas'), ...on(DP, 'revancha', 'revancha-mas')], look: LOOK.leaders },
+  { files: at(GEN4_SRC, '(rematch/|games/[^/]+/rematch|testing/rematch)'), tests: [...on(HG, 'revancha', 'revancha-mas'), ...on(PT, 'revancha', 'revancha-mas'), ...on(DP, 'revancha', 'revancha-mas')], look: LOOK.leaders },
   { files: at(GEN4_SRC, 'games/hgss/'), tests: [...GENERAL[HG], ...on(HG, 'liga', 'Hard')], look: LOOK.addresses },
   { files: at(GEN4_SRC, 'games/pt/'), tests: [...GENERAL[PT], ...on(PT, 'liga')], look: LOOK.addresses },
   { files: at(GEN4_SRC, 'games/dp/'), tests: GENERAL[DP], look: LOOK.addresses },
