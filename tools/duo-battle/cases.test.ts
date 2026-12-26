@@ -2,7 +2,7 @@ import { expect, test } from 'vitest';
 import { isCase } from './cases';
 
 test('los casos que existen, también los que llevan los fotogramas o los segundos detrás', () => {
-  for (const name of ['ganar', 'uno-caido-b', 'Harder', 'se-va-a-120', 'sala-corte-15', 'acompanante-ruta5-perder', 'liga', 'liga-corte', 'sala-liga-fuera-perder', 'sala-liga-campeon-otra', 'salvaje-capturar-segundo', 'solo-app', 'tope'])
+  for (const name of ['ganar', 'uno-caido-b', 'Harder', 'se-va-a-120', 'sala-corte-15', 'acompanante-ruta5-perder', 'liga', 'liga-corte', 'sala-liga-fuera-perder', 'sala-liga-campeon-otra', 'salvaje-capturar-segundo', 'salvaje-huir-b', 'solo-app', 'tope'])
     expect(isCase(name), name).toBe(true);
 });
 

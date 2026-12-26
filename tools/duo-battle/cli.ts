@@ -13,7 +13,7 @@
 //     salvaje-capturar (y -lleno, con el equipo de B lleno): los dos con Master Balls. TAPS y TAPS_B son los toques de A y
 //       de B («x,y x,y…»); para que cada uno capture a uno: TAPS="40,175 190,45 64,45 100,170 64,45" y el de B con 190,45 al
 //       final. Con --capturas, además, guarda en el juego y vuelve a abrir las dos partidas. salvaje-guardar: solo eso.
-//       En Blanco y Negro todo va con los botones, y solo captura uno: salvaje-capturar (A), -b (B), -segundo (B, al que queda
+//       En Blanco y Negro, salvaje-huir-b: el que huye es B. Allí todo va con los botones, y solo captura uno: salvaje-capturar (A), -b (B), -segundo (B, al que queda
 //       cuando ya ha caído otro) y -lleno.
 //     salvaje-anular, salvaje-corte y salvaje-corte-a (Blanco y Negro): los salvajes que esperan se anulan sin combate; y la
 //       pareja, o quien los ha encontrado, se va en pleno combate.

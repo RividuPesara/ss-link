@@ -7,7 +7,7 @@ const CASES = [
   /^se-va-[ab](-\d+)?$/,
   /^sala(-corte(-\d+)?|-salvaje(-lejos|-repelente|-radar)?)?$/,
   /^sala-liga(-veterano|-espera|-desde-aqui|-fuera(-perder)?|-campeon(-otra)?)?$/,
-  /^salvaje(-huir|-perder|-bolsa|-caido|-guardar|-anular|-corte(-a)?|-capturar(-b|-segundo|-lleno)?)?$/,
+  /^salvaje(-huir(-b)?|-perder|-bolsa|-caido|-guardar|-anular|-corte(-a)?|-capturar(-b|-segundo|-lleno)?)?$/,
   /^acompanante-(guarida|dragon|jubileo|segundo|ruta5|manantial)(-perder|-solo)?$/,
   /^liga(-perder|-solo|-corte|-veterano)?$/,
   /^solo-(hard|harder|niveles|normal|app)$/,
