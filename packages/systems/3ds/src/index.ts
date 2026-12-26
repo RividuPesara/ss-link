@@ -80,5 +80,6 @@ export const n3dsSystem: SystemPlugin = {
     { x: 0, y: 0, width: 400, height: 240, touch: false },
     { x: 40, y: 240, width: 320, height: 240, touch: true },
   ],
+  stick: true,
   readHeader,
 };

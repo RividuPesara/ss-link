@@ -18,7 +18,7 @@ const number = (text: string | undefined) => (text === undefined ? undefined : t
 /** Sin las claves que no se han dicho: el plan pone las suyas. */
 const given = (step: Record<string, unknown>) => Object.fromEntries(Object.entries(step).filter(([, v]) => v !== undefined));
 
-function parseAction(text: string): Action {
+function parseAction(text: string, touchScreen?: readonly [number, number]): Action {
   if (text === 'text') return { text: true };
   const at = text.indexOf(':');
   const [name, value] = [text.slice(0, at), text.slice(at + 1)];
@@ -35,15 +35,17 @@ function parseAction(text: string): Action {
     : name === 'shot' ? { shot: value }
     : null;
   if (!step) throw new Error('no la entiendo');
-  return parsePlan([step], { until: true })[0] as Playing;
+  return parsePlan([step], { until: true, touchScreen })[0] as Playing;
 }
 
-export function parseDo(argv: readonly string[]): { players: PlayerName[]; actions: Action[] } {
+/** `touchOf`: lo que mide la táctil de la consola de cada copia, si no es la DS. Con las dos a la vez, vale la de la primera. */
+export function parseDo(argv: readonly string[], touchOf?: (player: PlayerName) => [number, number] | undefined): { players: PlayerName[]; actions: Action[] } {
   const args = argv.filter((a) => a !== '--');
   const players = PLAYERS[args[0]?.toLowerCase() ?? ''];
+  const touchScreen = touchOf?.(players?.[0] ?? 'A');
   const actions = (players ? args.slice(1) : args).map((text) => {
     try {
-      return parseAction(text);
+      return parseAction(text, touchScreen);
     } catch (err) {
       throw new Error(`«${text}»: ${(err as Error).message.replace(/^paso 1: /, '')}\n${DO_USAGE}`, { cause: err });
     }

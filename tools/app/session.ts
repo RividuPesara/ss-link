@@ -12,7 +12,7 @@ export const IDLE_MS = 15 * 60_000;
 export interface AppSession {
   /** El proceso que la vigila (serve.ts). */
   pid: number;
-  players: { name: PlayerName; port: number }[];
+  players: { name: PlayerName; port: number; rom: string }[];
   shots: string;
 }
 

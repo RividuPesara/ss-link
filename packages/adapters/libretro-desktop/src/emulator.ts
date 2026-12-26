@@ -6,13 +6,17 @@ import { type CoreProfile, MELONDS } from './core-profiles';
 import type { GameMemory } from './game-memory';
 import { HiddenGl, type HardwareRender } from './hidden-gl';
 import { LibretroCore } from './libretro';
-import { DEVICE_JOYPAD, DEVICE_POINTER, MEMORY_SAVE_RAM, POINTER } from './libretro-types';
+import { ANALOG, DEVICE_ANALOG, DEVICE_JOYPAD, DEVICE_POINTER, MEMORY_SAVE_RAM, POINTER } from './libretro-types';
 import { seal, unseal } from './state-seal';
 
 /** Valor de entrada que pide el núcleo libretro, a partir del estado de los mandos. */
-export function inputValue(state: InputState, port: number, device: number, id: number): number {
+export function inputValue(state: InputState, port: number, device: number, index: number, id: number): number {
   if (port !== 0) return 0;
   if (device === DEVICE_JOYPAD) return (state.buttons >> id) & 1;
+  if (device === DEVICE_ANALOG && index === ANALOG.LEFT) {
+    if (id === ANALOG.X) return state.stick?.x ?? 0;
+    if (id === ANALOG.Y) return state.stick?.y ?? 0;
+  }
   if (device === DEVICE_POINTER) {
     if (id === POINTER.X) return state.pointer.x;
     if (id === POINTER.Y) return state.pointer.y;
@@ -67,7 +71,7 @@ export class LibretroEmulator implements Emulator, Memory {
     this.core = new LibretroCore(dllPath, dirs, {
       video: (rgba, width, height) => this.videoCb({ rgba, width, height }),
       audio: (samples) => this.audioCb(samples),
-      input: (port, device, _index, id) => inputValue(this.input, port, device, id),
+      input: (port, device, index, id) => inputValue(this.input, port, device, index, id),
     }, new CoreOptions(profile.options(this.hardware ? (video.resolution ?? 1) : 1)), this.hardware);
     this.memory = memoryMap[0] ? profile.memory(this.core, memoryMap[0]) : null;
   }

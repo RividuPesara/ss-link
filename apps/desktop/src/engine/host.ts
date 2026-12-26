@@ -298,6 +298,7 @@ export class EngineHost {
         hello: peerHello(id, plugins, this.session.features),
         keepsSound: this.pacing !== null,
         screens: system?.screens ?? [],
+        stick: system?.stick ?? false,
         canWiden: this.wideView !== null,
         resolution: this.deps.resolution?.() ?? { wanted: 1, shown: 1 },
         savedAt,

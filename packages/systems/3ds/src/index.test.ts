@@ -43,6 +43,10 @@ describe('n3dsSystem', () => {
     expect(await header(cartridge().subarray(0, 0x4100))).toBeNull(); // cortada
   });
 
+  test('tiene joystick', () => {
+    expect(n3dsSystem.stick).toBe(true);
+  });
+
   test('el identificador del título, con el que la consola separa las partidas', async () => {
     expect(await readTitleId(romBytes(cartridge()))).toBe('0004000000055e00');
     expect(await readTitleId(romBytes(new Uint8Array(0x6000)))).toBeNull();

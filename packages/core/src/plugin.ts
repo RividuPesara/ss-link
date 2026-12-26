@@ -102,6 +102,8 @@ export interface SystemPlugin {
   memoryMap: MemoryRegion[];
   /** Sus pantallas, empezando por la principal. Cómo se colocan lo decide la app. */
   screens: ScreenArea[];
+  /** Tiene un joystick, aparte de la cruceta (ADR 0075). Sin él, el del mando hace de cruceta. */
+  stick?: boolean;
   /**
    * Null si no es una ROM de esta consola. Si lo es pero no se puede jugar (está cifrada), falla con un mensaje para el
    * jugador (ADR 0074). Lee solo los bytes de la cabecera: el archivo puede ocupar 2 GB (ADR 0072).

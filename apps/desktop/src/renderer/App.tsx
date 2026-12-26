@@ -230,6 +230,8 @@ export function App() {
     return () => touch.dispose();
   }, [input, session?.screens]);
 
+  useEffect(() => input?.setStick(!!session?.stick), [input, session?.stick]);
+
   // Los controles: se recuerdan y llegan al teclado del juego y a los atajos. Con la ventana abierta, el juego no recibe nada.
   useEffect(() => saveControls(window.localStorage, controls), [controls]);
   useEffect(() => input?.setKeys(controls.keyboard), [input, controls.keyboard]);
@@ -303,7 +305,8 @@ export function App() {
       next = requestAnimationFrame(poll);
       reader.setControls(live.current.controls);
       const read = reader.poll();
-      inputNow.current?.setPad(dialogs.filter(read.buttons, performance.now()));
+      const { buttons, stick } = dialogs.filter(read, performance.now());
+      inputNow.current?.setPad(buttons, stick);
       read.shortcuts.forEach((s) => shortcuts.current(s));
       read.pressed.forEach((b) => padPress.current.forEach((cb) => cb(b)));
       setPadName(read.name);
@@ -520,6 +523,7 @@ export function App() {
                   controls={controls}
                   onChange={setControls}
                   padName={padName}
+                  stick={!!session?.stick}
                   onPadPress={(cb) => {
                     padPress.current.add(cb);
                     return { dispose: () => padPress.current.delete(cb) };

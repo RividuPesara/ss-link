@@ -12,6 +12,7 @@ import { buildApp, root } from '../coop/launch';
 import { preparePlayer } from '../coop/setup';
 import { describeBattle, describeGame } from '../headless/report';
 import { inputState } from '../headless/input';
+import { screensOf, touchSize } from './console';
 import { runUntil, type UntilStep } from '../headless/until';
 import { DO_USAGE, parseDo, parseOpen, type Action, type PlayerName } from './actions';
 import { askClose, lostSession, openSession, sessionFiles, touchSession, type AppSession, type ServeOptions } from './session';
@@ -55,11 +56,11 @@ async function shoot(name: PlayerName, window: AppWindow, shots: string, shot: s
 const until = (window: AppWindow, step: UntilStep) =>
   runUntil(step, { read: async () => (await window.play(0, NOTHING)).game.now, run: async (frames, buttons) => void (await window.play(frames, inputState(buttons))) });
 
-async function act(name: PlayerName, window: AppWindow, shots: string, action: Action): Promise<void> {
+async function act({ name, rom }: AppSession['players'][number], window: AppWindow, shots: string, action: Action): Promise<void> {
   if ('until' in action) await until(window, { ...action, condition: action.until });
   else if ('wait' in action) for (let left = action.wait; left > 0; left -= WAIT_PART) await window.play(Math.min(left, WAIT_PART), NOTHING);
   else if ('press' in action || 'touch' in action) {
-    await window.play(action.frames, 'press' in action ? inputState(action.press) : inputState([], action.touch));
+    await window.play(action.frames, 'press' in action ? inputState(action.press) : inputState([], action.touch, screensOf(rom)));
     await window.play(action.after, NOTHING);
   } else if ('click' in action) {
     await window.click(action.click);
@@ -77,7 +78,7 @@ async function perform(session: AppSession, name: PlayerName, actions: Action[])
   try {
     for (const [i, action] of actions.entries())
       try {
-        await act(name, window, session.shots, action);
+        await act(player, window, session.shots, action);
       } catch (err) {
         console.error(`[${name}] acción ${i + 1}: ${(err as Error).message}`);
         process.exitCode = 1;
@@ -187,9 +188,12 @@ async function main([command, ...argv]: string[]): Promise<void> {
   if (command === 'open') return open(argv);
   if (command === 'close') return close();
   if (command !== 'do') throw new Error(USAGE);
-  const { players, actions } = parseDo(argv);
   const session = openSession(files);
   if (!session) throw new Error('No hay ninguna app abierta: ábrela con `app open`');
+  const { players, actions } = parseDo(argv, (name) => {
+    const player = session.players.find((p) => p.name === name);
+    return player && touchSize(screensOf(player.rom));
+  });
   await everyone(session, players, actions);
 }
 
