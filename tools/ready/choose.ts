@@ -30,6 +30,7 @@ const LOOK = {
   challenge: 'Si cambian los combates entre jugadores: `tools/duo-battle/reto.ts`.',
   sound: 'Si cambia el sonido acelerado: `pnpm --filter @ss-link/tools sound`, y escúchalo.',
   diamond: 'Si cambia lo que se lee del combate en Diamante o Perla: `battle`, con otra partida. Con la fija, el primer rival no cae a tiempo.',
+  n3ds: 'Si cambia la 3DS: `headless` con Pokémon Y y `tools/headless/plan-xy.json` (docs/herramientas.md). Aún no hay prueba que lo haga.',
   core: 'Descarga antes el núcleo nuevo (`pnpm fetch-core`): estas pruebas usan el que haya en cores/.',
   addresses: 'Si cambian direcciones o huellas, pasa todos los casos de `duo-battle` en esa versión (docs/herramientas.md, «Cuánto se prueba»).',
 };
@@ -125,6 +126,7 @@ const RULES: Rule[] = [
   { files: /^(packages\/adapters\/network-websocket|apps\/rooms-server)\//, tests: on(HG, 'sala', 'sala-corte') },
   { files: /^packages\/adapters\/ui-bridge-electron\//, look: LOOK.app },
   { files: /^packages\/adapters\/libretro-desktop\//, tests: [...WIDE, ...on(HG, 'states')] },
+  { files: /^packages\/systems\/3ds\//, look: LOOK.n3ds },
   { files: /^apps\/desktop\/src\/engine\/sound/, look: LOOK.sound },
   { files: /^apps\/desktop\/src\/engine\//, tests: on(HG, 'states'), look: LOOK.app },
   { files: /^apps\/desktop\/src\/plugins\.ts$/, tests: WIDE },

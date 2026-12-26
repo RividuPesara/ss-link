@@ -43,6 +43,11 @@ describe('parsePlan', () => {
     expect(() => parsePlan([{ save: '../fuera' }])).toThrow(/paso 1.*save/);
   });
 
+  test('el toque se mide en la pantalla táctil de la consola', () => {
+    expect(parsePlan([{ touch: [319, 239] }], { until: true, touchScreen: [320, 240] })).toEqual([{ touch: [319, 239], frames: 6, after: 0 }]);
+    expect(() => parsePlan([{ touch: [320, 0] }], { until: true, touchScreen: [320, 240] })).toThrow(/320 × 240/);
+  });
+
   test('enciende y apaga el texto instantáneo', () => {
     expect(parsePlan([{ instantText: true }, { instantText: false }])).toEqual([{ instantText: true }, { instantText: false }]);
     expect(() => parsePlan([{ instantText: 1 }])).toThrow(/paso 1.*instantText/);

@@ -98,10 +98,14 @@ export interface SystemPlugin {
   name: string;
   /** Extensiones de archivo en minúsculas, con punto. */
   extensions: string[];
+  /** Una región puede tener huecos: leer un trozo que el juego no usa da null, y leerla entera también (ADR 0074). */
   memoryMap: MemoryRegion[];
   /** Sus pantallas, empezando por la principal. Cómo se colocan lo decide la app. */
   screens: ScreenArea[];
-  /** Null si no es una ROM de esta consola. Lee solo los bytes de la cabecera: el archivo puede ocupar 2 GB (ADR 0072). */
+  /**
+   * Null si no es una ROM de esta consola. Si lo es pero no se puede jugar (está cifrada), falla con un mensaje para el
+   * jugador (ADR 0074). Lee solo los bytes de la cabecera: el archivo puede ocupar 2 GB (ADR 0072).
+   */
   readHeader(rom: RomReader): Promise<RomHeader | null>;
   /**
    * Null si no se reconoce cómo genera el sonido este juego. Sin este método, la consola no lo permite, y la app no lee

@@ -1,0 +1,37 @@
+# 0074. Cada consola con su emulador, y una memoria con huecos
+
+- Fecha: 2026-12-26
+
+## Contexto
+
+Todo suponía una sola consola: la app y las herramientas abrían siempre `melondsds_libretro.dll`, y `LibretroEmulator` llevaba dentro las opciones, el reloj y el OpenGL de melonDS. La 3DS (#403) usa Azahar (ADR 0073), y en ella nada de eso vale.
+
+Su memoria tampoco se parece. La de la DS es un bloque seguido de 4 MB que el núcleo da entero. En la 3DS, el juego ve zonas sueltas por direcciones virtuales, que aparecen, crecen y se van mientras se juega: Pokémon Y usa unos 77 MB repartidos en 27 zonas entre `0x00100000` y `0x20000000`.
+
+Además, hay ROMs de 3DS cifradas. Son de la consola, pero no se pueden jugar, y «Ningún sistema reconoce esta ROM» no ayuda a nadie.
+
+## Decisión
+
+**Cada núcleo tiene su perfil en el adaptador** (`CoreProfile`, en `core-profiles.ts`): su archivo, sus opciones, si dibuja con nuestro OpenGL, cómo se le pone la hora y cómo se llega a la memoria. `openEmulator` elige el perfil por el id del sistema. `SystemPlugin` no nombra ningún núcleo: es de escritorio, y en la web sería otro (ADR 0007).
+
+**La consola se elige por la extensión del archivo** (`systemFor`), antes de leerlo: el núcleo es de todo el proceso (ADR 0005) y se abre antes que la ROM. Dos consolas no pueden compartir extensión.
+
+**La memoria con huecos es una sola región que lo abarca todo**, y el puerto `Memory` no cambia de forma. Leer un trozo que el juego no usa entero da null, y leer la región entera, también. Quien pide la región entera, como `scanParty`, ya entiende ese null: no hay memoria que leer.
+
+**En la 3DS solo se lee.** `write`, `writeCode` y `checkpoint` responden que no. El núcleo sabe escribir, pero nadie lo usa todavía.
+
+**`SystemPlugin.readHeader` falla, con un mensaje para el jugador, si la ROM es de la consola pero no sirve.** Null sigue siendo «no es de esta consola».
+
+## Alternativas consideradas
+
+- **Que cada sistema diga su DLL**: lo más corto, pero metería el escritorio en una capa que no sabe de plataformas.
+- **Una clase de emulador por núcleo**: casi todo (cargar, avanzar, mandos, imagen, sonido, estados) es libretro, igual para los dos.
+- **Una región por zona**: las zonas cambian mientras se juega, y las regiones de un sistema son fijas. Además, un dato que cruza dos zonas seguidas no se podría leer de una vez.
+- **Dar la región entera con ceros en los huecos**: serían 1 GB por copia, y un cero no se distingue de un hueco.
+- **Un puerto que diga qué zonas hay**: solo lo necesitan los volcados de las herramientas. Está en el adaptador (`zones`), no en el contrato.
+
+## Consecuencias
+
+- Una consola nueva es un sistema, un perfil y una línea en `cores.ts`.
+- Un motor de 3DS pide siempre trozos. Lo que recorre la memoria entera buscando algo no vale en ella.
+- Lo que falta de Azahar tiene su sitio en el perfil: la hora y la resolución (#410). La partida guardada no va por `saveRam`, porque Azahar la escribe en su carpeta (#408). Hasta entonces la app no registra la 3DS, y `tools/headless` la añade por su cuenta.

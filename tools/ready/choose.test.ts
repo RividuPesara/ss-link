@@ -30,6 +30,12 @@ describe('las pruebas que tocan', () => {
     expect([...codes]).toEqual(expect.arrayContaining(['IPGS', 'IRBS']));
   });
 
+  test('la 3DS no pasa las pruebas de DS: se mira a mano', () => {
+    const { tests, look } = choose(['packages/systems/3ds/src/index.ts']);
+    expect(tests).toEqual([]);
+    expect(look.join()).toMatch(/plan-xy/);
+  });
+
   test('la revancha, en un juego de cada programa, y sus líderes sin pasar por lo demás de su juego', () => {
     const got = ['IPGS', 'CPUS', 'ADAS'].flatMap((code) => [`${code}:revancha`, `${code}:revancha-mas`]);
     expect(tests(gen4 + 'rematch/script.ts')).toEqual(got);

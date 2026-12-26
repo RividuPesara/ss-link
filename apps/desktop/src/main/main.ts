@@ -17,7 +17,7 @@ import { pickRoomsUrl } from './rooms-url';
 import { RESOLUTIONS } from '../engine/protocol';
 import { lockNavigation } from './secure';
 import { squirrelShortcuts } from './shortcuts';
-import { corePath, option, startApp } from './startup';
+import { coresDir, option, startApp } from './startup';
 import { EngineSupervisor, type ChildLike } from './supervisor';
 import { Updates } from './updates';
 
@@ -55,7 +55,7 @@ function writeConfig(c: { lastRom?: string }): void {
 /** Configuración que necesita el proceso del motor. */
 const engineConfig = (resolution: number) => ({
   t: 'config',
-  dll: corePath({ packaged: app.isPackaged, resources: process.resourcesPath, appPath: app.getAppPath() }),
+  cores: coresDir({ packaged: app.isPackaged, resources: process.resourcesPath, appPath: app.getAppPath() }),
   system: join(app.getPath('userData'), 'system'),
   saves: join(app.getPath('userData'), 'saves'),
   storageRoot: app.getPath('userData'),

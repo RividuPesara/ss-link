@@ -1,7 +1,7 @@
 import { CapabilityRegistry } from './capabilities';
 import { EventBus } from './events';
 import { type Disposable, isUnavailable } from './keys';
-import type { CoreEvents, FeaturePlugin, FeatureStatus, Plugins, SessionContext, SessionIdentity } from './plugin';
+import type { CoreEvents, FeaturePlugin, FeatureStatus, Plugins, SessionContext, SessionIdentity, SystemPlugin } from './plugin';
 import { MEMORY, type PortRegistry, type RomFile } from './ports';
 
 const LEVEL_RANK = { exact: 3, code: 2, prefix: 1 } as const;
@@ -9,9 +9,16 @@ const LEVEL_RANK = { exact: 3, code: 2, prefix: 1 } as const;
 const extensionOf = (path: string) => /\.[^./\\]+$/.exec(path)?.[0].toLowerCase() ?? '';
 const message = (err: unknown) => (err instanceof Error ? err.message : String(err)) || 'error sin mensaje';
 
+/** La consola de un archivo, por su extensión, o null. Para lo que hay que saber antes de leerlo: qué emulador le toca (ADR 0074). */
+export function systemFor(path: string, plugins: Pick<Plugins, 'systems'>): SystemPlugin | null {
+  const ext = extensionOf(path);
+  return plugins.systems.find((s) => s.extensions.includes(ext)) ?? null;
+}
+
 /**
  * Identifica una ROM (ADR 0008): el sistema por extensión y cabecera; el motor, por la mejor
- * coincidencia (exacta > código > prefijo). null si ningún sistema la reconoce. No carga el archivo entero (ADR 0072).
+ * coincidencia (exacta > código > prefijo). null si ningún sistema la reconoce; falla, con el motivo, si es de una consola
+ * pero no sirve. No carga el archivo entero (ADR 0072).
  */
 export async function identifyRom(rom: RomFile, path: string, plugins: Plugins): Promise<SessionIdentity | null> {
   const ext = extensionOf(path);

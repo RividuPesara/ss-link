@@ -4,7 +4,7 @@ import { MemoryView } from './memory';
 import type { EngineMatch, EnginePlugin, FamilyPlugin, FeaturePlugin, Plugins, RomInfo, SystemPlugin } from './plugin';
 import { MEMORY, PortRegistry, type Memory, type RomFile } from './ports';
 import { romBytes } from './rom-bytes';
-import { identifyRom, startSession } from './session';
+import { identifyRom, startSession, systemFor } from './session';
 
 const CAP = defineKey<{ value: number }>('test.cap');
 const MAIN = { name: 'main', base: 0x02000000, size: 16 };
@@ -66,7 +66,23 @@ function feature(id: string, requires: FeaturePlugin['requires'], log: string[] 
 const rom = Uint8Array.of(0x53, ...[...'ABCD'].map((c) => c.charCodeAt(0)), 0, 0, 0);
 const plugins = (over: Partial<Plugins> = {}): Plugins => ({ systems: [system], families: [family()], engines: [], features: [], ...over });
 
+describe('systemFor', () => {
+  test('la consola de un archivo, por su extensión', () => {
+    const other = { ...system, id: 'otro', extensions: ['.uno', '.dos'] };
+    const all = plugins({ systems: [system, other] });
+    expect(systemFor('C:\\roms\\Juego.DOS', all)).toBe(other);
+    expect(systemFor('/roms/juego.rom', all)).toBe(system);
+    expect(systemFor('/roms/juego.zip', all)).toBeNull();
+    expect(systemFor('/roms.rom/juego', all)).toBeNull();
+  });
+});
+
 describe('identifyRom', () => {
+  test('si la ROM es de la consola pero no sirve, se sabe por qué', async () => {
+    const strict = { ...system, readHeader: () => Promise.reject(new Error('Esta ROM está cifrada')) };
+    await expect(identifyRom(romBytes(rom), 'a.rom', plugins({ systems: [strict] }))).rejects.toThrow('Esta ROM está cifrada');
+  });
+
   test('el motor con la mejor coincidencia gana: exacta > código > prefijo', async () => {
     const id = await identifyRom(romBytes(rom), 'C:\\juegos\\a.ROM', plugins({ engines: [engine('p', 'prefix'), engine('e', 'exact'), engine('c', 'code')] }));
     expect(id?.match).toMatchObject({ level: 'exact', engineId: 'e' });

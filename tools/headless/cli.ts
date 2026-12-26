@@ -1,39 +1,50 @@
 import { plugins as appPlugins } from '../../apps/desktop/src/plugins';
 // Arranca un juego sin ventana con una COPIA de la partida, sigue un plan de pulsaciones y vuelca RAM y capturas. En cada
 // captura imprime lo que lee el motor (mapa, casilla, equipo, combate y objetos del mapa), para comprobar una versión sin abrir la app.
-// Uso (desde la raíz): pnpm --filter @ss-link/tools headless -- <rom> <copia.sav> <carpeta-salida> <plan.json> [--panoramica] [--resolucion=2]
+// Uso (desde la raíz): pnpm --filter @ss-link/tools headless -- <rom> <copia.sav> <carpeta-salida> <plan.json> [--panoramica] [--resolucion=2] [--leer=0x08C79DA8:16]
+// Con una ROM de 3DS, <copia.sav> es el archivo `main` de su partida, y cada volcado son varios archivos: uno por zona de memoria en uso.
+// Con --leer (se puede repetir), cada captura dice además esos bytes de la memoria del juego.
 // Con --panoramica pide 16:9 (ADR 0064) y en cada captura dice qué lleva la imagen: si la lleva, sale apretada a lo ancho.
 // Con --resolucion dibuja con OpenGL a tantas veces la de la consola (ADR 0070), y las capturas salen a ese tamaño.
 // Un paso `until` juega hasta llegar a un punto (docs/herramientas.md, «Esperar en vez de contar fotogramas»).
 // Nunca le pases tu .sav original: usa una copia.
-import { LibretroEmulator } from '@ss-link/adapter-libretro-desktop';
-import { identifyRom, isUnavailable, MEMORY, PortRegistry, ROM, startSession, WIDE_VIEW, type VideoFrame, romBytes } from '@ss-link/core';
+import { openEmulator } from '@ss-link/adapter-libretro-desktop';
+import { identifyRom, isUnavailable, MEMORY, PortRegistry, ROM, startSession, systemFor, WIDE_VIEW, type VideoFrame } from '@ss-link/core';
 import { GAME_TEXT, INSTANT_TEXT, MAP_ITEMS } from '@ss-link/family-pokemon';
-import { ndsSystem } from '@ss-link/system-nds';
+import { n3dsSystem, readTitleId } from '@ss-link/system-3ds';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { readGame } from '../../apps/desktop/src/engine/reading';
+import { romFile } from '../../apps/desktop/src/engine/rom-file';
+import { placeSave } from './azahar-save';
 import { inputState } from './input';
 import { parsePlan } from './plan';
 import { png } from './png';
 import { describeBattle, describeGame, describeItems } from './report';
 import { runUntil } from './until';
+import { describeBytes, hex, parseWatch } from './watch';
 
 // pnpm deja pasar el separador "--" y ejecuta el script desde tools/: las rutas relativas son respecto a donde se lanzó.
 const from = process.env.INIT_CWD ?? process.cwd();
 const [romPath, savPath, outDir, planPath] = process.argv
   .slice(2)
-  .filter((a) => a !== '--' && a !== '--panoramica' && !a.startsWith('--resolucion='))
+  .filter((a) => a !== '--' && a !== '--panoramica' && !a.startsWith('--resolucion=') && !a.startsWith('--leer='))
   .map((a) => resolve(from, a));
 const resolution = Number(process.argv.find((a) => a.startsWith('--resolucion='))?.split('=')[1] ?? 1);
+const watched = process.argv.filter((a) => a.startsWith('--leer=')).map((a) => parseWatch(a.slice('--leer='.length)));
 const wide = process.argv.includes('--panoramica') ? 16 / 9 : null;
 if (!planPath || !Number.isInteger(resolution) || resolution < 1) {
-  console.error('Uso: pnpm --filter @ss-link/tools headless -- <rom> <copia.sav> <carpeta-salida> <plan.json> [--panoramica] [--resolucion=2]');
+  console.error('Uso: pnpm --filter @ss-link/tools headless -- <rom> <copia.sav> <carpeta-salida> <plan.json> [--panoramica] [--resolucion=2] [--leer=0x08C79DA8:16]');
   process.exit(1);
 }
 
 const root = resolve(__dirname, '..', '..');
-const plan = parsePlan(JSON.parse(readFileSync(planPath, 'utf8')), { until: true });
+// La app aún no ofrece la 3DS (#403): aquí se añade para poder probarla.
+const plugins = { ...appPlugins, systems: [...appPlugins.systems, n3dsSystem], features: [] };
+const system = systemFor(romPath, plugins);
+if (!system) throw new Error(`Ningún sistema reconoce ${romPath}`);
+const touch = system.screens.find((s) => s.touch);
+const plan = parsePlan(JSON.parse(readFileSync(planPath, 'utf8')), { until: true, touchScreen: touch && [touch.width, touch.height] });
 mkdirSync(outDir, { recursive: true });
 const work = mkdtempSync(join(outDir, 'core-'));
 process.on('exit', () => {
@@ -45,20 +56,23 @@ process.on('exit', () => {
 });
 
 async function main() {
-  const rom = new Uint8Array(readFileSync(romPath));
-  const plugins = { ...appPlugins, features: [] };
-  const id = await identifyRom(romBytes(rom), romPath, plugins);
+  const rom = romFile(romPath);
+  const id = await identifyRom(rom, romPath, plugins);
   console.log(`ROM: ${id?.rom.header.gameCode ?? '?'} · ${id?.match ? `${id.match.label} (${id.match.level})` : 'sin motor'} · sha1 ${id?.rom.sha1 ?? '?'}`);
 
-  const emu = new LibretroEmulator(join(root, 'cores', 'melondsds_libretro.dll'), { system: work, save: work }, ndsSystem.memoryMap, { resolution });
+  const saved = new Uint8Array(readFileSync(savPath));
+  // En la DS, la partida va en el cartucho. En la 3DS, en un archivo que el juego lee y escribe por su cuenta.
+  const titleId = system === n3dsSystem ? await readTitleId(rom) : null;
+  const saveFile = titleId && placeSave(work, titleId, saved);
+  const emu = openEmulator(system!, join(root, 'cores'), { system: work, save: work }, { resolution });
   let frame: VideoFrame | null = null;
   emu.onVideo((f) => (frame = { ...f, rgba: f.rgba.slice() }));
-  emu.load(rom, romPath);
+  emu.load(null, romPath);
   if (emu.resolution !== resolution) throw new Error(`Este equipo no puede dibujar a ${resolution}×`);
-  emu.writeSaveRam(new Uint8Array(readFileSync(savPath)));
+  if (!saveFile) emu.writeSaveRam(saved);
   const ports = new PortRegistry();
   ports.set(MEMORY, emu);
-  ports.set(ROM, { read: async (offset, length) => rom.slice(offset, offset + length) });
+  ports.set(ROM, rom);
   const session = id ? startSession(id, plugins, ports) : null;
   /** Lo que lee el motor ahora mismo (o la familia, si el motor no sabe). */
   const game = () => {
@@ -98,6 +112,7 @@ async function main() {
   const shoot = async (name: string) => {
     if (frame) png(join(outDir, `${name}.png`), frame);
     console.log(`${name}: ${game()} | ${await items()}${wide === null ? '' : ` | imagen ${shown === null ? 'normal' : 'panorámica'}`}`);
+    for (const part of watched) console.log(`  ${describeBytes(part, emu.read('main', part))}`);
   };
   for (const [i, step] of plan.entries()) {
     if ('until' in step) {
@@ -127,21 +142,25 @@ async function main() {
       hold([]);
       run(step.after);
     } else if ('touch' in step) {
-      emu.setInput(inputState([], step.touch));
+      emu.setInput(inputState([], step.touch, system!.screens));
       run(step.frames);
       hold([]);
       run(step.after);
     } else if ('save' in step) {
-      const saved = emu.saveRam();
-      if (saved) writeFileSync(join(outDir, `${step.save}.sav`), saved);
+      const now = saveFile ? readFileSync(saveFile) : emu.saveRam();
+      if (now) writeFileSync(join(outDir, `${step.save}.sav`), now);
     } else if ('shot' in step) await shoot(step.shot);
     else if ('instantText' in step) instantText = step.instantText;
     else if ('dump' in step) {
-      const view = emu.read('main');
-      if (view) writeFileSync(join(outDir, `${step.dump}.ram`), view.raw);
+      const zones = emu.zones();
+      for (const zone of zones) {
+        const view = emu.read('main', zone);
+        const name = zones.length === 1 ? step.dump : `${step.dump}-${hex(zone.address)}`;
+        if (view) writeFileSync(join(outDir, `${name}.ram`), view.raw);
+      }
     }
   }
-  console.log(`fotogramas: ${frames} · RAM: ${emu.read('main')?.size ?? 0} bytes`);
+  console.log(`fotogramas: ${frames} · RAM: ${emu.zones().reduce((sum, zone) => sum + zone.length, 0)} bytes`);
   session?.dispose();
   emu.unload();
 }

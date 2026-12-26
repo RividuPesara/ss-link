@@ -6,7 +6,7 @@ export function releaseVersion(version: string): string {
 }
 
 /** Lo que nunca debe salir de este equipo: ROMs, partidas, BIOS, volcados de memoria y secretos. */
-const FORBIDDEN = [/\.(nds|sav|sav\.bak|dsv|srm|ram)$/i, /(^|[\\/])(bios\w*|firmware)\.bin$/i, /(^|[\\/])\.env[^\\/]*$/i];
+const FORBIDDEN = [/\.(nds|3ds|cci|cxi|cia|sav|sav\.bak|dsv|srm|ram)$/i, /(^|[\\/])(bios\w*|firmware)\.bin$/i, /(^|[\\/])\.env[^\\/]*$/i];
 
 export const forbiddenFiles = (paths: readonly string[]): string[] => paths.filter((p) => FORBIDDEN.some((re) => re.test(p)));
 

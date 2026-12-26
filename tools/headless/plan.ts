@@ -7,7 +7,7 @@ export type Button = (typeof BUTTONS)[number];
 export type PlanStep =
   | { wait: number }
   | { press: Button[]; frames: number; after: number }
-  /** Toca la pantalla de abajo, en sus píxeles: x de 0 a 255, y de 0 a 191. */
+  /** Toca la pantalla táctil, en sus píxeles: en la DS, x de 0 a 255, y de 0 a 191. */
   | { touch: [number, number]; frames: number; after: number }
   | { shot: string }
   | { dump: string }
@@ -25,6 +25,11 @@ export interface UntilPlanStep {
   max: number;
 }
 
+interface PlanOptions {
+  until: true;
+  touchScreen?: readonly [number, number];
+}
+
 const ACTIONS = ['wait', 'press', 'touch', 'shot', 'dump', 'save', 'instantText'] as const;
 /** Claves permitidas en cada tipo de paso, además de la propia acción. */
 const MODIFIERS: Record<(typeof ACTIONS)[number], string[]> = { wait: [], press: ['frames', 'after'], touch: ['frames', 'after'], shot: [], dump: [], save: [], instantText: [] };
@@ -33,7 +38,8 @@ const UNTIL_KEYS = ['press', 'frames', 'after', 'max'];
 const STEP_FRAMES = 24;
 const DIRECTIONS: readonly string[] = ['UP', 'DOWN', 'LEFT', 'RIGHT'];
 const SAFE_NAME = /^[\w.-]+$/;
-const SCREEN = [256, 192];
+/** La táctil de la DS. */
+const SCREEN = [256, 192] as const;
 const isCount = (v: unknown) => Number.isInteger(v) && (v as number) >= 0;
 
 /** «A» o «A+B» (a la vez). */
@@ -66,10 +72,14 @@ function parseUntil(step: Record<string, unknown>, where: string): UntilPlanStep
  * y solo admite claves conocidas: un plan que no hace lo que dice se rechaza diciendo qué paso falla.
  */
 export function parsePlan(json: unknown): PlanStep[];
-/** Con `until`, también los pasos que esperan a una condición. Quien no sabe esperar los rechaza, en vez de saltárselos. */
-export function parsePlan(json: unknown, options: { until: true }): (PlanStep | UntilPlanStep)[];
-export function parsePlan(json: unknown, options?: { until: true }): (PlanStep | UntilPlanStep)[] {
+/**
+ * Con `until`, también los pasos que esperan a una condición. Quien no sabe esperar los rechaza, en vez de saltárselos.
+ * `touchScreen`: lo que mide la táctil de la consola, si no es la DS.
+ */
+export function parsePlan(json: unknown, options: PlanOptions): (PlanStep | UntilPlanStep)[];
+export function parsePlan(json: unknown, options?: PlanOptions): (PlanStep | UntilPlanStep)[] {
   if (!Array.isArray(json)) throw new Error('El plan debe ser una lista de pasos');
+  const screen = options?.touchScreen ?? SCREEN;
   return json.map((raw, i) => {
     const where = `paso ${i + 1}`;
     if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) throw new Error(`${where}: debe ser un objeto, no ${JSON.stringify(raw)}`);
@@ -95,7 +105,7 @@ export function parsePlan(json: unknown, options?: { until: true }): (PlanStep |
       const times = { frames: frames as number, after: after as number };
       if (action === 'touch') {
         const at = step.touch;
-        if (!Array.isArray(at) || at.length !== 2 || !at.every((v, i) => isCount(v) && v < SCREEN[i])) throw new Error(`${where}: touch debe ser [x, y] en la pantalla de abajo (256 × 192)`);
+        if (!Array.isArray(at) || at.length !== 2 || !at.every((v, i) => isCount(v) && v < screen[i])) throw new Error(`${where}: touch debe ser [x, y] en la pantalla de abajo (${screen.join(' × ')})`);
         return { touch: [at[0], at[1]], ...times };
       }
       if (typeof step.press !== 'string') throw new Error(`${where}: press debe ser texto, p. ej. "A" o "A+B"`);

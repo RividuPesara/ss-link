@@ -79,24 +79,25 @@ export interface Memory {
   regions(): MemoryRegion[];
   /**
    * Copia actual de una región, o null si no existe o no hay juego cargado. Con `part`, solo ese trozo, con las mismas
-   * direcciones; null si no cabe entero en la región. Copiar una región entera cuesta: quien lea en cada fotograma, que
-   * pida solo lo que necesita (ADR 0028). Puede ser la misma copia para varios lectores: no se modifica.
+   * direcciones; null si no cabe entero en la región o si el juego no usa alguna parte. En una consola con la memoria en
+   * zonas sueltas, la región entera es siempre null (ADR 0074). Copiar una región entera cuesta: quien lea en cada
+   * fotograma, que pida solo lo que necesita (ADR 0028). Puede ser la misma copia para varios lectores: no se modifica.
    */
   read(region: string, part?: MemoryPart): MemoryView | null;
   /**
-   * Escribe en la memoria de la consola. False, sin escribir nada, si no hay juego cargado o si no cabe entero en la
-   * región. No sirve para cambiar código que el juego ya haya ejecutado: el emulador puede tener una copia (ADR 0021).
+   * Escribe en la memoria de la consola. False, sin escribir nada, si no hay juego cargado, si no cabe entero en la
+   * región o si con esta consola solo se lee (ADR 0074). No sirve para cambiar código que el juego ya haya ejecutado: el emulador puede tener una copia (ADR 0021).
    * Para eso está `writeCode`.
    */
   write(region: string, address: number, bytes: Uint8Array): boolean;
   /**
    * Escribe código, y el juego ejecuta el nuevo aunque ya hubiera ejecutado el de antes (ADR 0037). Todos los trozos o
-   * ninguno: false, con la memoria como estaba, si alguno no cabe o si el emulador no puede ahora. Para el juego unas
+   * ninguno: false, con la memoria como estaba, si alguno no cabe o si el emulador no puede (ahora, o nunca). Para el juego unas
    * décimas de segundo como mucho: nunca en cada fotograma.
    */
   writeCode(region: string, pieces: readonly MemoryPiece[]): boolean;
   /**
-   * Guarda este momento del juego, en la memoria del PC, y devuelve cómo volver a él (ADR 0039). Null si ahora no se
+   * Guarda este momento del juego, en la memoria del PC, y devuelve cómo volver a él (ADR 0039). Null si no se
    * puede. `back` deja el juego como estaba, y false, sin cambiar nada, si ya no se puede. No es un estado de guardado:
    * no sale de aquí, y es para deshacer algo que se ha empezado y no puede acabar.
    */

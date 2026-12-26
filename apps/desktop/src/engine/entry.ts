@@ -1,12 +1,12 @@
 // Punto de entrada del proceso del motor (utilityProcess de Electron): conecta runEngineProcess con Electron.
-import { LibretroEmulator, separateCoreThreads } from '@ss-link/adapter-libretro-desktop';
+import { openEmulator, separateCoreThreads } from '@ss-link/adapter-libretro-desktop';
 import { FsStorage } from '@ss-link/adapter-storage-fs';
 import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { plugins } from '../plugins';
+import { consoleFor } from './console-for';
 import { EngineHost } from './host';
 import { readGame } from './reading';
-import { missingCoreMessage } from './missing-core';
 import { romFile } from './rom-file';
 import { runEngineProcess, type ParentLike } from './process';
 
@@ -15,10 +15,9 @@ declare const __PRODUCT__: object | null;
 
 separateCoreThreads(); // antes de cargar el núcleo, que crea el hilo que dibuja
 
-runEngineProcess(process.parentPort as unknown as ParentLike, (config, post) => {
-  if (!existsSync(config.dll)) throw new Error(missingCoreMessage(config.dll, { release: __PRODUCT__ !== null }));
-  const system = plugins.systems.find((s) => s.id === 'nds')!;
-  const emulator = new LibretroEmulator(config.dll, { system: config.system, save: config.saves }, system.memoryMap, { resolution: config.resolution });
+runEngineProcess(process.parentPort as unknown as ParentLike, (config, post, romPath) => {
+  const system = consoleFor(romPath, plugins, config.cores, { release: __PRODUCT__ !== null, exists: existsSync });
+  const emulator = openEmulator(system, config.cores, { system: config.system, save: config.saves }, { resolution: config.resolution });
   return new EngineHost({
     emulator,
     coreVersion: emulator.coreVersion(),

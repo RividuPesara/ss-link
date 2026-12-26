@@ -19,6 +19,12 @@ pnpm --filter @ss-link/tools headless -- "ruta/a/la.rom.nds" copia.sav salida to
 pnpm --filter @ss-link/tools scan -- salida 16 runA-a sube runA-b sube runA-c igual runA-d
 ```
 
+Con una ROM de **3DS**, la partida es el archivo `main` de su carpeta, `touch` va de 0 a 319 y de 0 a 239, y cada `dump` son varios archivos, uno por zona de memoria en uso, con su dirección en el nombre. Aún no hay motor (#412), así que `until` no vale. Para comprobar una dirección, `--leer=<dirección>:<bytes>` la enseña en cada captura (también en DS). Con `plan-xy.json`, Pokémon Y entra al mapa y anda un poco:
+
+```bash
+pnpm --filter @ss-link/tools headless -- "ruta/a/la.rom.3ds" copia-de-main salida tools/headless/plan-xy.json --leer=0x08C79DA8:16
+```
+
 Si quedan muchos candidatos, añade más pasos al plan o di el valor que esperas.
 
 **2. Hacerla estable.** Una dirección encontrada así suele dejar de valer al recargar el juego. Repite el plan en 2-3 sesiones con tiempos distintos (cambia los `wait`) y busca el dato en cada una. Después pasa los volcados a `tools/chains.py`, que lista los punteros que llegan al dato en **todas** las sesiones:

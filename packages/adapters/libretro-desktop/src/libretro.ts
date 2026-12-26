@@ -91,6 +91,8 @@ function cString(s: string): any {
 /** Anfitrión libretro: carga la DLL del núcleo, le da los callbacks y expone una API pequeña. */
 export class LibretroCore {
   private readonly fn: Record<string, (...args: any[]) => any>;
+  /** Una función de la DLL por su declaración en C: las que un núcleo propio añade a las de libretro. */
+  readonly func: (declaration: string) => (...args: any[]) => any;
   private readonly registered: bigint[] = [];
   private readonly systemDir: any;
   private readonly saveDir: any;
@@ -115,7 +117,7 @@ export class LibretroCore {
     private readonly hardware: HardwareRender | null = null,
   ) {
     const lib = koffi.load(dllPath);
-    const f = (decl: string) => lib.func(decl);
+    const f = (this.func = (decl: string) => lib.func(decl));
     this.fn = {
       setEnvironment: f('void retro_set_environment(retro_environment_t *cb)'),
       setVideo: f('void retro_set_video_refresh(retro_video_refresh_t *cb)'),

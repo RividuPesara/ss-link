@@ -15,7 +15,8 @@ export interface ParentLike {
 }
 
 export interface EngineConfig {
-  dll: string;
+  /** La carpeta de los núcleos: cuál toca depende de la ROM (ADR 0074). */
+  cores: string;
   system: string;
   saves: string;
   storageRoot: string;
@@ -35,7 +36,7 @@ const message = (err: unknown) => (err instanceof Error ? err.message : String(e
  * las órdenes. Cualquier error llega a la ventana como mensaje `error`: nunca se queda en negro sin explicación.
  * Cargar y parar solo los pide el proceso principal; por el canal de la ventana solo pasan sus propias órdenes.
  */
-export function runEngineProcess(parent: ParentLike, createHost: (config: EngineConfig, post: (m: FromEngine) => void) => HostLike): void {
+export function runEngineProcess(parent: ParentLike, createHost: (config: EngineConfig, post: (m: FromEngine) => void, romPath: string) => HostLike): void {
   let config: EngineConfig | null = null;
   let port: PortMainLike | null = null;
   let host: HostLike | null = null;
@@ -59,7 +60,7 @@ export function runEngineProcess(parent: ParentLike, createHost: (config: Engine
     }
     if (m.t === 'load' && !host) {
       if (!config || !port) throw new Error('El motor no tiene configuración o canal con la ventana');
-      host = createHost(config, post);
+      host = createHost(config, post, m.romPath);
     }
     await host?.handle(m);
   }
