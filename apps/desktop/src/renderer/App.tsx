@@ -405,7 +405,7 @@ export function App() {
         </p>
       )}
       <main inert={modal} className={home ? 'home' : settings.column ? undefined : 'no-column'}>
-        {home ? <Selector api={window.sslink.library} play={load} /> : (
+        {home ? <Selector locale={LOCALE} api={window.sslink.library} play={load} /> : (
           <GameView
             screens={session?.screens ?? []}
             status={status}

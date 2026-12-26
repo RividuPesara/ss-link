@@ -1,4 +1,4 @@
-import type { UiChannel } from '@ss-link/core';
+import type { Locale, UiChannel } from '@ss-link/core';
 import { type MonLook, speciesName, speciesTypes, type WildGroup, type WildMethod, type WildMon, type WildPeriod, type WildVariant } from '@ss-link/family-pokemon';
 import { evFact, Facts, Fold, MonSprite, MoveList, PokeBallMark, type Shows, TypeTags, useEvYields, useGameNames, usePin, useShows, useSprites } from '@ss-link/family-pokemon/ui';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -67,7 +67,7 @@ const chanceOf = ([min, max]: Hit['chance']) => `${min === max ? '' : `${percent
  * quiere, `useEvYields`) y lo que aprende por nivel (ADR 0066). Mientras se busca, en su lugar, lo encontrado: cada especie una
  * vez, con sus sitios. Sin nada que enseñar, no pinta nada.
  */
-export function WildPanel({ channel, shows }: { channel: UiChannel<WildPanelMessage>; shows(what: Shows): void }) {
+export function WildPanel({ channel, locale, shows }: { channel: UiChannel<WildPanelMessage>; locale: Locale; shows(what: Shows): void }) {
   const [msg, setMsg] = useState<WildMsg | null>(null);
   const names = useGameNames(channel);
   const [evYields] = useEvYields();
@@ -114,16 +114,16 @@ export function WildPanel({ channel, shows }: { channel: UiChannel<WildPanelMess
   const itemsText = (items: WildMon['items']) => items.map((it) => `${names.item(it.item) ?? `#${it.item}`}, ${it.chance} %`).join(' · ');
   /** Lo que dice la Pokédex de una especie (ADR 0061): capturada, solo vista o, si ni eso o no se puede leer, nada. */
   const mark = (species: number) =>
-    dex?.caught.includes(species) ? <PokeBallMark dex="caught" /> : dex?.seen.includes(species) ? <PokeBallMark dex="seen" /> : null;
+    dex?.caught.includes(species) ? <PokeBallMark locale={locale} dex="caught" /> : dex?.seen.includes(species) ? <PokeBallMark locale={locale} dex="seen" /> : null;
   /** Lo que lleva una fila que se puede pulsar. */
   const pressable = (key: string) => ({ tabIndex: 0, title: pin.at === key ? undefined : 'Pulsa para ver sus datos', ...pin.rowProps(key, key) });
   /** Lo que se abre debajo de ella. */
   const more = (key: string, species: number, from: number, items = '') =>
     pin.at === key && (
       <div className="mon-more">
-        <Facts of={[['Puede llevar', items], ...(evYields ? [evFact(species)] : [])]} />
+        <Facts of={[['Puede llevar', items], ...(evYields ? [evFact(locale, species)] : [])]} />
         <Fold title="Movimientos que aprende">
-          <MoveList channel={channel} species={species} form={0} level={from} names={names} whole />
+          <MoveList locale={locale} channel={channel} species={species} form={0} level={from} names={names} whole />
         </Fold>
       </div>
     );
@@ -136,7 +136,7 @@ export function WildPanel({ channel, shows }: { channel: UiChannel<WildPanelMess
             <MonSprite sprite={spriteOf(lookOf(m.species))} />
             <span className="mon-name">{speciesName(m.species)}</span>
             {mark(m.species)}
-            <TypeTags types={speciesTypes(m.species)} />
+            <TypeTags locale={locale} types={speciesTypes(m.species)} />
             <span className="mon-level">{levels(m)}</span>
             <span className="wild-chance">{`${percent(m.chance)} %`}</span>
             {more(key, m.species, m.min, itemsText(m.items))}
@@ -191,7 +191,7 @@ export function WildPanel({ channel, shows }: { channel: UiChannel<WildPanelMess
                     <MonSprite sprite={spriteOf(lookOf(species))} />
                     <h2 className="mon-name">{speciesName(species)}</h2>
                     {mark(species)}
-                    <TypeTags types={speciesTypes(species)} />
+                    <TypeTags locale={locale} types={speciesTypes(species)} />
                     <small>{sites === 1 ? 'En 1 sitio' : `En ${sites} sitios`}</small>
                     {more(key, species, min)}
                   </div>

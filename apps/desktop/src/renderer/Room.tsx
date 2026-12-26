@@ -1,7 +1,7 @@
 // Interfaz de la sala (ADR 0013): existe sin juego cargado, así que vive en la app y no en una funcionalidad.
 // Todo el texto que viene de otros jugadores (nombres, juegos) va como texto, nunca como HTML.
 import { newRoomCode, normalizeRoomCode, type RoomClient, type RoomState } from '@ss-link/adapter-network-websocket';
-import type { RoomPeer } from '@ss-link/core';
+import type { Locale, RoomPeer } from '@ss-link/core';
 import type { RoomPerson } from '@ss-link/feature-friend-panel/ui';
 import { Person } from '@ss-link/family-pokemon/ui';
 import { type ReactNode, useEffect, useState } from 'react';
@@ -77,6 +77,7 @@ export function useRoom(room: RoomView | null): { state: RoomState; peers: RoomP
 const ROOMY = 4;
 
 export interface RoomPanelProps {
+  locale: Locale;
   room: RoomView | null;
   appVersion: string;
   store: Store;
@@ -93,7 +94,7 @@ export interface RoomPanelProps {
 }
 
 /** La tarjeta de la sala: cada persona una vez, tú la primera, y el chat (ADR 0022). Quién hay lo dice la sala. */
-export function RoomPanel({ room, appVersion, store, game, you, friends, form = 'both', chat }: RoomPanelProps) {
+export function RoomPanel({ locale, room, appVersion, store, game, you, friends, form = 'both', chat }: RoomPanelProps) {
   const { state, peers } = useRoom(room);
   const [name, setName] = useState(() => store.getItem(NAME_KEY) ?? '');
   const [code, setCode] = useState(() => store.getItem(ROOM_KEY) ?? '');
@@ -127,8 +128,8 @@ export function RoomPanel({ room, appVersion, store, game, you, friends, form = 
         {room && !outside && <button onClick={() => room.leave()}>Salir</button>}
       </header>
       <div className="people">
-        {you ? you(compact) : inside && <Person name="Tú" where={game ?? 'Sin juego'} compact={compact} />}
-        {friends ? friends(people, compact) : people.map((p) => <Person key={p.id} name={p.name} where={p.game ?? 'Sin juego'} note={p.note} compact={compact} />)}
+        {you ? you(compact) : inside && <Person locale={locale} name="Tú" where={game ?? 'Sin juego'} compact={compact} />}
+        {friends ? friends(people, compact) : people.map((p) => <Person key={p.id} locale={locale} name={p.name} where={p.game ?? 'Sin juego'} note={p.note} compact={compact} />)}
       </div>
       {!room && <p className="muted">Servidor de salas sin configurar: la app funciona igual, pero sin jugar con amigos.</p>}
       {room && outside && form && (

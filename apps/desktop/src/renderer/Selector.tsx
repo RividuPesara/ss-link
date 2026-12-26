@@ -1,4 +1,5 @@
 // La portada (ADR 0022): el último juego a toda la ventana, con lo que se recuerda de su partida, y las carátulas de los demás.
+import type { Locale } from '@ss-link/core';
 import { Hp, MonSprite } from '@ss-link/family-pokemon/ui';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { LibraryApi, RomRow } from '../preload/preload';
@@ -82,18 +83,18 @@ function Backdrop({ picture }: { picture: Picture }) {
   );
 }
 
-const Team = ({ team }: { team: LastMon[] }) => (
+const Team = ({ team, locale }: { team: LastMon[]; locale: Locale }) => (
   <div className="minis">
     {team.map((mon, i) => (
       <span key={i} className={`mini-mon${!mon.egg && mon.hp === 0 ? ' fainted' : ''}`} title={mon.egg ? 'Huevo' : mon.name}>
         <MonSprite sprite={mon.sprite} />
-        {!mon.egg && <Hp hp={mon.hp} maxHp={mon.maxHp} />}
+        {!mon.egg && <Hp locale={locale} hp={mon.hp} maxHp={mon.maxHp} />}
       </span>
     ))}
   </div>
 );
 
-export function Selector({ api, play }: { api: LibraryApi; play: (path: string) => void }) {
+export function Selector({ locale, api, play }: { locale: Locale; api: LibraryApi; play: (path: string) => void }) {
   const [catalog, setCatalog] = useState<Catalog>({ games: [], entries: [] });
   /** Hasta que llega la biblioteca no se sabe si hay partidas: no se enseña «Empieza a jugar» a quien ya tiene. */
   const [loaded, setLoaded] = useState(false);
@@ -193,7 +194,7 @@ export function Selector({ api, play }: { api: LibraryApi; play: (path: string) 
             {language(rom)} · {rom.name}
           </p>
         )}
-        {!!last?.team.length && <Team team={last.team} />}
+        {!!last?.team.length && <Team locale={locale} team={last.team} />}
         <div className="game-actions">
           {rom.missing ? (
             <button className="primary" onClick={() => run(() => pick(game, rom))}>

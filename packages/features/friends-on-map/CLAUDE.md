@@ -14,4 +14,5 @@ Funcionalidad "Amigos en el mapa" (capa `feature`: depende de `core` y `family-p
   - `FollowButton`: «Seguir» a un amigo. La app lo pone al abrir a cada persona de la sala; solo está montado mientras se ve.
   - `FriendsOnMapOverlay`: un lienzo encima del juego (la app lo monta en `#game`, con dónde se ve cada pantalla, `PlacedScreen`). Está siempre, así que es quien deja de seguir a los que se van. `plan.ts` decide qué se dibuja (emotes, etiquetas y flechas) y `draw.ts` lo dibuja.
   - `follow.ts`: a quién sigues, compartido por los dos. Dura la sesión: no se guarda. Su orden da el color (`COLORS`).
+- `src/texts/`: lo que lee el jugador, en cada idioma (ADR 0075).
 - `src/messages.ts`: el contrato entre ambas partes. La interfaz manda `{ ready: true }` al montarse; la app manda `{ emote: n }` (1 a 8) al pulsar su tecla o empujar el stick derecho.

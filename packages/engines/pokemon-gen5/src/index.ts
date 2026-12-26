@@ -55,7 +55,7 @@ export const gen5Engine: EnginePlugin = {
     const exp = !version ? unknown : !romFile ? noRom : game ? new GameExp({ ...game, battleCode: () => openOverlay(romFile, program.battleOverlay), badges: badgesReader(game, version) }) : noGame;
     const live = 'live' in overworld ? overworld.live : null;
     const save = game && version ? () => saveIn(memoryReader(game.memory, game.region).u32, version) : () => null;
-    const repel = !version ? unknown : game && live ? gameRepel(game, version, live, romFile) : noGame;
+    const repel = !version ? unknown : game && live ? gameRepel(ctx.locale, game, version, live, romFile) : noGame;
     const noWild = () => 'blocksAll' in repel && repel.blocksAll();
     const duel = !version ? unknown : !romFile ? noRom : !game || !live || !(exp instanceof GameExp) ? noGame : new Duel({ ...game, gamePointer: version.gamePointer, badges: badgesReader(game, version), field: live.field, save, exp, noWild, ...romDuelData(romFile) });
     const provided = [

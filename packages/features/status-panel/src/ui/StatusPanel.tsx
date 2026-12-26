@@ -38,6 +38,7 @@ export function StatusPanel({ channel, locale, compact }: { channel: UiChannel<S
   const team = party && 'mons' in party ? party : null;
   return (
     <Person
+      locale={locale}
       name={t.you}
       where={!party ? t.waiting : 'reason' in party ? party.reason : undefined}
       mons={team?.mons}
@@ -48,7 +49,7 @@ export function StatusPanel({ channel, locale, compact }: { channel: UiChannel<S
       open={open && !!team}
       onToggle={team ? () => setOpen(!open) : undefined}
     >
-      {team && <PartyList mons={team.mons} channel={channel} active={team.active} learnsets={channel} />}
+      {team && <PartyList locale={locale} mons={team.mons} channel={channel} active={team.active} learnsets={channel} />}
       {team?.source === 'scan' && <p className="muted">{t.foundByScan}</p>}
     </Person>
   );

@@ -118,6 +118,7 @@ export const gen4Engine: EnginePlugin = {
     const repel =
       memory && region !== undefined && watch && hasRepel(game)
         ? new GameRepel(game, {
+            locale: ctx.locale,
             read: (address, length) => memory.read(region, { address, length })?.bytes(address, length) ?? null,
             write: (address, bytes) => memory.write(region, address, bytes),
             field: () => watch.read(),

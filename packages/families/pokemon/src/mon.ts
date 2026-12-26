@@ -10,6 +10,9 @@ export interface StatSet {
   spe: number;
 }
 
+/** Las estadísticas, en el orden de la pantalla de datos del juego. */
+export const STAT_ORDER = ['hp', 'atk', 'def', 'spa', 'spd', 'spe'] as const satisfies readonly (keyof StatSet)[];
+
 /** Un movimiento que sabe un Pokémon, por su número (ver `moveName`), con los PP que le quedan. */
 export interface MonMove {
   id: number;

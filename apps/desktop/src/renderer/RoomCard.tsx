@@ -29,6 +29,7 @@ export function RoomCard({ room, locale, appVersion, chat, game, channel, hidden
   return (
     <section ref={toGame.ref} className={off ? 'room off' : 'room'} onChange={toGame.after(() => {})}>
       <RoomPanel
+        locale={locale}
         room={room}
         appVersion={appVersion}
         store={window.localStorage}
