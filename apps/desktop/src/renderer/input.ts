@@ -58,6 +58,7 @@ export class Input {
     if (on === (this.stick !== null)) return;
     this.stick = on ? STICK_AT_REST : null;
     this.releaseKeys();
+    if (!on) this.changed(); // aunque nada se mueva: el último estado llevaba `stick`
   }
 
   /** Lo que tiene pulsado el mando: los botones, como máscara libretro, y el stick izquierdo. */

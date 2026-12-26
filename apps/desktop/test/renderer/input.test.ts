@@ -225,6 +225,12 @@ describe('una consola con joystick (3DS)', () => {
     expect(input.state.stick).toEqual({ x: 0, y: -0x7fff });
   });
 
+  test('al pasar a una consola sin joystick se avisa, aunque esté poco empujado', () => {
+    input.setPad(0, { x: 0.3, y: 0 });
+    input.setStick(false);
+    expect(changes.at(-1)).not.toHaveProperty('stick');
+  });
+
   test('se suelta al perder el foco, al abrir Ajustes y al pasar a una consola sin joystick', () => {
     key('keydown', 'KeyI');
     window.dispatchEvent(new Event('blur'));
