@@ -1,7 +1,8 @@
 import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
 import { describe, expect, test } from 'vitest';
-import { choose, WIDE } from './choose';
+import { ALL, choose, WIDE } from './choose';
+import { exists } from './tests';
 
 const gen4 = 'packages/engines/pokemon-gen4/src/';
 const gen5 = 'packages/engines/pokemon-gen5/src/';
@@ -37,6 +38,27 @@ describe('las pruebas que tocan', () => {
     const got = tests(gen4 + 'exp-share/cap.ts', gen4 + 'exp-share/code.ts');
     expect(got).toEqual([...new Set(got)]);
   });
+});
+
+test('cambiar el núcleo del emulador lo prueba todo, y avisa de que hay que descargarlo antes', () => {
+  for (const file of ['tools/core/pinned-core.mjs', 'tools/core/melonds/algo.patch', 'scripts/fetch-core.mjs']) {
+    const { tests: got, look } = choose([file]);
+    expect(got).toEqual(expect.arrayContaining([...WIDE, 'IPGS:states']));
+    expect(look.join()).toContain('fetch-core');
+  }
+});
+
+test('la partida fija de Diamante no llega a tumbar al primer rival en `battle`: se avisa en vez de pedirla', () => {
+  expect(tests(gen4 + 'games/dp/game.json')).not.toContain('ADAS:battle');
+  const { tests: got, look } = choose([gen4 + 'battle.ts']);
+  expect(got).toEqual(['IPGS:battle']);
+  expect(look.join()).toContain('Diamante');
+});
+
+test('todas las pruebas de las reglas existen', () => {
+  expect(ALL.length).toBeGreaterThan(50);
+  expect(ALL.filter((id) => !exists(id))).toEqual([]);
+  expect(exists('IPGS:noexiste')).toBe(false);
 });
 
 describe('lo que no cambia el juego no lo prueba', () => {

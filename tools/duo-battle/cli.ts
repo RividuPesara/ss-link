@@ -49,6 +49,7 @@ import { exitCode, game, required, requireSameProgram, UnavailableTest } from '.
 import type { TestData } from '../engines';
 import type { FriendPanelMsg } from '../../packages/features/friend-panel/src/messages';
 import { forkCase, IN_BATCH, NOT_AVAILABLE, runBatch, takeSlot } from './batch';
+import { isCase } from './cases';
 import { battleButton } from '../battle/field';
 import type { WirePacket } from './orders';
 import { Player, type Point, type Save } from './remote';
@@ -1906,6 +1907,8 @@ async function main(): Promise<void> {
     return;
   }
   const names = [...new Set((cases ?? 'ganar,perder,solo,sala').split(','))];
+  const unknown = names.filter((name) => !isCase(name));
+  if (unknown.length) throw new Error(`No existe el caso ${unknown.join(', ')}. Los que hay, al principio de tools/duo-battle/cli.ts`);
   const slot = (own = 0) => takeSlot(undefined, () => own || console.log('Esperando hueco: hay otras pruebas de duo-battle en marcha en este PC'));
   if (process.env[IN_BATCH]) process.on('disconnect', () => process.exit(1)); // han matado la tanda: este caso sobra
   else if (names.length > 1 && !ISOLATED) {

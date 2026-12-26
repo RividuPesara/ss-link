@@ -14,7 +14,7 @@ const on = (code: string, ...names: string[]) => names.map((name) => `${code}:${
 const GENERAL = {
   [HG]: on(HG, 'ganar', 'salvaje', 'sala', 'overworld', 'story', 'saves', 'names'),
   [PT]: on(PT, 'ganar', 'salvaje', 'overworld', 'saves', 'names'),
-  [DP]: on(DP, 'ganar', 'overworld', 'saves', 'battle', 'names'),
+  [DP]: on(DP, 'ganar', 'overworld', 'saves', 'names'),
   [BW]: on(BW, 'ganar', 'salvaje', 'sala', 'story', 'saves', 'names'),
 };
 const GEN4 = [...GENERAL[HG], ...on(PT, 'ganar', 'saves')];
@@ -28,6 +28,8 @@ const LOOK = {
   friends: 'Si cambian los amigos en el mapa de Blanco y Negro: `overworld`, con una partida en la Ruta 1.',
   challenge: 'Si cambian los combates entre jugadores: `tools/duo-battle/reto.ts`.',
   sound: 'Si cambia el sonido acelerado: `pnpm --filter @ss-link/tools sound`, y escúchalo.',
+  diamond: 'Si cambia lo que se lee del combate en Diamante o Perla: `battle`, con otra partida. Con la fija, el primer rival no cae a tiempo.',
+  core: 'Descarga antes el núcleo nuevo (`pnpm fetch-core`): estas pruebas usan el que haya en cores/.',
   addresses: 'Si cambian direcciones o huellas, pasa todos los casos de `duo-battle` en esa versión (docs/herramientas.md, «Cuánto se prueba»).',
 };
 
@@ -44,7 +46,9 @@ const at = (dir: string, rest = '') => new RegExp(dir + rest);
 const RULES: Rule[] = [
   // Lo que no llega al juego.
   { files: /\.md$|\.test\.[a-z]+$|(^|\/)(test|fixtures)\/|^docs\/|^\.|^apps\/site\/|^apps\/rooms-server\/wrangler/ },
-  { files: /^tools\/((adr|app|chains|coop|core|harness|layers|ready|release|scaffold|scan)\b|[^/]+\.json$|vitest)/ },
+  { files: /^tools\/core\/.*\.test\./ },
+  { files: /^(tools\/core\/|scripts\/fetch-core)/, tests: [...WIDE, ...on(HG, 'states')], look: LOOK.core },
+  { files: /^tools\/((adr|app|chains|coop|harness|layers|ready|release|scaffold|scan)\b|[^/]+\.json$|vitest)/ },
 
   // Cada herramienta, a sí misma.
   { files: /^tools\/duo-battle\//, tests: [...on(HG, 'ganar', 'solo', 'sala', 'salvaje', 'reparto'), ...on(BW, 'ganar')] },
@@ -84,7 +88,7 @@ const RULES: Rule[] = [
   { files: at(GEN4_SRC, '(text|moves)/'), tests: [...on(HG, 'names'), ...on(PT, 'names'), ...on(DP, 'names')] },
   { files: at(GEN4_SRC, 'sprites/'), tests: [...on(HG, 'sprites'), ...on(PT, 'sprites')] },
   { files: at(GEN4_SRC, '(party-care|repel)/'), tests: on(HG, 'ganar'), look: LOOK.app },
-  { files: at(GEN4_SRC, 'battle\\.ts'), tests: [...on(HG, 'battle'), ...on(DP, 'battle')] },
+  { files: at(GEN4_SRC, 'battle\\.ts'), tests: on(HG, 'battle'), look: LOOK.diamond },
   { files: at(GEN4_SRC, '(save-block|pokedex)\\.ts'), tests: [...on(HG, 'saves', 'story'), ...on(PT, 'saves')] },
   { files: at(GEN4_SRC, 'testing/'), tests: [...on(HG, 'ganar', 'reparto', 'story', 'overworld'), ...on(PT, 'ganar')] },
   { files: /^packages\/engines\/pokemon-gen4\//, tests: GEN4 },
@@ -124,6 +128,9 @@ const RULES: Rule[] = [
   { files: /^apps\/desktop\//, look: LOOK.app },
   { files: /^(packages|pnpm-lock\.yaml|tools)/, tests: WIDE },
 ];
+
+/** Todas las que piden las reglas. */
+export const ALL: readonly string[] = [...new Set(RULES.flatMap((r) => r.tests ?? []))];
 
 export interface Chosen {
   tests: string[];

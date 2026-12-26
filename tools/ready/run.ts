@@ -11,6 +11,8 @@ export interface Job {
 export interface RunDeps {
   checks: readonly Job[];
   games: readonly Job[];
+  /** Las que tocaban, pero no se pueden correr en este equipo. */
+  missing?: readonly string[];
   slot(): Promise<() => void>;
   say(text: string): void;
 }
@@ -38,7 +40,7 @@ export function complaints(output: string): string {
 export const ownEnv = (env: NodeJS.ProcessEnv): NodeJS.ProcessEnv => Object.fromEntries(Object.entries(env).filter(([name]) => !/^p?npm_config_/i.test(name)));
 
 /** Lo corre todo y lo cuenta. Devuelve si no ha fallado nada. */
-export async function runAll({ checks, games, slot, say }: RunDeps): Promise<boolean> {
+export async function runAll({ checks, games, missing = [], slot, say }: RunDeps): Promise<boolean> {
   const results = new Map<string, CaseResult>();
   const failed = (jobs: readonly Job[]) => jobs.filter(({ id }) => results.get(id)?.state === 'mal').map(({ id }) => id);
   const together = async (jobs: readonly Job[]) => {
@@ -69,6 +71,6 @@ export async function runAll({ checks, games, slot, say }: RunDeps): Promise<boo
   if (changing && games.length) say('\nLos juegos no se han probado: el código va a cambiar. Arréglalo y repite.');
   if (lost.length) say(`\nMientras lo arreglas, repite solo eso: pnpm ready --only ${lost.join(',')}`);
   const ok = !failed(checks).length && !lost.length;
-  if (ok) say('\nTodo bien');
+  if (ok) say(missing.length ? `\nBien lo que se ha probado, pero falta ${missing.join(', ')}` : '\nTodo bien');
   return ok;
 }

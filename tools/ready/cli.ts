@@ -12,7 +12,7 @@ import { type CaseResult, forkCase, SLOTS, takeSlot } from '../duo-battle/batch'
 import { choose } from './choose';
 import { findRoms, findSaves } from './games';
 import { type Job, ownEnv, runAll } from './run';
-import { codeOf, launch } from './tests';
+import { codeOf, exists, launch } from './tests';
 
 const root = resolve(__dirname, '..', '..');
 const CHECKS = ['lint', 'typecheck', 'test', 'build'];
@@ -49,6 +49,8 @@ async function main(): Promise<boolean> {
   const args = process.argv.slice(2).filter((a) => a !== '--');
   const only = args.includes('--only') ? (args[args.indexOf('--only') + 1] ?? '').split(',').filter(Boolean) : null;
   if (only && (!only.length || only.some((id) => !/^[A-Z0-9]{4}:./.test(id)))) throw new Error('--only necesita pruebas como IPGS:sala,CPUS:tope');
+  const unknown = only?.filter((id) => !exists(id)) ?? [];
+  if (unknown.length) throw new Error(`No existe la prueba ${unknown.join(', ')}`);
   const { tests, look } = only ? { tests: only, look: [] } : choose(changed());
 
   const clone = dirname(git('rev-parse', '--path-format=absolute', '--git-common-dir'));
@@ -87,6 +89,7 @@ async function main(): Promise<boolean> {
   const ok = await runAll({
     checks: only ? [] : CHECKS.map(check),
     games,
+    missing,
     slot: () => takeSlot(),
     say: (text) => console.log(text),
   });

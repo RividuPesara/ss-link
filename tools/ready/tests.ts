@@ -1,5 +1,6 @@
 // Cómo se lanza cada prueba de `choose.ts`.
 import { join } from 'node:path';
+import { isCase } from '../duo-battle/cases';
 
 export interface Launch {
   cli: string;
@@ -21,10 +22,14 @@ const TOOLS: Record<string, (rom: string, sav: string, out: string) => [cli: str
 };
 
 export const codeOf = (id: string) => id.slice(0, id.indexOf(':'));
+const nameOf = (id: string) => id.slice(id.indexOf(':') + 1);
+
+/** Si esa prueba existe: una de estas herramientas o un caso de `duo-battle`. */
+export const exists = (id: string): boolean => Object.hasOwn(TOOLS, nameOf(id)) || isCase(nameOf(id));
 
 /** `out`: una carpeta temporal, para lo que esa prueba deje. */
 export function launch(id: string, rom: string, sav: string, out: string): Launch {
-  const name = id.slice(id.indexOf(':') + 1);
+  const name = nameOf(id);
   const [cli, ...args] = Object.hasOwn(TOOLS, name) ? TOOLS[name](rom, sav, out) : ['duo-battle/cli.ts', rom, sav, '--casos', name];
   return { cli: join(__dirname, '..', cli), args };
 }

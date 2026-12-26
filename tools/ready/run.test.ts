@@ -36,6 +36,13 @@ async function all(checks: Job[], games: Job[], slots = 4) {
 }
 
 describe('runAll', () => {
+  test('si falta una ROM o una partida, no dice que todo está bien', async () => {
+    const said: string[] = [];
+    await runAll({ checks: [job('lint', 'bien')], games: [], missing: ['CPUS:tope'], slot: async () => () => {}, say: (text) => said.push(text) });
+    expect(said.join()).not.toContain('Todo bien');
+    expect(said.at(-1)).toContain('CPUS:tope');
+  });
+
   test('si todo va bien, lo dice en pocas líneas y sin la salida de nadie', async () => {
     const { ok, said, free } = await all([job('lint', 'bien'), job('test', 'bien')], [job('IPGS:tope', 'bien')]);
     expect(ok).toBe(true);
