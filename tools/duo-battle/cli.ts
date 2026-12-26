@@ -52,7 +52,7 @@ import { forkCase, IN_BATCH, NOT_AVAILABLE, runBatch, takeSlot } from './batch';
 import { battleButton } from '../battle/field';
 import type { WirePacket } from './orders';
 import { Player, type Point, type Save } from './remote';
-import { Stall } from './stall';
+import { news, sight, Stall, Stopped } from './stall';
 
 const from = process.env.INIT_CWD ?? process.cwd();
 const args = process.argv.slice(2).filter((a) => a !== '--');
@@ -123,8 +123,28 @@ class Room {
   }
 }
 
-/** Cuántos fotogramas seguidos sin paquetes nuevos son un combate parado: más de minuto y medio de juego. */
-const NO_NEWS = 6000;
+/**
+ * Cuántos fotogramas seguidos sin nada nuevo son un combate parado. Los que acaban bien callan como mucho unos 1900 (la
+ * experiencia y las evoluciones del final) y, cuando queda uno solo, unos 3000. Por la sala hay además cortes de conexión.
+ */
+const NO_NEWS = { together: 4000, otherwise: 6000 };
+
+/** Vigila un combate: si no avanza, lo deja con una captura y lo que ve cada uno, en vez de esperar al límite de tiempo. */
+class Watchdog {
+  private readonly stall = new Stall();
+  /** `panel`: los paquetes que cuenta el panel de cada uno, cuando el combate va por la sala. */
+  constructor(private readonly room: Room, private readonly name: string, private readonly panel?: (p: Player) => Promise<number>) {}
+
+  async look(): Promise<void> {
+    const { a, b, left, time } = this.room;
+    const now = await Promise.all([a, b].map(async (p) => (p === left ? null : { packets: this.panel ? await this.panel(p) : p.sent.length, phase: p.phase, battle: await p.ask({ op: 'battle' }) })));
+    const limit = this.panel || left ? NO_NEWS.otherwise : NO_NEWS.together;
+    if (!this.stall.stuck(news(now), time, limit)) return;
+    await this.room.shot(`${this.name}-parado`);
+    now.forEach((n, i) => console.log(`      ${'AB'[i]}: ${sight(n)}`));
+    throw new Stopped(`el combate no avanza: ${limit} fotogramas sin nada nuevo. Lo que quedaba del caso no se ha probado`);
+  }
+}
 
 let failures = 0;
 const check = (ok: boolean, what: string) => {
@@ -388,7 +408,7 @@ async function catchWithButtons(room: Room, name: string, before: Save[]): Promi
   let last = met;
   let thrown = false;
   for (let i = 0; i < 500 && [a, b].some((p) => p.phase === 'fighting'); i++) {
-    if (room.time - Math.max(a.sent.at(-1) ?? 0, b.sent.at(-1) ?? 0) > NO_NEWS / 2) break;
+    if (room.time - Math.max(a.sent.at(-1) ?? 0, b.sent.at(-1) ?? 0) > NO_NEWS.otherwise / 2) break;
     if (!thrown) {
       const [mine, theirs] = await Promise.all([foesOf(a), foesOf(b)]);
       if (!met.length && mine.length && theirs.length) {
@@ -489,11 +509,12 @@ async function fight(room: Room, name: string, dropAt?: { time: number; who: Pla
   // Los centros de los seis huecos del menú del equipo: la columna derecha está algo más abajo que la izquierda.
   const slots: Point[] = [[64, 24], [190, 30], [64, 60], [190, 68], [64, 97], [190, 105]];
   let tries = 0;
+  const dog = new Watchdog(room, name);
   for (let i = 0; i < 400 && fighting(); i++) {
     await watch?.();
     if (dropAt && room.time > dropAt.time && !room.left) await room.drop(dropAt.who);
+    await dog.look();
     const last = Math.max(room.a.sent.at(-1) ?? 0, room.b.sent.at(-1) ?? 0);
-    if (room.time - last > (room.left ? 40_000 : NO_NEWS)) return false;
     if (room.time - last < 400 || (room.left && i % 6 < 5)) {
       // El último toque es él mismo, por si le ha tocado un movimiento que lo pide.
       const taps = target ? [[64, 45], [64, 45], target(), [64, 110], [190, 110]] : [[64, 45], [64, 45], [190, 45], [64, 45], [64, 110], [190, 110]];
@@ -540,11 +561,11 @@ function buttonsOf(room: Room): (i: number) => Promise<{ keys?: string[]; touch?
 
 async function fightWithButtons(room: Room, name: string, fighting: () => boolean, dropAt?: { time: number; who: Player }, watch?: () => Promise<void>): Promise<boolean> {
   const buttons = buttonsOf(room);
+  const dog = new Watchdog(room, name);
   for (let i = 0; i < 3000 && fighting(); i++) {
     if (i % 4 === 0) await watch?.();
     if (dropAt && room.time > dropAt.time && !room.left) await room.drop(dropAt.who);
-    const last = Math.max(room.a.sent.at(-1) ?? 0, room.b.sent.at(-1) ?? 0);
-    if (room.time - last > (room.left ? 40_000 : NO_NEWS)) return false;
+    if (i % 8 === 0) await dog.look();
     const [keysA, keysB] = await buttons(i);
     await room.step(4, keysA, keysB);
     await room.step(20);
@@ -790,7 +811,9 @@ async function scenario(name: string): Promise<void> {
       // Donde nadie sigue sin el otro, el retado vuelve a estar ante su rival y lo pelea a solas.
       if (stays === a && stays.outcome?.result === 'void') {
         const button = battleButton(130);
+        const dog = new Watchdog(room, `${name}-a-solas`);
         for (let i = 0; i < 1500 && (i < 20 || (await stays.ask({ op: 'where' })) === null); i++) {
+          if (i % 8 === 0) await dog.look();
           const { foes } = await stays.ask<Sides>({ op: 'battle' });
           await room.press(foes?.[0] ? button(foes[0].mons.map((m) => m.hp)) : i % 3 ? 'A' : 'B', 12);
         }
@@ -1410,15 +1433,15 @@ async function sharing(name: string): Promise<void> {
 }
 
 /**
- * Juega el combate por los dos, por el panel y la sala. Aquí los paquetes no pasan por la herramienta: se prueba todo, y si
- * ninguno de los dos paneles manda nada nuevo en `NO_NEWS` fotogramas, se deja, con una captura de dónde se ha parado.
+ * Juega el combate por los dos, por el panel y la sala. Aquí los paquetes no pasan por la herramienta: se prueba todo, y los que
+ * cuentan para saber si avanza son los de cada panel.
  */
 async function fightThroughTheRoom(room: Room, name: string, lose = false): Promise<boolean> {
   // Al perder, cuando cae el primero, «Elige un Pokémon» espera a otro: como en `fight`, se quita el aviso, se prueba con un
   // hueco y se toca «Cambiar».
   const slots: Point[] = [[64, 24], [190, 30], [64, 60], [190, 68], [64, 97], [190, 105]];
   const players = [room.a, room.b];
-  const stall = new Stall(NO_NEWS);
+  const dog = new Watchdog(room, name, async (p) => (await p.ask<{ packets: number }>({ op: 'panel' })).packets);
   const buttons = data.buttons && buttonsOf(room);
   let done = false;
   for (let i = 0; i < 260 && !done; i++) {
@@ -1433,12 +1456,7 @@ async function fightThroughTheRoom(room: Room, name: string, lose = false): Prom
     if (!buttons) await room.press('B', 30);
     done = players.every((p) => p.phase === 'idle');
     if (i % 10 === 0) await room.shot(`${name}-${String(i).padStart(3, '0')}`);
-    const sent = await Promise.all(players.map((p) => p.ask<{ packets: number }>({ op: 'panel' })));
-    if (!done && stall.stuck(sent.reduce((sum, { packets }) => sum + packets, 0), room.time)) {
-      await room.shot(`${name}-parado`);
-      check(false, `el combate no avanza: ${NO_NEWS} fotogramas sin que nadie mande nada nuevo (${players.map((p) => p.phase).join(', ')})`);
-      return false;
-    }
+    if (!done) await dog.look();
   }
   check(done, 'el combate acaba en los dos juegos');
   return done;
@@ -1918,8 +1936,9 @@ async function main(): Promise<void> {
     try {
       await (name.startsWith('solo-') ? soloScenario(name) : isFinal(name) ? championThroughTheRoom(name) : name.startsWith('sala-liga') ? leagueThroughTheRoom(name) : name.startsWith('sala') ? throughTheRoom(name) : name.startsWith('salvaje') ? wildScenario(name) : name.startsWith('acompanante-') ? companionScenario(name) : name.startsWith('liga') ? leagueScenario(name) : name === 'reparto' || name === 'tope' ? sharing(name) : scenario(name));
     } catch (error) {
-      if (!(error instanceof UnavailableTest)) throw error;
-      skipped.push(name + ': ' + error.message);
+      if (error instanceof Stopped) check(false, error.message);
+      else if (error instanceof UnavailableTest) skipped.push(name + ': ' + error.message);
+      else throw error;
     }
   }
   if (skipped.length) console.log(NOT_AVAILABLE, skipped.join(', '));
