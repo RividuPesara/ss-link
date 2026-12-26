@@ -65,7 +65,7 @@ async function main() {
   emu.onVideo((f) => (frame = { ...f, rgba: f.rgba.slice() }));
   emu.load(null, romPath);
   if (emu.resolution !== resolution) throw new Error(`Este equipo no puede dibujar a ${resolution}×`);
-  if (!emu.writeSaveRam(saved)) throw new Error('El emulador no aceptó la partida');
+  if (!emu.writeSaveRam(saved) && system === n3dsSystem) throw new Error('El emulador no aceptó la partida');
   const ports = new PortRegistry();
   ports.set(MEMORY, emu);
   ports.set(ROM, rom);

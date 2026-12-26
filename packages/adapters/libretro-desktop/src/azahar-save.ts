@@ -4,7 +4,7 @@ import type { GameSave } from './game-save';
 
 /** La ficha que la consola guarda junto a cada partida: cómo se creó. Es la de Pokémon X e Y; otro juego puede tener otra. */
 const METADATA = Buffer.from('00000400010000000100000001000000', 'hex');
-/** Cuántos fotogramas seguidos sin cambios hacen falta para dar el archivo por terminado: medio segundo de juego. */
+/** Cuántos fotogramas seguidos sin cambios hacen falta para dar el archivo por terminado. Con `LOOK_EVERY`, se entrega entre 40 y 49 después de escribirse. */
 export const QUIET_FRAMES = 30;
 /** Cada cuántos fotogramas se mira el archivo. */
 const LOOK_EVERY = 10;
@@ -53,8 +53,8 @@ export class AzaharSave implements GameSave {
   start(romPath: string): void {
     const titleId = titleIdOf(romPath);
     if (!titleId) return;
-    const console = '0'.repeat(32);
-    const title = join(this.saveDir, 'Azahar', 'sdmc', 'Nintendo 3DS', console, console, 'title', titleId.slice(0, 8), titleId.slice(8));
+    const zeros = '0'.repeat(32);
+    const title = join(this.saveDir, 'Azahar', 'sdmc', 'Nintendo 3DS', zeros, zeros, 'title', titleId.slice(0, 8), titleId.slice(8));
     rmSync(join(title, 'data'), { recursive: true, force: true, maxRetries: 5 });
     this.file = join(title, 'data', '00000001', 'main');
   }

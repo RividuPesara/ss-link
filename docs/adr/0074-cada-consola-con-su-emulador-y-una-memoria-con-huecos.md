@@ -45,5 +45,5 @@ Además, hay ROMs de 3DS cifradas. Son de la consola, pero no se pueden jugar, y
 - Un motor de 3DS pide siempre trozos. Lo que recorre la memoria entera buscando algo no vale en ella.
 - Lo que falta de Azahar tiene su sitio en el perfil: la hora y la resolución (#410). La app aún no registra la 3DS (#413), y `tools/headless` la añade por su cuenta.
 - Al empezar de cero, el juego crea su partida al arrancar, y la app escribe un `.sav` y avisa de que ha guardado aunque el jugador no lo haya hecho.
-- Si se cierra antes de medio segundo de juego tras guardar, queda la partida anterior.
+- Si se cierra nada más guardar (hasta 50 fotogramas, 0,8 s de juego), queda la partida anterior.
 - Si se mueve la carpeta de datos de la app, los estados de antes guardan en la ruta vieja. Evitarlo pide un parche en el núcleo.
