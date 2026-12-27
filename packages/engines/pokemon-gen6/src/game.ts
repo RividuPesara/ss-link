@@ -24,6 +24,17 @@ export const program = {
   module: { name: 0x84, next: 0x88, segments: 0xc8, segmentSize: 12, data: 2 },
   /** La que lleva el mapa. No está en los combates ni en las pantallas que lo tapan. */
   fieldModule: 'DllField',
+  /** DllBattle, equipos en orden de campo y por hueco original (ADR 0024). */
+  battle: {
+    module: 'DllBattle', context: 0x472c, owner: 0x70, header: 0x18, setup: 8,
+    field: 0x74, group: 0x1c, count: 0x18, slots: 0xf4, perSide: 0x30,
+    trainer: 0x70, name: 0x28, string: 4, nameLength: 32,
+    active: [1, 2, 3, 3, 5], horde: 4,
+    mon: {
+      size: 0x154, species: 0x0c, maxHp: 0x0e, hp: 0x10, item: 0x12, level: 0x18,
+      stats: 0xf6, moves: 0x116, stride: 0x0e, ability: 0x14e, form: 0x153,
+    },
+  },
   /** Las que solo están antes de entrar en la partida. */
   titleModules: ['DllTitle', 'DllStartMenu'],
   /** En los datos de la pieza del mapa, la copia de cómo está el jugador, que el juego rehace en cada fotograma. */

@@ -13,13 +13,13 @@ export interface Game {
   texts: Texts;
 }
 
-const bytes = ({ memory, region }: Game, address: number, length: number) => memory.read(region, { address, length })?.bytes(address, length) ?? null;
+export const bytes = ({ memory, region }: Game, address: number, length: number) => memory.read(region, { address, length })?.bytes(address, length) ?? null;
 const u32 = ({ memory, region }: Game, address: number) => memory.read(region, { address, length: 4 })?.u32(address) ?? null;
 /** Lo que señala el puntero de `address`, o null si aún no señala nada. */
-const follow = (game: Game, address: number) => u32(game, address) || null;
+export const follow = (game: Game, address: number) => u32(game, address) || null;
 
 /** El juego en marcha, o por qué no se puede leer. */
-function running(game: Game): number | Unavailable {
+export function running(game: Game): number | Unavailable {
   const holder = follow(game, game.version.gamePointer);
   const at = holder && follow(game, holder + program.running);
   if (!at) return unavailable(game.texts.notStarted);
@@ -58,7 +58,7 @@ export function pokedex(game: Game): Pokedex {
 }
 
 /** Los 260 bytes de un Pokémon del equipo, o null. */
-function pokemon(game: Game, slot: number): Uint8Array | null {
+export function pokemon(game: Game, slot: number): Uint8Array | null {
   const { data, battle, dataSize, battleSize } = program.pokemon;
   const at = follow(game, slot);
   if (!at || u32(game, at) !== game.version.pokemonClass) return null;
@@ -92,7 +92,7 @@ const MAX_MODULES = 64;
 const NAME_SIZE = 16;
 
 /** Las piezas del programa que hay cargadas, por su nombre, y dónde están. Cambian con lo que hay en la pantalla. */
-function modules(game: Game): Map<string, number> {
+export function modules(game: Game): Map<string, number> {
   const { name, next } = program.module;
   const found = new Map<string, number>();
   const first = follow(game, game.version.modulesPointer);
