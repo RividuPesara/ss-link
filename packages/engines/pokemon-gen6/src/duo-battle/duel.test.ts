@@ -1,7 +1,7 @@
 import type { DuoPacket } from '@ss-link/family-pokemon';
 import { beforeEach, describe, expect, test } from 'vitest';
 import { FakeDuo, mon } from '../test/fake-duo';
-import { PATIENCE, PHASE, SETUP } from './program';
+import { PATIENCE, PHASE, PLACES, SETUP } from './program';
 import { OURS, syncPacket } from './wire';
 
 let a: FakeDuo;
@@ -196,6 +196,21 @@ describe('si el otro se va', () => {
     expect(a.duel.outcome()).toMatchObject({ result: 'void' });
   });
 
+  test.each([['un paquete que no se entiende', [20, 0xff, 9, 4]], ['más de lo que cabe', [0x20000]]])('si en lo que manda el juego hay %s, no se espera para siempre', (_, queue) => {
+    together(3, 4);
+    const [used, ...packet] = queue;
+    a.w32(PLACES.out, used);
+    packet.forEach((v, i) => a.w32(PLACES.out + 16 + i * 4, v));
+    a.duel.exchange([]);
+    expect(a.duel.outcome()).toMatchObject({ result: 'void' });
+  });
+
+  test('con un DllBattle que no se conoce, tampoco', () => {
+    for (const g of [a, b]) g.otherBattle();
+    together(2);
+    expect([a, b].map((g) => g.duel.outcome()?.result)).toEqual(['void', 'void']);
+  });
+
   test('sin poder volver atrás, no se empieza', () => {
     a.canCheckpoint = false;
     together(3, 4);
@@ -204,6 +219,13 @@ describe('si el otro se va', () => {
 });
 
 describe('quien se une', () => {
+  test('desde que acepta no se le retiene otro combate, aunque le reten en ese mismo fotograma', () => {
+    b.duel.join({ trainers: [3, 4], names: [] });
+    b.challenge(2);
+    b.frame();
+    expect(b.box('phase')).toBe(PHASE.idle);
+  });
+
   test('no entra con un entrenador que no existe', () => {
     for (const trainers of [[], [99], [0], [3, 4, 5]]) {
       b.duel.join({ trainers, names: [] });

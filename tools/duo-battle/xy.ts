@@ -24,7 +24,7 @@ const STALLED = 4000;
 const QUIET = 200;
 
 /** En la pantalla de abajo: luchar, megaevolucionar y el primer movimiento, con un rato para que se abra cada una. Detrás, dos veces A, para el rival y los textos. */
-const MEGA: ([number, number] | 'wait' | 'A')[] = [[160, 110], 'wait', 'wait', [160, 214], 'wait', [80, 55], 'wait', 'A', 'A'];
+const MEGA: ([number, number] | 'wait' | 'A')[] = [[160, 110], 'wait', 'wait', 'wait', [160, 214], 'wait', [80, 55], 'wait', 'A', 'A'];
 
 interface Case {
   trainers: number[];

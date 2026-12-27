@@ -208,8 +208,11 @@ export class Duel implements DuoBattle {
   private carry(): void {
     this.sit();
     const used = this.u32(PLACES.out);
-    if (used > 0 && used <= QUEUE.size) {
-      this.outbox.push(...(readOut(this.read(PLACES.out + QUEUE.head, used) ?? new Uint8Array(), this.side) ?? []));
+    if (used > 0) {
+      const raw = used <= QUEUE.size - QUEUE.head ? this.read(PLACES.out + QUEUE.head, used) : null;
+      const packets = raw && readOut(raw, this.side);
+      if (!packets) return this.partnerGone(); // sin ese paquete, los dos se esperarían para siempre
+      this.outbox.push(...packets);
       this.w32(PLACES.out, 0);
     }
     const asked = this.box('asked');
@@ -309,6 +312,7 @@ export class Duel implements DuoBattle {
     this.asked = 0;
     this.settled = this.linked = this.oneFoe = false;
     this.script = script;
+    if (this.installed) this.box('armed', 0); // el juego avanza antes del siguiente `exchange`
   }
 
   private advance(script: Script): void {

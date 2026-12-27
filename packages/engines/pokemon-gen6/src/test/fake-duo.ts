@@ -224,6 +224,8 @@ export class FakeDuo extends FakeMap {
   box = (field: Field) => this.r32(boxAt(field));
   setBox = (field: Field, value: number) => this.w32(boxAt(field), value);
   battleWord = (piece: keyof typeof ONE_FOE) => this.r32(BATTLE_CODE + Object.keys(ONE_FOE).indexOf(piece) * 0x100 + ONE_FOE[piece].at);
+  /** Otra versión de la pieza del combate. */
+  otherBattle = () => this.put(BATTLE_CODE, new Uint8Array(0x400));
   /** Las funciones de la conexión son las del juego. */
   clean = () => NET_FUNCTIONS.every((name) => NET[name].every(({ value }, i) => this.r32(NET_AT[name] + i * 4) === value));
 
