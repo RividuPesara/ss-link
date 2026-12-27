@@ -43,7 +43,9 @@ Además, hay ROMs de 3DS cifradas. Son de la consola, pero no se pueden jugar, y
 
 - Una consola nueva es un sistema, un perfil y una línea en `cores.ts`.
 - Un motor de 3DS pide siempre trozos. Lo que recorre la memoria entera buscando algo no vale en ella.
-- Lo que falta de Azahar tiene su sitio en el perfil: la hora y la resolución (#410). La app aún no registra la 3DS (#413), y `tools/headless` la añade por su cuenta.
+- A más resolución (ADR 0070), Azahar dibuja él solo y no necesita nuestro OpenGL: la que se pide es la que hay.
+- El sonido de la 3DS no se puede dejar a 1× con el juego acelerado: lo de la DS cambia el programa de sonido de Nintendo (ADR 0021). Suena más rápido, con su tono.
+- La app aún no registra la 3DS (#413), y `tools/headless` la añade por su cuenta.
 - Al empezar de cero, el juego crea su partida al arrancar, y la app escribe un `.sav` y avisa de que ha guardado aunque el jugador no lo haya hecho.
 - Si se cierra nada más guardar (hasta 50 fotogramas, 0,8 s de juego), queda la partida anterior.
 - Si se mueve la carpeta de datos de la app, los estados de antes guardan en la ruta vieja. Evitarlo pide un parche en el núcleo.
