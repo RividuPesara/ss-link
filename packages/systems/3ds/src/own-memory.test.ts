@@ -1,16 +1,17 @@
 import { MemoryView } from '@ss-link/core';
 import { beforeEach, expect, test } from 'vitest';
 import { ArmFinder } from './arm-finder';
-import { GameCaller } from './game-call';
+import { callTo } from './arm-asm';
+import { CALLER_SIZE, GameCaller } from './game-call';
 import { controlMemory, OwnMemory } from './own-memory';
 import { BLOCK, FakeLoop, SITE, STEP } from './test/fake-loop';
 
 const [AT, SIZE, FUNC] = [0x0f000000, 0x3000, 0x0011751c];
+const PLACE = { site: SITE, to: STEP, block: BLOCK };
 let game: FakeLoop;
 let asked: number[][];
 let gives: boolean;
 let own: OwnMemory;
-let caller: GameCaller;
 beforeEach(() => {
   game = new FakeLoop();
   [asked, gives] = [[], true];
@@ -22,8 +23,7 @@ beforeEach(() => {
     game.memory.put(r[1], new Uint8Array(r[3]));
     return 0;
   });
-  caller = new GameCaller(game.memory, 'main', { site: SITE, to: STEP, block: BLOCK });
-  own = new OwnMemory(game.memory, 'main', caller, { at: AT, size: SIZE, func: FUNC });
+  own = new OwnMemory(game.memory, 'main', PLACE, { at: AT, size: SIZE, func: FUNC });
 });
 
 test('se pide una vez a la consola, y desde entonces está', () => {
@@ -31,7 +31,6 @@ test('se pide una vez a la consola, y desde entonces está', () => {
   expect(own.ready()).toBe(false); // el juego aún no ha avanzado
   game.turn();
   expect([own.ready(), own.ready(), asked]).toEqual([true, true, [[AT, 0, SIZE, 3, 3]]]);
-  expect(game.memory.u32(caller.scratch)).toBe(AT);
 });
 
 test('lo que se guarda en ella no la hace pedir otra vez, ni al abrir la app con un estado', () => {
@@ -39,7 +38,7 @@ test('lo que se guarda en ella no la hace pedir otra vez, ni al abrir la app con
   game.turn();
   own.ready();
   game.memory.w32(AT + 0x100, 7);
-  own = new OwnMemory(game.memory, 'main', caller, { at: AT, size: SIZE, func: FUNC });
+  own = new OwnMemory(game.memory, 'main', PLACE, { at: AT, size: SIZE, func: FUNC });
   expect([own.ready(), asked.length]).toEqual([true, 1]);
 });
 
@@ -48,8 +47,26 @@ test('un estado de antes la quita: se pide otra vez', () => {
   game.turn();
   own.ready();
   game.memory.unmap(AT, SIZE);
-  for (let i = 0; i < 70 && !own.ready(); i++) game.turn();
+  expect(own.ready()).toBe(false);
+  game.turn(); // sin esperas: antes la había dado
   expect([own.ready(), asked.length]).toEqual([true, 2]);
+});
+
+test('pedirla no se confunde con lo que contesta una llamada de otro, perdida al cargar un estado', () => {
+  const caller = new GameCaller(game.memory, 'main', PLACE);
+  caller.start({ func: STEP, args: [] });
+  game.memory.put(BLOCK, new Uint8Array(CALLER_SIZE));
+  game.memory.put(SITE, callTo(SITE, STEP));
+  own.ready();
+  game.turn();
+  expect([own.ready(), caller.running(), caller.result()]).toEqual([true, false, null]);
+});
+
+test('más pequeña, de un estado de otra versión de la app, no vale', () => {
+  new OwnMemory(game.memory, 'main', PLACE, { at: AT, size: 0x1000, func: FUNC }).ready();
+  game.turn();
+  game.memory.w32(AT, 0x4d4f5353);
+  expect(own.ready()).toBe(false);
 });
 
 test('si la consola no la da, se espera antes de volver a pedirla', () => {
@@ -72,7 +89,7 @@ test('si ahí hay algo de otro, no se usa ni se toca', () => {
 });
 
 test('solo por páginas enteras', () => {
-  for (const place of [{ at: AT + 4, size: SIZE }, { at: AT, size: 100 }, { at: AT, size: 0 }]) expect(() => new OwnMemory(game.memory, 'main', caller, { ...place, func: FUNC })).toThrow(/páginas/);
+  for (const place of [{ at: AT + 4, size: SIZE }, { at: AT, size: 100 }, { at: AT, size: 0 }]) expect(() => new OwnMemory(game.memory, 'main', PLACE, { ...place, func: FUNC })).toThrow(/páginas/);
 });
 
 test('controlMemory: la función entera, como está en X e Y', () => {

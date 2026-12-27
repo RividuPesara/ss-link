@@ -173,7 +173,7 @@ async function calling({ emu, rom, run }: Game3ds): Promise<void> {
   if (!known) return;
   const place = { site: LOOP.site, to: LOOP.to, block: tails.code.from };
   let caller = new GameCaller(emu, 'main', place);
-  const own = () => new OwnMemory(emu, 'main', caller, { ...OWN, func });
+  const own = () => new OwnMemory(emu, 'main', place, { ...OWN, func });
   let memory = own();
   const ask = async (call: GameCall) => {
     if (!caller.start(call)) return null;

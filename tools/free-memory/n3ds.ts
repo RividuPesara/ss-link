@@ -2,7 +2,7 @@
 // se le pide a la consola, `OwnMemory`) y juega: menús, guardar, un combate salvaje y un cambio de mapa. Mira también que el
 // juego no ponga nada suyo en las direcciones de esa memoria, y que nada nuestro acabe en la partida guardada.
 // La partida, como en `tools/n3ds`: en el mapa, sin nadie delante y sobre la hierba.
-import { ArmFinder, CALLER_SIZE, controlMemory, GameCaller, loadedModules, OwnMemory, programTails } from '@ss-link/system-3ds';
+import { ArmFinder, CALLER_SIZE, controlMemory, loadedModules, OwnMemory, programTails } from '@ss-link/system-3ds';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -37,8 +37,7 @@ export async function freeMemory3ds(romPath: string, savPath: string, shots: str
     const program = tails && emu.read('main', { address: PROGRAM, length: tails.code.from - PROGRAM });
     const func = program && controlMemory(new ArmFinder(program));
     if (!tails || !func) return check(false, 'lo que sobra del programa y la función que reserva memoria');
-    const caller = new GameCaller(emu, 'main', { ...LOOP, block: tails.code.from });
-    const own = new OwnMemory(emu, 'main', caller, { ...OWN, func });
+    const own = new OwnMemory(emu, 'main', { ...LOOP, block: tails.code.from }, { ...OWN, func });
     for (let i = 0; i < 90 && !own.ready(); i++) await run(1);
     check(own.ready(), `la consola da ${OWN.size / 0x100000} MB`);
     if (!own.ready()) return;
