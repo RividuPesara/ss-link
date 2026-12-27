@@ -3,10 +3,10 @@ import { checksum, crypt, shuffle, STAT_ORDER } from '../pk45';
 
 const BLOCK_SIZE = 56;
 const BOX_SIZE = 8 + 4 * BLOCK_SIZE;
+export const MAX_SPECIES_GEN6 = 721;
 export const PK6_PARTY_SIZE = 260;
 
-/** Lectura local hasta que la capacidad de equipo admita la sexta generación. */
-export type PartyMon6 = Omit<PartyMon, 'generation'> & { generation: 6 };
+export type PartyMon6 = PartyMon & { generation: 6 };
 
 export function decodePartyPk6(raw: Uint8Array): PartyMon6 | null {
   if (raw.length !== PK6_PARTY_SIZE) return null;
@@ -20,7 +20,7 @@ export function decodePartyPk6(raw: Uint8Array): PartyMon6 | null {
   shuffle(buf, key, true, BLOCK_SIZE);
   const species = u16(8);
   const nature = buf[0x1c];
-  if (species < 1 || species > 721 || nature > 24) return null;
+  if (species < 1 || species > MAX_SPECIES_GEN6 || nature > 24) return null;
 
   // La suma no cubre el combate. En RAM hay copias con solo este tramo en claro.
   crypt(buf, BOX_SIZE, PK6_PARTY_SIZE, key);

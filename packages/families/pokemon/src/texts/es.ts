@@ -63,6 +63,7 @@ export const es = {
     ice: 'Hielo',
     dragon: 'Dragón',
     dark: 'Siniestro',
+    fairy: 'Hada',
   },
   /** Lo que dice la Pokédex de una especie. */
   dex: { caught: 'Capturado', seen: 'Visto' },

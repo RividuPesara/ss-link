@@ -2,7 +2,7 @@ import { existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import koffi from 'koffi';
-import { afterAll, beforeAll, expect, test } from 'vitest';
+import { afterAll, beforeAll, expect, test, vi } from 'vitest';
 import { CoreOptions } from './core-options';
 import { LibretroCore } from './libretro';
 
@@ -49,7 +49,8 @@ test.skipIf(!ready || !NO_VULKAN)('sin Vulkan rechaza la carga, sin cerrar el pr
   expect(() => core!.loadGame(PROGRAM)).toThrow(/no pudo cargar/);
 });
 
-test.skipIf(!ready || NO_VULKAN)('abre Vulkan sin ayuda, entrega la imagen y deja leer y escribir la memoria', () => {
+test.skipIf(!ready || NO_VULKAN)('abre Vulkan sin ayuda, entrega la imagen, deja leer y escribir la memoria y poner la hora', () => {
+  expect(setClock(HALF_PAST_TEN)).toBe(false); // sin juego no hay reloj, pero no se cae
   expect(core!.loadGame(PROGRAM)).toMatchObject({ width: 400, height: 480 });
   for (let i = 0; i < 300; i++) core!.runFrame();
 
@@ -68,7 +69,38 @@ test.skipIf(!ready || NO_VULKAN)('abre Vulkan sin ayuda, entrega la imagen y dej
   expect(write(end - 16, changed)).toBe(true);
   expect(read(end - 16, 16)).toEqual(changed);
   expect(write(end - 16, last)).toBe(true);
+
+  // La hora: la consola la tiene al momento, y desde ahí corre con el juego, también tras cargar un estado.
+  expect(setClock(HALF_PAST_TEN)).toBe(true);
+  expect(consoleClock(read)).toBe(HALF_PAST_TEN);
+  const state = core!.serialize()!;
+  expect(setClock(HALF_PAST_TEN + 3_600_000)).toBe(true);
+  expect(consoleClock(read)).toBe(HALF_PAST_TEN + 3_600_000);
+  expect(core!.unserialize(state)).toBe(true);
+  expect(setClock(HALF_PAST_TEN + 7_200_000)).toBe(true);
+  expect(consoleClock(read)).toBe(HALF_PAST_TEN + 7_200_000);
+
+  // Una imagen que no se va a ver no se trae de la tarjeta gráfica: llega un fotograma repetido, sin datos.
+  const video = vi.spyOn(core as unknown as { video(data: unknown): void }, 'video');
+  for (let i = 0; i < 5; i++) core!.runFrame(false);
+  expect(video.mock.calls.map(([data]) => !!data)).toEqual([false, false, false, false, false]);
+  image = null;
+  core!.runFrame();
+  expect(image).toMatchObject({ width: 400, height: 480 });
+  expect(new Set(new Uint32Array(image!.rgba.buffer, image!.rgba.byteOffset, 400 * 480)).size).toBeGreaterThan(8);
 }, 120_000);
+
+/** En milisegundos desde el año 2000. */
+const HALF_PAST_TEN = Date.UTC(2026, 11, 26, 22, 30) - Date.UTC(2000, 0, 1);
+
+const setClock = (milliseconds: number): boolean => koffi.load(DLL).func('bool sslink_set_clock(uint64_t milliseconds)')(milliseconds);
+
+/** La hora que leen los programas, en la página que la consola comparte con todos: dos fichas, y un contador que dice cuál vale. */
+function consoleClock(read: (address: number, size: number) => Uint8Array | null): number {
+  const page = new DataView(read(0x1ff8_1000, 0x60)!.buffer);
+  const since1900 = page.getBigUint64(page.getUint32(0, true) % 2 ? 0x40 : 0x20, true);
+  return Number(since1900) - (Date.UTC(2000, 0, 1) - Date.UTC(1900, 0, 1));
+}
 
 function memory() {
   const lib = koffi.load(DLL);

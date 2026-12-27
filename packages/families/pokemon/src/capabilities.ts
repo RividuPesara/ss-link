@@ -445,7 +445,7 @@ export const GAME_TEXT = defineKey<GameText>('pokemon.game-text');
 /** El tipo de un movimiento. `unknown`: el «???» de Maldición, o uno que el motor no conozca. */
 export type MoveType =
   | 'normal' | 'fighting' | 'flying' | 'poison' | 'ground' | 'rock' | 'bug' | 'ghost' | 'steel' | 'unknown'
-  | 'fire' | 'water' | 'grass' | 'electric' | 'psychic' | 'ice' | 'dragon' | 'dark';
+  | 'fire' | 'water' | 'grass' | 'electric' | 'psychic' | 'ice' | 'dragon' | 'dark' | 'fairy';
 
 /** Un movimiento que una especie aprende al llegar a un nivel, con sus datos (ADR 0066). Su nombre está en `GAME_TEXT`. */
 export interface LearnedMove {

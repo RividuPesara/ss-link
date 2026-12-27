@@ -185,6 +185,7 @@
   --type-ice: #9bdbd8;
   --type-dragon: #a98cf5;
   --type-dark: #b39c8b;
+  --type-fairy: #f5a8d1;
 }
 
 * {
@@ -2109,6 +2110,10 @@ button.person-name:focus-visible::after {
 
 .type-dragon {
   background: var(--type-dragon);
+}
+
+.type-fairy {
+  background: var(--type-fairy);
 }
 
 .type-dark {

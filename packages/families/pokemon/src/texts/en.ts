@@ -60,6 +60,7 @@ export const en: Texts = {
     ice: 'Ice',
     dragon: 'Dragon',
     dark: 'Dark',
+    fairy: 'Fairy',
   },
   dex: { caught: 'Caught', seen: 'Seen' },
 
