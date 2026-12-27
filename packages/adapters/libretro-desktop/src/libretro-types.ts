@@ -29,6 +29,8 @@ export const MEMORY_SYSTEM_RAM = 2;
 
 export const ENV = {
   GET_CAN_DUPE: 3,
+  /** Un aviso del núcleo para el jugador: `{ const char *msg; unsigned frames; }`. */
+  SET_MESSAGE: 6,
   GET_SYSTEM_DIRECTORY: 9,
   SET_PIXEL_FORMAT: 10,
   SET_HW_RENDER: 14,

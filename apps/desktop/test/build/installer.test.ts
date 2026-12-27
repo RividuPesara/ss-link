@@ -22,7 +22,7 @@ test('en el paquete no puede ir nada privado ni ajeno: ROMs, partidas, BIOS ni s
 
 test('el aviso de licencias dice qué núcleo exacto va dentro y dónde está el código de las dos cosas', () => {
   const source = 'Sin modificar. Código fuente: https://github.com/JesseTG/melonds-ds/tree/v1.4.0';
-  const text = notices({ version: '0.3.0', repoUrl: 'https://github.com/yo/ss-link', core: { version: '1.4.0', source } });
+  const text = notices({ version: '0.3.0', repoUrl: 'https://github.com/yo/ss-link', cores: [{ name: 'melonDS DS', version: '1.4.0', source, license: 'melondsds-LICENSE.txt' }] });
   expect(text).toContain('https://github.com/yo/ss-link/tree/v0.3.0');
   expect(text).toContain('melonDS DS 1.4.0');
   expect(text).toContain(source);
@@ -33,11 +33,20 @@ test('el aviso de licencias dice qué núcleo exacto va dentro y dónde está el
 
 test('con el núcleo propio, el aviso dice dónde están sus cambios y no que va sin modificar (ADR 0032)', () => {
   const source = 'Con los cambios de ss-link: https://github.com/yo/ss-link/releases/tag/core-1.4.0-sslink.1';
-  const text = notices({ version: '0.4.0', repoUrl: 'https://github.com/yo/ss-link', core: { version: '1.4.0-sslink.1', source } });
+  const text = notices({ version: '0.4.0', repoUrl: 'https://github.com/yo/ss-link', cores: [{ name: 'melonDS DS', version: '1.4.0-sslink.1', source, license: 'melondsds-LICENSE.txt' }] });
   expect(text).toContain('melonDS DS 1.4.0-sslink.1');
   expect(text).toContain(source);
   expect(text).not.toContain('Sin modificar');
   expect(text).not.toContain('melonds-ds/tree/v1.4.0-sslink.1'); // esa etiqueta no existe
+});
+
+test('cada núcleo que va dentro sale en el aviso, con su licencia y su código (ADR 0073)', () => {
+  const core = (name: string) => ({ name, version: `${name}-1`, source: `código de ${name}`, license: `${name}-LICENSE.txt` });
+  const text = notices({ version: '0.4.0', repoUrl: 'https://github.com/yo/ss-link', cores: [core('uno'), core('dos')] });
+  for (const name of ['uno', 'dos']) {
+    expect(text).toMatch(new RegExp(`- ${name} ${name}-1, .*GPL.*\\(${name}-LICENSE\\.txt\\)`));
+    expect(text).toContain(`código de ${name}`);
+  }
 });
 
 test('una ventana que abre vacía o rota no vale para repartir', () => {

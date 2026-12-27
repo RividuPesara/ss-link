@@ -69,12 +69,12 @@ export const en: Texts = {
   },
 
   home: {
-    languages: { S: 'Spanish', E: 'English', P: 'English', J: 'Japanese', D: 'German', F: 'French', I: 'Italian', K: 'Korean' },
+    languages: { S: 'Spanish', E: 'English', P: 'English', J: 'Japanese', D: 'German', F: 'French', I: 'Italian', K: 'Korean', A: 'Several languages' },
     unknownLanguage: 'Unknown language',
     egg: 'Egg',
     start: 'Start playing',
     startDetail: 'Open a ROM from your computer or choose a game from the list.',
-    open: 'Open .nds file',
+    open: 'Open a ROM',
     checking: 'Checking the ROM…',
     play: 'Play',
     keepPlaying: 'Keep playing',
@@ -336,7 +336,7 @@ export const en: Texts = {
 
   library: {
     chooseRom: 'Choose your ROM',
-    dsRom: 'Nintendo DS ROM',
+    rom: 'Nintendo DS or 3DS ROM',
     noList: 'The ROM list is missing',
     damagedList: 'The ROM list is damaged',
     damagedEntry: 'Damaged entry in rom-library.json',

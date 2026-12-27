@@ -1,15 +1,10 @@
 // Las ayudas de prueba de cada motor (ADR 0003), según el que reconoce la ROM. Es el único sitio de `tools/` que nombra
 // un motor: una herramienta pide lo que usa y, si ese motor no lo tiene, dice por qué no puede con ese juego.
-import type { EngineMatch, Plugins } from '@ss-link/core';
+import type { EngineMatch } from '@ss-link/core';
 import * as gen4 from '@ss-link/engine-pokemon-gen4/testing';
 import * as gen5 from '@ss-link/engine-pokemon-gen5/testing';
-import { gen6Engine } from '@ss-link/engine-pokemon-gen6';
-import { n3dsSystem } from '@ss-link/system-3ds';
 
 export type { TestData, TestOrder } from '@ss-link/engine-pokemon-gen4/testing';
-
-/** Lo que ya funciona pero la app todavía no ofrece (#413): quien quiera probarlo lo añade a los plugins de la app. */
-export const unreleased: Pick<Plugins, 'systems' | 'engines'> = { systems: [n3dsSystem], engines: [gen6Engine] };
 
 /** Lo que una herramienta no puede probar en un juego. No es un fallo. */
 export class UnavailableTest extends Error {}

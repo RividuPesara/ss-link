@@ -16,7 +16,6 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { join, resolve } from 'node:path';
 import { readGame } from '../../apps/desktop/src/engine/reading';
 import { romFile } from '../../apps/desktop/src/engine/rom-file';
-import { unreleased } from '../engines';
 import { inputState } from './input';
 import { parsePlan } from './plan';
 import { png } from './png';
@@ -39,7 +38,7 @@ if (!planPath || !Number.isInteger(resolution) || resolution < 1) {
 }
 
 const root = resolve(__dirname, '..', '..');
-const plugins = { ...appPlugins, systems: [...appPlugins.systems, ...unreleased.systems], engines: [...appPlugins.engines, ...unreleased.engines], features: [] };
+const plugins = { ...appPlugins, features: [] };
 const system = systemFor(romPath, plugins);
 if (!system) throw new Error(`Ningún sistema reconoce ${romPath}`);
 const touch = system.screens.find((s) => s.touch);
@@ -77,7 +76,9 @@ async function main() {
   };
 
   const text = session?.ctx.capabilities.get(GAME_TEXT);
-  const itemNames = text && !isUnavailable(text) ? await text.names('item') : null;
+  // Sin esperarlos: en 3DS no se sabe el idioma hasta que el juego carga la partida.
+  let itemNames: readonly string[] | null = null;
+  if (text && !isUnavailable(text)) void text.names('item').then((names) => (itemNames = names));
   /** Los objetos del mapa (ADR 0067): salen de la ROM, así que la primera vez que se piden en un mapa aún no están. */
   const items = async () => {
     const cap = session?.ctx.capabilities.get(MAP_ITEMS);

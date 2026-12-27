@@ -4,7 +4,7 @@ import koffi from 'koffi';
 import { CoreOptions } from './core-options';
 import type { HardwareRender } from './hidden-gl';
 import { AUDIO_VIDEO, ENV, MEMORY_SYSTEM_RAM, PIXEL_FORMAT } from './libretro-types';
-import { texts } from './texts';
+import { whyNot } from './cannot-load';
 
 export interface CoreCallbacks {
   video(rgba: Uint8ClampedArray<ArrayBuffer>, width: number, height: number): void;
@@ -106,6 +106,8 @@ export class LibretroCore {
   private asleep = false;
   /** Lo que mide la imagen que el núcleo acaba de dibujar con OpenGL y falta por leer. */
   private rendered: { width: number; height: number } | null = null;
+  /** Lo último que el núcleo ha querido decir al jugador. */
+  private message: string | null = null;
   private romMem: any = null;
   private loaded = false;
   private alive = true;
@@ -180,7 +182,7 @@ export class LibretroCore {
       game.data = this.romMem;
       game.size = rom.length;
     }
-    if (!this.fn.loadGame(game)) throw new Error(texts[locale].cannotLoad(romPath));
+    if (!this.fn.loadGame(game)) throw new Error(whyNot(romPath, this.message, locale));
     this.loaded = true;
     const av: any = {};
     this.fn.avInfo(av);
@@ -288,6 +290,9 @@ export class LibretroCore {
     switch (cmd & 0xffff) {
       case ENV.GET_CAN_DUPE:
         if (data) koffi.encode(data, 'bool', true);
+        return !!data;
+      case ENV.SET_MESSAGE:
+        if (data) this.message = koffi.decode(koffi.decode(data, 'void *'), 'char', -1);
         return !!data;
       case ENV.GET_SYSTEM_DIRECTORY:
         if (data) koffi.encode(data, 'void *', this.systemDir);

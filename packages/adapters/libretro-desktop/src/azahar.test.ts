@@ -46,7 +46,7 @@ test.skipIf(!existsSync(DLL))('es el núcleo propio y ofrece la memoria del jueg
 });
 
 test.skipIf(!ready || !NO_VULKAN)('sin Vulkan rechaza la carga, sin cerrar el proceso', () => {
-  expect(() => core!.loadGame(PROGRAM)).toThrow(/no pudo cargar/);
+  expect(() => core!.loadGame(PROGRAM)).toThrow(/Vulkan 1\.1.*controlador/);
 });
 
 test.skipIf(!ready || NO_VULKAN)('abre Vulkan sin ayuda, entrega la imagen, deja leer y escribir la memoria y poner la hora', () => {

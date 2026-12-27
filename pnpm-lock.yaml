@@ -50,6 +50,9 @@ importers:
       '@ss-link/engine-pokemon-gen5':
         specifier: workspace:*
         version: link:../../packages/engines/pokemon-gen5
+      '@ss-link/engine-pokemon-gen6':
+        specifier: workspace:*
+        version: link:../../packages/engines/pokemon-gen6
       '@ss-link/family-pokemon':
         specifier: workspace:*
         version: link:../../packages/families/pokemon
@@ -83,6 +86,9 @@ importers:
       '@ss-link/feature-wild-panel':
         specifier: workspace:*
         version: link:../../packages/features/wild-panel
+      '@ss-link/system-3ds':
+        specifier: workspace:*
+        version: link:../../packages/systems/3ds
       '@ss-link/system-nds':
         specifier: workspace:*
         version: link:../../packages/systems/nds

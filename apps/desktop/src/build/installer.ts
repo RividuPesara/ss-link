@@ -22,8 +22,16 @@ export function versionProblem(packageJson: string, version: string): string | n
   return packaged === version ? null : `dice que es la versión ${packaged ?? '(ninguna)'} y es la ${version}`;
 }
 
-/** `core.source`: si el núcleo lleva cambios y dónde está su código; lo da `tools/core/pinned-core.mjs` (ADR 0032). */
-export function notices(o: { version: string; repoUrl: string; core: { version: string; source: string } }): string {
+/** Un núcleo que va dentro. `source`: si lleva cambios y dónde está su código; lo da `tools/core/pinned-core.mjs` (ADR 0032). */
+export interface PackedCore {
+  name: string;
+  version: string;
+  source: string;
+  /** El archivo con su licencia. */
+  license: string;
+}
+
+export function notices(o: { version: string; repoUrl: string; cores: readonly PackedCore[] }): string {
   return [
     `ss-link ${o.version}`,
     'Licencia: GNU GPL, versión 3 o posterior (ss-link-LICENSE.txt).',
@@ -31,8 +39,7 @@ export function notices(o: { version: string; repoUrl: string; core: { version: 
     '',
     'Esta app incluye:',
     '',
-    `- melonDS DS ${o.core.version}, el núcleo del emulador. GNU GPL, versión 3 o posterior (melondsds-LICENSE.txt).`,
-    `  ${o.core.source}`,
+    ...o.cores.flatMap((c) => [`- ${c.name} ${c.version}, un núcleo de emulador. GNU GPL, versión 3 o posterior (${c.license}).`, `  ${c.source}`]),
     '- Koffi, de Niels Martignène. Licencia MIT (koffi-LICENSE.txt). https://koffi.dev/',
     '- React, de Meta. Licencia MIT (react-LICENSE.txt). https://react.dev/',
     '- Figtree, la letra de la ventana, de The Figtree Project Authors. Licencia SIL OFL 1.1 (figtree-LICENSE.txt). https://github.com/erikdkennedy/figtree',

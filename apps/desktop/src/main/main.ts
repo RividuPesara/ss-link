@@ -9,7 +9,7 @@ import type { Product } from '../build/product';
 import { cover } from './covers';
 import { Closing } from './closing';
 import { devOptions, half, pressMs } from './dev-options';
-import { plugins } from '../plugins';
+import { plugins, romExtensions } from '../plugins';
 import { desktopLibrary } from './library-file';
 import { LibrarySession } from './rom-library';
 import { RomAccess } from './rom-access';
@@ -128,7 +128,7 @@ function run(): void {
     const res = await dialog.showOpenDialog(win, {
       title: t.library.chooseRom,
       defaultPath: last ? dirname(last) : undefined,
-      filters: [{ name: t.library.dsRom, extensions: ['nds'] }],
+      filters: [{ name: t.library.rom, extensions: romExtensions(plugins) }],
       properties: ['openFile'],
     });
     if (res.canceled || !res.filePaths[0]) return null;

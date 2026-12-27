@@ -9,7 +9,7 @@ const DS_TAG = 'core-1.4.0-sslink.1';
 const N3DS_TAG = 'core-azahar-2127.1.1-sslink.2';
 
 /**
- * El de DS, el único que lleva el instalador: el núcleo propio (ADR 0032), que publica `.github/workflows/core.yml` desde `tools/core/melonds`.
+ * El de DS: el núcleo propio (ADR 0032), que publica `.github/workflows/core.yml` desde `tools/core/melonds`.
  * Para cambiarla: la release nueva, las huellas de su zip y de sus archivos, y probarla con una copia de una partida real.
  * `source` va tal cual en el aviso de licencias del instalador: si lleva cambios y dónde está su código.
  */
@@ -35,7 +35,7 @@ export const CORE = {
   },
 };
 
-/** El de 3DS (ADR 0073), que publica `core-azahar.yml` desde `tools/core/azahar`. La app aún no lo usa ni lo reparte. */
+/** El de 3DS (ADR 0073), que publica `core-azahar.yml` desde `tools/core/azahar`. */
 export const CORE_3DS = {
   name: 'Azahar',
   tag: N3DS_TAG,
@@ -51,7 +51,7 @@ export const CORE_3DS = {
   },
 };
 
-/** Todos, para `pnpm fetch-core`. */
+/** Todos: los que baja `pnpm fetch-core` y lleva el instalador. */
 export const CORES = [CORE, CORE_3DS];
 
 /** El tar de Windows abre zips; el de Git Bash, que puede ir antes en el PATH, no. */

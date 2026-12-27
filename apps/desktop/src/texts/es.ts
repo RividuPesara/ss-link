@@ -75,13 +75,13 @@ export const es = {
 
   /** La portada. */
   home: {
-    /** El idioma de una ROM, por la última letra de su código. */
-    languages: { S: 'Español', E: 'Inglés', P: 'Inglés', J: 'Japonés', D: 'Alemán', F: 'Francés', I: 'Italiano', K: 'Coreano' },
+    /** El idioma de una ROM, por la última letra de su código. Con la A (las de 3DS) los lleva todos, y se elige al empezar la partida. */
+    languages: { S: 'Español', E: 'Inglés', P: 'Inglés', J: 'Japonés', D: 'Alemán', F: 'Francés', I: 'Italiano', K: 'Coreano', A: 'Varios idiomas' },
     unknownLanguage: 'Idioma desconocido',
     egg: 'Huevo',
     start: 'Empieza a jugar',
     startDetail: 'Abre una ROM de tu equipo o elige un juego de la lista.',
-    open: 'Abrir archivo .nds',
+    open: 'Abrir una ROM',
     checking: 'Comprobando la ROM…',
     play: 'Jugar',
     keepPlaying: 'Seguir jugando',
@@ -354,7 +354,7 @@ export const es = {
   /** El proceso principal: los diálogos del sistema y lo que falla al elegir o abrir una ROM. */
   library: {
     chooseRom: 'Elige tu ROM',
-    dsRom: 'ROM de Nintendo DS',
+    rom: 'ROM de Nintendo DS o 3DS',
     noList: 'Falta la lista de ROMs',
     damagedList: 'Lista de ROMs dañada',
     damagedEntry: 'Entrada dañada en rom-library.json',
