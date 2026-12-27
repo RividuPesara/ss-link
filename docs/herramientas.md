@@ -120,7 +120,7 @@ pnpm ready --only IPGS:tope,CPUS:sala     # solo esas pruebas con el juego, sin 
 
 ## Comprobar Pokémon X e Y
 
-`tools/n3ds` arranca el juego de 3DS sin ventana hasta el mapa y mira el equipo, la posición, los nombres y el sitio en el idioma de la partida; que haya icono para todas las especies y formas; que los de tu equipo sean, píxel a píxel, los que pinta el juego en la pantalla de guardar; que se pueda volver a un estado, y que tras guardar y arrancar otra vez se siga en el mismo sitio. Tarda unos 15 s. La partida tiene que estar en el mapa, sin nadie delante.
+`tools/n3ds` arranca el juego de 3DS sin ventana hasta el mapa y mira el equipo, la posición, los nombres y el sitio en el idioma de la partida; que haya icono para todas las especies y formas; que los de tu equipo sean, píxel a píxel, los que pinta el juego en la pantalla de guardar; que se pueda volver a un estado; que se escriban datos y código, que el juego ejecute ese código y que al volver atrás no quede nada, y que tras guardar y arrancar otra vez se siga en el mismo sitio. Tarda unos 15 s. La partida tiene que estar en el mapa, sin nadie delante.
 
 ```bash
 pnpm --filter @ss-link/tools n3ds -- "ruta/a/la.rom.3ds" copia-de-main salida

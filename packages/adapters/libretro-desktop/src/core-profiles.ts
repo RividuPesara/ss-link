@@ -36,6 +36,6 @@ export const AZAHAR: CoreProfile = {
   options: (resolution) => ({ citra_graphics_api: 'Vulkan', citra_resolution_factor: String(resolution) }),
   hiddenGl: false,
   clock: (core) => new AzaharClock(core.func('bool sslink_set_clock(uint64_t milliseconds)')),
-  memory: (core, region) => new MappedMemory(azaharMemory(core), region),
+  memory: (core, region) => new MappedMemory(core, azaharMemory(core), region),
   save: (_core, saveDir) => new AzaharSave(saveDir),
 };

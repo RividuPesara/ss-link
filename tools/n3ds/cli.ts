@@ -1,6 +1,7 @@
 // Comprueba Pokémon X e Y (motor de la 6.ª generación) con el juego real y una COPIA de una partida: arranca hasta el mapa y mira
 // el equipo, la posición y los nombres y el sitio en el idioma de esa partida; saca de la ROM los iconos de todas las
-// especies y formas, y busca los de tu equipo, píxel a píxel, en la pantalla de guardar; vuelve a un estado; y guarda desde el
+// especies y formas, y busca los de tu equipo, píxel a píxel, en la pantalla de guardar; vuelve a un estado; escribe
+// datos y código en el juego y vuelve atrás; y guarda desde el
 // menú, apaga y sigue con lo guardado.
 // Uso (desde la raíz): pnpm --filter @ss-link/tools n3ds -- <rom> <copia del archivo main> <carpeta-salida>
 // La partida: en el mapa, y donde no haya nadie ni nada delante (se pulsa A de más).
@@ -37,6 +38,11 @@ const TO_MAP = 1500;
 const SAVE = [60, 180] as const;
 /** Dónde está tu equipo en la pantalla de guardar, en la imagen entera. Los iconos caben justos. */
 const TEAM = { x: 40, y: 345, width: 320, height: 55 };
+/**
+ * Para comprobar que se escribe código: el salto del bucle principal que el juego da una vez por fotograma, a dónde va, y
+ * dónde se ponen el código de prueba y su contador. Que ese sitio esté libre no está demostrado: se vuelve atrás enseguida.
+ */
+const LOOP = { site: 0x106730, to: 0x15f860, code: 0x53bf00, counter: 0x661f00 };
 /** Con esto, solo arranca y mira que sigue en ese sitio. */
 const SAME = '--sigue-en=';
 /** Los iconos se mueven: se mira un rato, hasta ver cada uno quieto. */
@@ -126,6 +132,47 @@ function part({ rgba, width }: VideoFrame, area: typeof TEAM) {
   return { rgba: out, width: area.width, height: area.height };
 }
 
+const words = (...values: number[]) => new Uint8Array(Uint32Array.from(values).buffer);
+/** Un salto de ARM: `b` (0xea) o `bl` (0xeb). */
+const jump = (op: number, from: number, to: number) => ((op << 24) | (((to - from - 8) >> 2) & 0xffffff)) >>> 0;
+/** Suma `step` al contador y sigue con lo que el juego iba a hacer. */
+const counting = (step: number) =>
+  // push {r0, r1}; ldr r0, =counter; ldr r1, [r0]; add r1, #step; str r1, [r0]; pop {r0, r1}; b to
+  words(0xe92d0003, 0xe59f0010, 0xe5901000, 0xe2811000 | step, 0xe5801000, 0xe8bd0003, jump(0xea, LOOP.code + 24, LOOP.to), LOOP.counter);
+
+/** Escribe datos y código en el juego, mira que lo ejecuta y vuelve atrás. */
+async function writing({ emu, run }: Awaited<ReturnType<typeof play>>): Promise<void> {
+  const read = (address: number, length = 4) => emu.read('main', { address, length });
+  const count = () => read(LOOP.counter)?.u32(LOOP.counter) ?? NaN;
+  const [site, block, counter] = [read(LOOP.site), read(LOOP.code, counting(1).length), read(LOOP.counter)];
+  const free = (view: typeof block) => !!view?.raw.every((b) => !b);
+  const known = site?.u32(LOOP.site) === jump(0xeb, LOOP.site, LOOP.to) && free(block) && free(counter);
+  check(known, 'el bucle del juego y el sitio de la prueba, como se esperaba');
+  if (!known || !site) return;
+
+  const zones = emu.zones().sort((a, b) => a.address - b.address);
+  const last = zones.find((zone, i) => zones[i + 1] && zones[i + 1].address > zone.address + zone.length)!;
+  const edge = last.address + last.length - 4;
+  const before = read(edge)!.raw;
+  check(!emu.write('main', edge, new Uint8Array(8).fill(0xaa)) && Buffer.compare(read(edge)!.raw, before) === 0, 'lo que cruza un hueco no se escribe');
+
+  const moment = emu.checkpoint();
+  check(!!moment, 'guardar el momento');
+  if (!moment) return;
+  check(emu.write('main', LOOP.counter, words(1000)) && count() === 1000, 'escribir y leer lo escrito');
+  const hook = { address: LOOP.site, bytes: words(jump(0xeb, LOOP.site, LOOP.code)) };
+  const put = emu.writeCode('main', [{ address: LOOP.code, bytes: counting(1) }, hook]);
+  await run(60);
+  check(put && count() === 1060, `el juego ejecuta código nuestro: ${count() - 1000} veces en 60 fotogramas`);
+  const changed = emu.writeCode('main', [{ address: LOOP.code, bytes: counting(3) }]);
+  await run(60);
+  check(changed && count() === 1240, `y el nuevo, si se cambia: ${count() - 1060} en otros 60, de tres en tres`);
+  const back = moment.back();
+  const undone = Buffer.compare(read(LOOP.site)!.raw, site.raw) === 0 && free(read(LOOP.code, counting(1).length));
+  await run(60);
+  check(back && undone && count() === 0, 'volver atrás deja el juego como estaba, y sigue');
+}
+
 const where = (p: { mapId: number; x: number; y: number } | null) => (p ? `mapa ${p.mapId} (${p.x},${p.y})` : 'fuera del mapa');
 
 async function main(): Promise<void> {
@@ -161,6 +208,7 @@ async function main(): Promise<void> {
   check(!!state && game.emu.loadState(state), 'volver a un estado');
   await game.run(200);
   check(where(game.position()) === where(start) && game.party().length === team.length, `tras volver: ${where(game.position())}, ${game.party().length} en el equipo`);
+  await writing(game);
 
   await game.press('X', 120);
   await game.touch(SAVE, 200);

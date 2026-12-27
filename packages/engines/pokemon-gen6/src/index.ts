@@ -23,7 +23,7 @@ const NOT_YET = [
   PLAYER_BATTLE, POKEDEX, REMATCH, REPEL, STORY, WIDE_VIEW, WILD_ENCOUNTERS,
 ];
 
-/** Motor Pokémon (6.ª generación): X e Y. Solo lee el juego y su ROM: en la 3DS todavía no se escribe (ADR 0074). */
+/** Motor Pokémon (6.ª generación): X e Y. Solo lee el juego y su ROM: todavía no escribe nada. */
 export const gen6Engine: EnginePlugin = {
   kind: 'engine',
   games,

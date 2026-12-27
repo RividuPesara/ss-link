@@ -20,6 +20,24 @@ export function offsetInRegion(region: MemoryRegion, address: number, length: nu
   return Number.isInteger(offset) && offset >= 0 && offset + length <= region.size ? offset : null;
 }
 
+/**
+ * Escribe todos los trozos o ninguno, y devuelve cómo dejar lo que había. Null, sin haber cambiado nada, si alguno no se
+ * puede escribir.
+ */
+function writeAll(memory: Pick<GameMemory, 'read' | 'write'>, pieces: readonly MemoryPiece[]): (() => void) | null {
+  const before: MemoryPiece[] = [];
+  for (const { address, bytes } of pieces) {
+    const now = memory.read({ address, length: bytes.length });
+    if (!now) return null;
+    before.push({ address, bytes: now.raw });
+  }
+  before.reverse(); // si dos se pisan, lo que hay que dejar es lo del primero
+  const undo = () => before.forEach(({ address, bytes }) => memory.write(address, bytes));
+  if (pieces.every(({ address, bytes }) => memory.write(address, bytes))) return undo;
+  undo();
+  return null;
+}
+
 /** Un bloque seguido que el núcleo da entero (`retro_get_memory_data`): la DS. */
 export class BlockMemory implements GameMemory {
   /**
@@ -58,16 +76,11 @@ export class BlockMemory implements GameMemory {
    * se escribe, se guarda un estado y se vuelve a él al momento (unos 55 ms).
    */
   writeCode(pieces: readonly MemoryPiece[]): boolean {
-    const before: MemoryPiece[] = [];
-    for (const { address, bytes } of pieces) {
-      const now = this.read({ address, length: bytes.length });
-      if (!now) return false;
-      before.push({ address, bytes: now.raw });
-    }
-    for (const { address, bytes } of pieces) this.write(address, bytes);
+    const undo = writeAll(this, pieces);
+    if (!undo) return false;
     const state = this.core.serialize();
     if (state && this.restore(state)) return true;
-    for (const { address, bytes } of before.reverse()) this.write(address, bytes);
+    undo();
     return false;
   }
 
@@ -94,15 +107,18 @@ export class BlockMemory implements GameMemory {
 export interface MappedAccess {
   /** Null si alguna parte no está en uso. */
   read(address: number, length: number): Uint8Array | null;
+  /** Todo o nada: false si alguna parte no está en uso. También vale para código: el emulador olvida el que hubiera traducido ahí. */
+  write(address: number, bytes: Uint8Array): boolean;
   zones(): MemoryPart[];
 }
 
 /**
  * Zonas sueltas, por las direcciones que ve el juego: la 3DS. La región las abarca todas, así que entera nunca se puede
- * leer. Solo se lee: escribir en el juego llegará con lo primero que lo necesite.
+ * leer.
  */
 export class MappedMemory implements GameMemory {
   constructor(
+    private readonly core: Pick<LibretroCore, 'serialize' | 'unserialize'>,
     private readonly access: MappedAccess,
     private readonly region: MemoryRegion,
   ) {}
@@ -114,16 +130,20 @@ export class MappedMemory implements GameMemory {
     return bytes && new MemoryView({ name: this.region.name, base: part.address, size: part.length }, bytes);
   }
 
-  write(): boolean {
-    return false;
+  write(address: number, bytes: Uint8Array): boolean {
+    if (bytes.length === 0 || offsetInRegion(this.region, address, bytes.length) === null) return false;
+    return this.access.write(address, bytes);
   }
 
-  writeCode(): boolean {
-    return false;
+  /** Aquí no hace falta el estado que pide melonDS: basta con escribir. */
+  writeCode(pieces: readonly MemoryPiece[]): boolean {
+    return writeAll(this, pieces) !== null;
   }
 
-  checkpoint(): null {
-    return null;
+  /** Un estado de Azahar: el juego se para 0,5 s al guardarlo y 0,8 al volver (ADR 0074). */
+  checkpoint(): { back(): boolean } | null {
+    const state = this.core.serialize();
+    return state && { back: () => this.core.unserialize(state) };
   }
 
   zones(): MemoryPart[] {
