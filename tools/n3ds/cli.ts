@@ -6,17 +6,12 @@
 // Uso (desde la raíz): pnpm --filter @ss-link/tools n3ds -- <rom> <copia del archivo main> <carpeta-salida>
 // La partida: en el mapa, y donde no haya nadie ni nada delante (se pulsa A de más).
 // Las capturas llevan dibujos del juego: no las subas al repositorio.
-import { openEmulator } from '@ss-link/adapter-libretro-desktop';
-import { identifyRom, isUnavailable, MEMORY, PortRegistry, ROM, startSession, type VideoFrame } from '@ss-link/core';
-import { abilityName, GAME_TEXT, LEARNSETS, POKEDEX, lookOf, moveName, type NameKind, PARTY, POSITION, speciesName, SPRITES } from '@ss-link/family-pokemon';
-import { n3dsSystem } from '@ss-link/system-3ds';
+import { isUnavailable, type VideoFrame } from '@ss-link/core';
+import { abilityName, GAME_TEXT, LEARNSETS, POKEDEX, lookOf, moveName, type NameKind, speciesName, SPRITES } from '@ss-link/family-pokemon';
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { plugins } from '../../apps/desktop/src/plugins';
-import { romFile } from '../../apps/desktop/src/engine/rom-file';
-import { inputState } from '../headless/input';
-import { png } from '../headless/png';
+import { play, closeGame } from './play';
 import { findSprite } from '../sprites/compare';
 
 const from = process.env.INIT_CWD ?? process.cwd();
@@ -31,9 +26,6 @@ mkdirSync(outDir, { recursive: true });
 const SPECIES = 721;
 /** Más formas de las que tiene ninguna: de la que no existe sale el icono normal. */
 const FORMS = 30;
-/** Fotogramas hasta el título, y los que se dan para llegar de él al mapa. */
-const TO_TITLE = 300;
-const TO_MAP = 1500;
 /** «Guardar» en el menú: dónde se toca, en la pantalla de abajo. */
 const SAVE = [60, 180] as const;
 /** Dónde está tu equipo en la pantalla de guardar, en la imagen entera. Los iconos caben justos. */
@@ -52,77 +44,6 @@ let failures = 0;
 function check(ok: boolean, what: string): void {
   if (!ok) failures++;
   console.log(`${ok ? 'bien' : 'MAL '} ${what}`);
-}
-
-/** Lo que hay que cerrar para que el proceso acabe: con un juego abierto, el núcleo no lo deja. */
-let closeGame = () => {};
-const plain = { ...plugins, features: [] };
-
-/** El juego en marcha con esa partida, ya en el mapa. */
-async function play(saved: Uint8Array) {
-  const work = mkdtempSync(join(outDir, 'core-'));
-  const rom = romFile(romPath);
-  // Sin la huella, que obliga a leer la ROM entera: la versión se conoce igual por su código.
-  const id = await identifyRom(rom, romPath, plain);
-  if (!id?.match) throw new Error('Ningún motor reconoce la ROM');
-  const emu = openEmulator(n3dsSystem, resolve(__dirname, '..', '..', 'cores'), { system: work, save: work });
-  let frame: VideoFrame | null = null;
-  emu.onVideo((f) => (frame = { ...f, rgba: f.rgba.slice() }));
-  emu.load(null, romPath);
-  if (!emu.writeSaveRam(saved)) throw new Error('El emulador no aceptó la partida');
-  const ports = new PortRegistry();
-  ports.set(MEMORY, emu);
-  ports.set(ROM, rom);
-  const session = startSession(id, plain, ports);
-  const cap = session.ctx.capabilities;
-  let frames = 0;
-  const run = async (n: number) => {
-    for (let i = 0; i < n; i++) {
-      emu.runFrame(i === n - 1);
-      session.ctx.events.emit('frame', ++frames);
-    }
-    await new Promise((r) => setImmediate(r));
-  };
-  const press = async (button: string, after: number) => {
-    emu.setInput(inputState([button]));
-    await run(6);
-    emu.setInput(inputState([]));
-    await run(after);
-  };
-  const touch = async (point: readonly [number, number], after: number) => {
-    emu.setInput(inputState([], point, n3dsSystem.screens));
-    await run(6);
-    emu.setInput(inputState([]));
-    await run(after);
-  };
-  const position = () => {
-    const reader = cap.get(POSITION);
-    const now = isUnavailable(reader) ? reader : reader.read();
-    return isUnavailable(now) ? null : now;
-  };
-  const party = () => {
-    const reader = cap.get(PARTY);
-    const now = isUnavailable(reader) ? reader : reader.read();
-    return isUnavailable(now) ? [] : now.mons;
-  };
-  const shot = (name: string) => void (frame && png(join(outDir, `${name}.png`), frame));
-  closeGame = () => {
-    closeGame = () => {};
-    session.dispose();
-    emu.unload();
-    rmSync(work, { recursive: true, force: true, maxRetries: 5 });
-  };
-
-  await run(TO_TITLE);
-  while (!position() && frames < TO_TITLE + TO_MAP) await press('A', 30);
-  if (!position()) {
-    shot('parado');
-    throw new Error('No ha llegado al mapa: mira parado.png');
-  }
-  // Avisa de que la partida viene de otra consola, y hasta que se cierra el aviso el menú no se abre.
-  await run(200);
-  for (let i = 0; i < 4; i++) await press('A', 60);
-  return { cap, emu, party, position, press, run, shot, touch, image: () => frame };
 }
 
 function part({ rgba, width }: VideoFrame, area: typeof TEAM) {
@@ -178,7 +99,7 @@ async function writing({ emu, run }: Awaited<ReturnType<typeof play>>): Promise<
 const where = (p: { mapId: number; x: number; y: number } | null) => (p ? `mapa ${p.mapId} (${p.x},${p.y})` : 'fuera del mapa');
 
 async function main(): Promise<void> {
-  const game = await play(readFileSync(savPath));
+  const game = await play(romPath, readFileSync(savPath), outDir);
   const start = game.position();
   const team = game.party();
   game.shot('mapa');
@@ -255,7 +176,7 @@ async function main(): Promise<void> {
 
 /** El segundo arranque, con lo que se acaba de guardar. */
 async function goOn(expected: string): Promise<void> {
-  const game = await play(readFileSync(savPath));
+  const game = await play(romPath, readFileSync(savPath), outDir);
   game.shot('otra-vez');
   check(where(game.position()) === expected && game.party().length > 0, `con lo guardado sigue en ${where(game.position())}, con ${game.party().map((m) => speciesName(m.species)).join(', ')}`);
   closeGame();
