@@ -47,6 +47,16 @@ describe('las pruebas que tocan', () => {
     expect(tests('tools/overworld/cli.ts')).toEqual(['IPGS:overworld', 'EK2A:overworld-xy']);
   });
 
+  test('las ayudas de Kalos se comprueban en X y en Y', () => {
+    for (const id of ['EKJA:aids-xy', 'EK2A:aids-xy']) {
+      for (const file of ['party-care', 'repel', 'instant-text', 'map-file', 'game', 'readers', 'overworld/field']) expect(tests(`packages/engines/pokemon-gen6/src/${file}.ts`), file).toContain(id);
+      expect(tests('packages/systems/3ds/src/arm-finder.ts')).toContain(id);
+      expect(tests('tools/n3ds/aids.ts')).toContain(id);
+      expect(systemOf(id)).toBe('3ds');
+    }
+    for (const file of ['party-care', 'repel']) expect(tests(`packages/families/pokemon/src/${file}.ts`), file).toContain('EK2A:aids-xy');
+  });
+
   test('la 3DS, en X y en Y, sin las pruebas de DS', () => {
     for (const file of ['packages/systems/3ds/src/index.ts', 'packages/engines/pokemon-gen6/src/text.ts', 'packages/families/pokemon/src/gen6/party.ts']) {
       expect(tests(file), file).toEqual(['EK2A:n3ds', 'EKJA:n3ds']);

@@ -9,6 +9,7 @@ export interface Launch {
 
 /** Las herramientas que valen tal cual para probar un cambio: acaban solas y dicen si algo ha ido mal. */
 const TOOLS: Record<string, (rom: string, sav: string, out: string) => [cli: string, ...args: string[]]> = {
+  'aids-xy': (rom, sav, out) => ['n3ds/aids.ts', rom, sav, out],
   'battle-xy': (rom, sav, out) => ['battle/cli.ts', rom, sav, '--capturas', out],
   battle: (rom, sav) => ['battle/cli.ts', rom, sav],
   n3ds: (rom, sav, out) => ['n3ds/cli.ts', rom, sav, out],
@@ -31,7 +32,7 @@ export const codeOf = (id: string) => id.slice(0, id.indexOf(':'));
 const nameOf = (id: string) => id.slice(id.indexOf(':') + 1);
 
 /** La consola de esa prueba, como la llama su sistema. */
-export const systemOf = (id: string) => (['n3ds', 'battle-xy', 'overworld-xy'].includes(nameOf(id)) ? '3ds' : 'nds');
+export const systemOf = (id: string) => (['n3ds', 'aids-xy', 'battle-xy', 'overworld-xy'].includes(nameOf(id)) ? '3ds' : 'nds');
 
 /** Si esa prueba existe: una de estas herramientas o un caso de `duo-battle`. */
 export const exists = (id: string): boolean => Object.hasOwn(TOOLS, nameOf(id)) || isCase(nameOf(id));

@@ -129,12 +129,15 @@ What works:
 - The items of the place you're in: on the ground (Mega Stones included), hidden and given to you, with the ones you already have crossed out. What someone gives you every day isn't included, nor are a few gifts that the game records in another way.
 - The room, the chat, and the teams and locations of friends who also play X or Y. You can share a room with friends who play the DS games, but only to chat.
 - Seeing each other on the map, X and Y players together, with emotes and the follow arrow, and talking to a friend with A (see «Friends on the map» below). For now, the menu that opens only tells you that you can't battle each other yet.
+- Healing your team, the constant Repel and instant text, as in the DS games. With «Todos» nothing comes out as you walk: no hordes, nothing from the flowers, and nothing jumps out of rustling bushes, shadows or ceilings. «Débiles» works like the item, so Pokémon lying in wait still jump out.
 
 What doesn't yet:
 
 - Battling together or against each other, and sharing the story.
-- Difficulty, experience for the rest of the team, the level cap, healing, the constant Repel, instant text and widescreen.
+- Difficulty, experience for the rest of the team and the level cap.
 - Music at its own pace: when you speed up the game, the sound speeds up too.
+
+Widescreen isn't needed here: the 3DS's top screen is already wide.
 
 What you need:
 

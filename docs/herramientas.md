@@ -142,6 +142,12 @@ pnpm --filter @ss-link/tools n3ds -- "ruta/a/la.rom.3ds" copia-de-main salida
 
 `names` y `sprites` son solo para DS: leen la ROM entera.
 
+`tools/n3ds/aids.ts` comprueba las ayudas, también en X y en Y: hiere al equipo, lo cura el juego y sigue sano tras guardar y abrir la partida otra vez; con cada modo del repelente anda por la hierba y mira si sale alguien, también con el primero al nivel 1 y tras cargar un estado con él puesto; y mira cuánto tarda en estar escrito entero el aviso de guardar, sin el texto instantáneo y con él. La partida tiene que estar entre hierba. Las hordas, las flores y los que están al acecho no los pasa: hay que situar una copia en otra ruta.
+
+```bash
+pnpm --filter @ss-link/tools aids-xy -- "ruta/a/la.rom.3ds" copia-de-main salida
+```
+
 ## Comprobar la partida guardada
 
 `tools/story/saves.ts` guarda tres veces con el juego real, un paso más allá cada vez, y comprueba que el motor lee el último guardado y que las dos copias del cartucho valen (ADR 0043). Sirve para HG/SS, Platino, Diamante, Perla, Blanco y Negro. `story` da jefes y, además, saca la lista de lo que cambia en la partida guardada frente a la misma sin dar nada: falla si hay algo que esos jefes no dan. En Blanco y Negro, lo que enseña la bolsa se mira en las capturas `1-mochila`.

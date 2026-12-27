@@ -31,3 +31,4 @@ El núcleo define la capacidad opcional **`WIDE_VIEW`**, con un solo método: `a
 - Lo que se dibuja encima del juego (ADR 0048) cae en su sitio, porque `ON_SCREEN` proyecta con la proporción de la cámara. Su tamaño sale de la altura de la pantalla, no del ancho.
 - En el Subsuelo de Sinnoh el mapa está en la pantalla táctil: ahí no se ensancha.
 - Otro motor la ofrece si sabe ensanchar la cámara de su juego. Sin ella, la opción no hace nada y la pestaña Vídeo lo dice.
+- **En la 3DS no se ofrece, a propósito**: su pantalla de arriba ya es de 5:3 (400×240), más ancha que 16:10. En 16:9 solo se vería un 7 % más a los lados, y los textos saldrían deformados. La pestaña Vídeo dice que ya se ve en panorámica: lo sabe por la pantalla de la consola, no por el juego.

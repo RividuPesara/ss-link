@@ -1,6 +1,6 @@
 # @ss-link/engine-pokemon-gen6
 
-Motor Pokémon (6.ª generación): X e Y (capa `engine`: depende de `core`, `family-pokemon` y `system-3ds`). Cambia el juego en marcha solo `overworld/`, que además ejecuta código en él (ADR 0074); lo demás **solo lee**.
+Motor Pokémon (6.ª generación): X e Y (capa `engine`: depende de `core`, `family-pokemon` y `system-3ds`). Cambian el juego en marcha `overworld/` y `party-care.ts`, que además ejecutan código en él (ADR 0074), `repel.ts` e `instant-text.ts`; lo demás **solo lee**.
 
 - **X e Y son un programa y dos juegos**: cómo son sus objetos por dentro está en `game.ts` (`program`), y las direcciones de cada ROM, en `versions/*.json`. En las dos ROMs europeas 1.0 son iguales. Nunca «si es X».
 - `identifyGen6`: huella → código completo («no verificada») → prefijo `EKJ`/`EK2`, y solo en 3DS. Con solo el prefijo no se lee nada: `scanParty` recorre la memoria entera, y en la 3DS no se puede.
@@ -37,8 +37,12 @@ Motor Pokémon (6.ª generación): X e Y (capa `engine`: depende de `core`, `fam
   - Del suelo: personajes con guion `7000+n`, y la marca que los esconde es la que lo apunta. Ocultos: 151 fichas. Qué dan unos y otros va en los datos de dos guiones comunes (`a/0/3/1`, archivos 17 y 26). Algunos ocultos vuelven a salir (el byte de detrás del mapa); el juego les quita la marca, así que aquí también.
   - Regalos (`items/gifts.ts`): las llamadas del guion del mapa a una función que da un objeto. La marca, según el ADR.
   - Comprobado cogiéndolos en los dos: uno del suelo (Ruta 6), uno oculto (Ruta 4) y dos regalos (la escuela de Novarte).
+- `PARTY_CARE` (`party-care.ts`, ADR 0063): la función del juego, `0x39E0EC(equipo)`, por el mismo buzón que los amigos del mapa (`GameCaller`). Solo con el mapa libre.
+- `REPEL` (`repel.ts`, ADR 0065): la tabla que usa el juego es la del archivo del mapa ya descomprimido, al que se llega por la zona cargada (`program.zone`). Con las seis primeras tasas a cero no hay encuentro, y las hordas salen de un encuentro. A los que están al acecho (movimiento 9) se les quita lo lejos que ven (`sight`), que sale del `+0x10` de su ficha en la ROM. Los pasos del Repelente, en `program.repel`.
+- `INSTANT_TEXT` (`instant-text.ts`, ADR 0068): dos órdenes del programa, buscadas en la memoria la primera vez (son cuatro megas). Vale para los bocadillos, los menús y los combates; los carteles ya salían de golpe.
+- `WIDE_VIEW` no se da: la pantalla ya es ancha (ADR 0064).
 - `script.ts`: abre los guiones, que son programas de Pawn (AMX) con las celdas comprimidas: funciones, llamadas con sus datos y qué funciones corre cada número de guion. No los ejecuta. Lo que un guion pide al juego va por un número (`NATIVE`) sin nombre en la ROM. Lo que es solo de X o de Y va detrás de preguntar por el juego: `GameVersion.number`.
 - `SPRITES` (`sprites.ts`): los iconos, de 40×30. El de cada especie, forma y hembra sale de una tabla del código del juego copiada en `icons.json`; el dibujo reflejado que también hay en ella no se usa.
-- Con el juego real, `pnpm --filter @ss-link/tools n3ds` comprueba todo esto menos el mapa, que es de `tools overworld`, y `pnpm ready` lo pasa solo.
+- Con el juego real, `pnpm --filter @ss-link/tools n3ds` comprueba todo esto menos el mapa, que es de `tools overworld`, y la cura, el repelente y el texto, que son de `tools aids-xy`; y `pnpm ready` lo pasa solo.
 - Lo demás está declarado como ausente (`NOT_YET`, en `index.ts`). Al hacer una capacidad, sácala de ahí.
 - Fuentes: [RE-DEX](https://github.com/Recoi1/RE-DEX) (MIT), `docs/re/x-field-move-models.md`, para el jugador. El equipo en vivo y las rutas desde direcciones fijas se encontraron con el juego (#412): andando, cruzando puertas, con combates, una captura y un reinicio en Y, y casi todo repetido en X.
