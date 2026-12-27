@@ -1,4 +1,4 @@
-import { type EnginePlugin, MEMORY, ROM, unavailable, WIDE_VIEW } from '@ss-link/core';
+import { type EnginePlugin, MEMORY, ROM, SAVE_REPAIR, unavailable, WIDE_VIEW } from '@ss-link/core';
 import {
   BATTLE, DUO_BATTLE, EXP_SHARE, FRIEND_INTERACTION, GAME_TEXT, INSTANT_TEXT, LEARNSETS, LEVEL_CAP, MAP_ITEMS, ON_SCREEN, OVERWORLD, PARTY, PARTY_CARE,
   PLAYER_BATTLE, POKEDEX, POSITION, REMATCH, REPEL, SPRITES, STORY, WILD_ENCOUNTERS,
@@ -6,7 +6,8 @@ import {
 import { games } from './game';
 import { ENGINE_ID, identifyGen6 } from './identify';
 import { gameLanguage } from './language';
-import { partyReader, positionReader, readLanguage } from './readers';
+import { partyReader, positionReader, readLanguage, whereIs } from './readers';
+import { repairSave, stuckWatch } from './save-repair';
 import { spriteReader } from './sprites';
 import { gameText } from './text';
 import { texts } from './texts';
@@ -41,11 +42,14 @@ export const gen6Engine: EnginePlugin = {
     const game = !version ? unavailable(t.cannotRead) : memory && region !== undefined ? { memory, region, version, texts: t } : unavailable(t.noMemory);
     const rom = ctx.ports.get(ROM) ?? unavailable(t.noRom);
     const language = gameLanguage(() => ('version' in game ? readLanguage(game) : null), ctx.events);
+    const watch = stuckWatch(() => ('version' in game ? whereIs(game) : null));
     const provided = [
       ctx.capabilities.provide(PARTY, 'version' in game ? partyReader(game) : game, 'engine'),
       ctx.capabilities.provide(POSITION, 'version' in game ? positionReader(game) : game, 'engine'),
       ctx.capabilities.provide(GAME_TEXT, 'unavailable' in rom ? rom : 'version' in game ? gameText(rom, language) : game, 'engine'),
       ctx.capabilities.provide(SPRITES, 'unavailable' in rom ? rom : spriteReader(rom), 'engine'),
+      ctx.capabilities.provide(SAVE_REPAIR, 'version' in game ? { about: t.lumioseStuck, stuck: watch.stuck, repair: repairSave } : game, 'engine'),
+      ctx.events.on('frame', watch.look),
       language,
       ...NOT_YET.map((key) => ctx.capabilities.provide<unknown>(key, unavailable(t.notYet), 'engine')),
     ];

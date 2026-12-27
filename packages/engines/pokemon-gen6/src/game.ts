@@ -43,6 +43,32 @@ export const program = {
   tile: 18,
 } as const;
 
+/**
+ * Las calles de Luminalia, donde el jugador va sobre raíles, y un edificio de cada una: dónde se aparece, a dos pasos de la
+ * puerta que da a esa misma calle. Así nadie llega a una parte de la ciudad que la historia aún tiene cerrada.
+ */
+export const streets: Partial<Record<number, { map: number; x: number; z: number }>> = {
+  63: { map: 88, x: 135, z: 207 },
+  64: { map: 91, x: 171, z: 261 },
+  65: { map: 114, x: 171, z: 261 },
+  66: { map: 109, x: 153, z: 513 },
+  67: { map: 122, x: 153, z: 207 },
+  68: { map: 117, x: 117, z: 207 },
+};
+
+/** El archivo de la partida: bloques sueltos y, al final, una tabla con el tamaño, el número y la suma de cada uno. */
+export const saveFile = {
+  size: 0x65600,
+  /** «FEEB», delante de la tabla. */
+  magic: 0x42454546,
+  table: 0x65410,
+  entrySize: 8,
+  /** Dónde está el jugador, dos veces: el mapa, hacia qué lado mira y su sitio. */
+  place: { id: 4, at: 0x1400, size: 0x150, copies: [{ map: 0x02, facing: 0x06, spot: 0x0c }, { map: 0xf4, facing: 0xf6, spot: 0x100 }], floor: 3, movement: 0x143 },
+  /** Los personajes que había en el mapa. */
+  characters: { id: 10, at: 0x2000, size: 0x2100 },
+} as const;
+
 /** Los archivos de la ROM, y lo que se usa de cada uno. Iguales en X y en Y. */
 export const archives = {
   /** Los textos, un paquete por idioma: el que toca lo dice el número de idioma de la partida. El japonés, en sílabas y no en kanji. */

@@ -99,6 +99,12 @@ export class FakeGame {
   /** Al volver de un combate, el mapa está cargado y la posición aún no. */
   blankPlace = () => this.put(SNAPSHOT + 0x18, new Uint8Array(0x30));
 
+  /** El cuelgue de Luminalia (#445): el mapa está puesto y el jugador se queda en su esquina. */
+  lostPlace(map: number) {
+    this.place({ map, x: 0, y: 0 });
+    [0, 0.5, 0].forEach((v, i) => this.f32(SNAPSHOT + 0x38 + i * 4, v));
+  }
+
   /** Al cruzar una puerta, el personaje deja de existir un momento. */
   noPlayer = () => this.w32(SNAPSHOT + 0x14, 0);
 

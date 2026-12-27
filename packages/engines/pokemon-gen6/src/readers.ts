@@ -2,7 +2,7 @@
 // de la clase que se espera: con otro programa (la actualización 1.5) no se enseñan datos de otra cosa.
 import { type Memory, unavailable, type Unavailable } from '@ss-link/core';
 import { Party6, type PartyReader, type PositionReader } from '@ss-link/family-pokemon';
-import { archives, program } from './game';
+import { archives, program, streets } from './game';
 import type { Texts } from './texts';
 import type { GameVersion } from './versions';
 
@@ -89,8 +89,8 @@ const MAX_TILE = 0xffff;
 
 type Position = Exclude<ReturnType<PositionReader['read']>, Unavailable>;
 
-/** Dónde está el jugador según la pieza del mapa, o null si aún no lo tiene puesto. */
-function placeIn(game: Game, field: number): Position | null {
+/** Dónde está el jugador según la pieza del mapa, null si aún no lo tiene puesto, o `lost`: en una calle de Luminalia, sin sitio (#445). */
+function placeIn(game: Game, field: number): Position | 'lost' | null {
   const { module, player, tile, world } = program;
   const segments = follow(game, field + module.segments);
   const data = segments && follow(game, segments + module.data * module.segmentSize);
@@ -105,7 +105,19 @@ function placeIn(game: Game, field: number): Position | null {
   if (!x && !height && !z) return null;
   const [column, row] = [x, z].map((v) => Math.floor(v / tile));
   const inMap = (v: number) => v >= 0 && v <= MAX_TILE; // NaN tampoco pasa
-  return inMap(column) && inMap(row) ? { world, mapId: view.getUint16(player.map, true), x: column, y: row } : null;
+  if (!inMap(column) || !inMap(row)) return null;
+  const mapId = view.getUint16(player.map, true);
+  return !column && !row && streets[mapId] ? 'lost' : { world, mapId, x: column, y: row };
+}
+
+/** Dónde está el jugador ahora mismo: `title`, fuera de la partida; `lost`, atascado en una calle de Luminalia; null, no se sabe. */
+export type Where = Position | 'title' | 'lost' | null;
+
+export function whereIs(game: Game): Where {
+  const loaded = modules(game);
+  if (program.titleModules.some((m) => loaded.has(m))) return 'title';
+  const field = loaded.get(program.fieldModule);
+  return field ? placeIn(game, field) : null;
 }
 
 /**
@@ -122,13 +134,12 @@ export function positionReader(game: Game): PositionReader {
         last = null;
         return at;
       }
-      const loaded = modules(game);
-      if (program.titleModules.some((m) => loaded.has(m))) {
+      const now = whereIs(game);
+      if (now === 'title') {
         last = null;
         return unavailable(game.texts.notStarted);
       }
-      const field = loaded.get(program.fieldModule);
-      last = (field ? placeIn(game, field) : null) ?? last;
+      if (now && now !== 'lost') last = now;
       return last ?? unavailable(game.texts.noMap);
     },
   };
