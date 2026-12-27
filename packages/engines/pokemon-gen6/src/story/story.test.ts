@@ -221,19 +221,17 @@ describe('la mochila', () => {
 });
 
 describe('las tablas', () => {
-  test('cada jefe espera a su momento, no se da donde está y queda vencido', () => {
-    for (const b of BOSSES) {
-      if (b.ready) expect(playing(new FakeStory()).story.catchUp([b.key]), b.key).toEqual([]);
-      const s = playing(upTo(b.key));
-      expect(s.keys(), b.key).not.toContain(b.key);
-      for (const map of b.awayFrom) {
-        s.goTo(map);
-        expect(s.story.catchUp([b.key]), `${b.key} en ${map}`).toEqual([]);
-      }
-      s.goTo(259);
-      expect(s.story.catchUp([b.key]).map((g) => g.boss.key)).toEqual([b.key]);
-      expect(s.keys(), b.key).toContain(b.key);
+  test.each(BOSSES.map((b) => [b.key, b] as const))('%s espera a su momento, no se da donde está y queda vencido', (key, b) => {
+    if (b.ready) expect(playing(new FakeStory()).story.catchUp([key])).toEqual([]);
+    const s = playing(upTo(key));
+    expect(s.keys()).not.toContain(key);
+    for (const map of b.awayFrom) {
+      s.goTo(map);
+      expect(s.story.catchUp([key]), `en ${map}`).toEqual([]);
     }
+    s.goTo(259);
+    expect(s.story.catchUp([key]).map((g) => g.boss.key)).toEqual([key]);
+    expect(s.keys()).toContain(key);
   });
 
   test('las claves no se repiten y ningún combate de la historia está entre los entrenadores corrientes', () => {

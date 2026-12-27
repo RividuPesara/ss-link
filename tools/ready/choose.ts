@@ -75,6 +75,7 @@ const RULES: Rule[] = [
   { files: /^tools\/states\//, tests: on(HG, 'states') },
   { files: /^tools\/story\/scenes/, look: LOOK.scenes },
   { files: /^tools\/story\/saves\./, tests: on(HG, 'saves') },
+  { files: /^tools\/story\/cli\./, tests: [...on(HG, 'story'), ...on(Y, 'story-xy'), ...on(X, 'story-xy')] },
   { files: /^tools\/story\//, tests: on(HG, 'story', 'saves') },
   { files: /^tools\/wild\//, tests: on(HG, 'wild') },
   { files: /^tools\/sound\//, look: LOOK.sound },
