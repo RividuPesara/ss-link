@@ -257,6 +257,32 @@ describe('combate en curso', () => {
     expect(read()).toMatchObject({ unavailable: true });
   });
 
+  test.each([[false, false], [true, false], [false, true], [true, true]])(
+    'en dobles solo ocupa un puesto quien tiene compañero (propio %s, rival %s)',
+    (ally, partner) => {
+      const { game, read } = fight(1, 5, true);
+      // Dos Pokémon sanos por entrenador principal y uno por cada compañero.
+      game.w32(context + 0x8c, 2);
+      game.w32(context + 0x78, fighter(3));
+      game.w32(context + 0xf8, fighter(3));
+      game.w32(context + 0xa8, 2);
+      if (ally) {
+        game.w32(context + 0xc4, 1);
+        game.w32(context + 0xac, fighter(4));
+        game.w32(context + 0x10c, fighter(4));
+      }
+      if (partner) {
+        game.w32(context + 0xe0, 1);
+        game.w32(context + 0xc8, fighter(5));
+        game.w32(context + 0x13c, fighter(5));
+      }
+      expect(read()).toMatchObject({
+        player: { active: ally ? [0] : [0, 1] },
+        foes: partner ? [{ active: [0] }, { active: [0] }] : [{ active: [0, 1] }],
+      });
+    },
+  );
+
   test('el orden del equipo se conserva al sustituir al derrotado, aunque se repita la especie', () => {
     const { game, read } = fight(0, 2, true);
     expect(read()).toMatchObject({ kind: 'trainer', foes: [{ trainer: 'Marc', active: [0] }], player: { active: [0], mons: [{ hp: 15, moves: [{ id: 10, pp: 27 }] }] } });

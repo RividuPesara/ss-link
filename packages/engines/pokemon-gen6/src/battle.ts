@@ -86,11 +86,15 @@ export function battleReader(game: Game): BattleReader {
       const format = header[1];
       const width = layout.active[format];
       if (!width || (trainer && format === layout.horde)) return invalid;
-      const player = side(game, context, setup, 0, format === layout.horde ? 1 : width, false);
-      const foe = side(game, context, setup, 1, width, trainer);
+      // En un doble con compañero, cada entrenador ocupa un solo puesto de su bando.
+      const hasPartner = (group: number) => !!follow(game, context + layout.field + group * layout.group + layout.count);
+      const allied = hasPartner(2);
+      const pairedFoes = hasPartner(3);
+      const player = side(game, context, setup, 0, format === layout.horde || allied ? 1 : width, false);
+      const foe = side(game, context, setup, 1, pairedFoes ? 1 : width, trainer);
       if (!player || !foe) return invalid;
       const foes = [foe];
-      if (follow(game, context + layout.field + 3 * layout.group + layout.count)) {
+      if (pairedFoes) {
         const partner = side(game, context, setup, 3, 1, trainer);
         if (!partner) return invalid;
         foes.push(partner);
