@@ -2,6 +2,7 @@
 // de la clase que se espera: con otro programa (la actualización 1.5) no se enseñan datos de otra cosa.
 import { type Memory, unavailable, type Unavailable } from '@ss-link/core';
 import { Party6, type PartyReader, type PositionReader } from '@ss-link/family-pokemon';
+import { loadedModules, moduleSegment } from '@ss-link/system-3ds';
 import { archives, program } from './game';
 import type { Texts } from './texts';
 import type { GameVersion } from './versions';
@@ -65,25 +66,6 @@ export function partyReader(game: Game): PartyReader {
   };
 }
 
-/** Más piezas cargadas a la vez de las que se han visto nunca (3): si la lista no acaba, no es la lista. */
-const MAX_MODULES = 64;
-const NAME_SIZE = 16;
-
-/** Las piezas del programa que hay cargadas, por su nombre, y dónde están. Cambian con lo que hay en la pantalla. */
-function modules(game: Game): Map<string, number> {
-  const { name, next } = program.module;
-  const found = new Map<string, number>();
-  const first = follow(game, game.version.modulesPointer);
-  let at = first && follow(game, first + next);
-  for (let i = 0; at && i < MAX_MODULES; i++) {
-    const nameAt = follow(game, at + name);
-    const letters = nameAt && bytes(game, nameAt, NAME_SIZE);
-    if (letters) found.set(String.fromCharCode(...letters).replace(/\0.*$/s, ''), at);
-    at = follow(game, at + next);
-  }
-  return found;
-}
-
 /** Lo más que admite la posición que viaja a los amigos (`parseWirePosition`). */
 const MAX_TILE = 0xffff;
 
@@ -91,10 +73,9 @@ type Position = Exclude<ReturnType<PositionReader['read']>, Unavailable>;
 
 /** Dónde está el jugador según la pieza del mapa, o null si aún no lo tiene puesto. */
 function placeIn(game: Game, field: number): Position | null {
-  const { module, player, tile, world } = program;
-  const segments = follow(game, field + module.segments);
-  const data = segments && follow(game, segments + module.data * module.segmentSize);
-  const copy = data && bytes(game, data + player.at, player.size);
+  const { player, tile, world } = program;
+  const data = moduleSegment(game.memory, game.region, field, 'data');
+  const copy = data && bytes(game, data.address + player.at, player.size);
   if (!copy) return null;
   const view = new DataView(copy.buffer, copy.byteOffset, copy.byteLength);
   const controller = view.getUint32(player.controller, true);
@@ -122,7 +103,7 @@ export function positionReader(game: Game): PositionReader {
         last = null;
         return at;
       }
-      const loaded = modules(game);
+      const loaded = loadedModules(game.memory, game.region, game.version.modulesPointer);
       if (program.titleModules.some((m) => loaded.has(m))) {
         last = null;
         return unavailable(game.texts.notStarted);

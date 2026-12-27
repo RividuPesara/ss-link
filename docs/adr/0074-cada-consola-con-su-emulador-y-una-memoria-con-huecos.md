@@ -23,6 +23,8 @@ Además, hay ROMs de 3DS cifradas. Son de la consola, pero no se pueden jugar, y
 - `write` y `writeCode` van por `sslink_write`, que hace que Azahar olvide el código traducido de ese trozo. Cuesta menos de 1 µs, así que vale igual para datos en cada fotograma. Cambiar código no necesita guardar y cargar un estado, como en la DS (ADR 0037).
 - `checkpoint` es un estado del núcleo (13,3 MB): para el juego 0,5 s al guardarlo y 0,8 al volver. Se acepta porque solo se usa al empezar un combate en pareja o para deshacerlo (ADR 0039). No lleva la partida guardada, que es un archivo: si el juego guarda antes de volver, la partida se queda con lo nuevo. Quien lo use no puede dejar guardar mientras tanto.
 
+**Las piezas del programa (CRO) se cambian en cuanto aparecen.** Un juego de 3DS carga y descarga trozos de código mientras funciona, como la DS (ADR 0044). En X e Y aparecen enteros de un fotograma a otro, a veces en otra dirección, y al irse dejan su memoria sin usar. Vuelven siempre limpios. Por eso `CodeHooks` de `systems/3ds` no lleva las esperas del de la DS, y no comparten código.
+
 **La partida de la 3DS va por `saveRam`, como la de DS**, aunque Azahar la escriba solo en una carpeta que imita la tarjeta SD. El perfil dice dónde está (`GameSave`), y ni el puerto ni la app cambian:
 
 - La buena es el `.sav` de la app, con el contenido de `main`. La de la carpeta es una copia de trabajo: se borra al cargar la ROM y se pone la del `.sav`. La carpeta va por título, y si no, dos ROMs del mismo juego compartirían partida.

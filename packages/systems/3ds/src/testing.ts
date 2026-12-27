@@ -159,3 +159,6 @@ export function paletteImage(width: number, height: number, colors: readonly num
   const footer = concat([letters('CLIM'), halves(0xfeff, 0x14), words(0x0202_0000, image.length + 0x28, 1), letters('imag'), words(16), halves(width, height), words(7, image.length)]);
   return concat([image, footer]);
 }
+
+export { type Cpu, runArm } from './test/arm';
+export { type FakeModule, GappyMemory, putModules } from './test/memory';
