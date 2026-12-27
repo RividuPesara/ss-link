@@ -1,15 +1,49 @@
 // Ayudas de tools/ (ADR 0003).
 import type { Memory } from '@ss-link/core';
-import { crc16 } from '@ss-link/family-pokemon';
-import { saveFile, streets, trashCans } from './game';
+import { crc16, editPartyPk6 } from '@ss-link/family-pokemon';
+import { program, saveFile, streets, trashCans } from './game';
 import { type MapCharacter, readField } from './overworld/field';
 import { isOurs } from './overworld/overworld';
+import { follow, pokemon, started, teamSlots } from './readers';
 import { texts } from './texts';
 import { loadVersions } from './versions';
 
-/** Los amigos que hay ahora mismo en el mapa del juego, o null si no hay mapa. X e Y llevan las mismas direcciones. */
+/** X e Y llevan las mismas direcciones. */
+const gameOf = (memory: Memory) => ({ memory, region: 'main', version: loadVersions()[0], texts: texts.es });
+
+/** Los amigos que hay ahora mismo en el mapa del juego, o null si no hay mapa. */
 export const friendsInXY = (memory: Memory): MapCharacter[] | null =>
-  readField({ memory, region: 'main', version: loadVersions()[0], texts: texts.es })?.characters.filter(isOurs) ?? null;
+  readField(gameOf(memory))?.characters.filter(isOurs) ?? null;
+
+/** Cambia a cada Pokémon del equipo en marcha. False si alguno no se puede. */
+export function editTeamXY(memory: Memory, change: (mon: TeamMonEdit, slot: number) => void): boolean {
+  const game = gameOf(memory);
+  const at = started(game);
+  const team = typeof at === 'number' && follow(game, at + program.party);
+  const slots = (team && teamSlots(game, team)) || [];
+  return slots.length > 0 && slots.every((slot, i) => {
+    const raw = pokemon(game, slot);
+    const mon = follow(game, slot);
+    if (!raw || !mon) return false;
+    const { data, battle, dataSize } = program.pokemon;
+    const edited = editPartyPk6(raw, (view) =>
+      change({
+        level: (n) => view.setUint8(0xec, n),
+        hurt: () => {
+          view.setUint16(0xf0, 1, true);
+          view.setUint32(0xe8, POISONED, true);
+          for (let move = 0; move < 4; move++) view.setUint8(0x62 + move, 0);
+        },
+      }, i));
+    return edited !== null && memory.write(game.region, follow(game, mon + data)!, edited.subarray(0, dataSize)) && memory.write(game.region, follow(game, mon + battle)!, edited.subarray(dataSize));
+  });
+}
+const POISONED = 8;
+export interface TeamMonEdit {
+  level(n: number): void;
+  /** Con un PS, envenenado y sin PP. */
+  hurt(): void;
+}
 
 /** Para probar la reparación (ADR 0077): la calle del fallo que se conoce (#445) y el edificio en el que deja la partida. */
 export const brokenStreet = { map: 64, building: streets[64]!.map };

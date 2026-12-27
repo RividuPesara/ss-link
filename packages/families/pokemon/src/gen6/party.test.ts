@@ -2,7 +2,7 @@ import { expect, test } from 'vitest';
 import { fromWire, parseWirePartyMon, parseWirePokemon, toWire, toWirePartyMon } from '../wire';
 import { rawPk6 } from '../testing';
 import { Party6 } from './party';
-import { decodePartyPk6, monCare6 } from './pk6';
+import { decodePartyPk6, editPartyPk6, monCare6 } from './pk6';
 
 const pk6 = (species = 653, plainBattle = false, item = 17, ability = 66, move = 52) => rawPk6({ species, plainBattle, item, ability, move });
 
@@ -75,4 +75,11 @@ test('lo que necesita curarse: los PS, el estado y los PP, con sus Más PP', () 
   });
   expect(monCare6(rawPk6())?.egg).toBe(true);
   expect(monCare6(rawPk6({ plainBattle: true }))).toBeNull();
+});
+
+test('cambiar datos sueltos deja lo demás igual, y se sigue pudiendo leer', () => {
+  const raw = rawPk6();
+  expect(editPartyPk6(raw, () => {})).toEqual(raw);
+  expect(decodePartyPk6(editPartyPk6(raw, (data) => data.setUint8(0xec, 40))!)).toEqual({ ...decodePartyPk6(raw)!, level: 40 });
+  expect(editPartyPk6(raw.slice(1), () => {})).toBeNull();
 });

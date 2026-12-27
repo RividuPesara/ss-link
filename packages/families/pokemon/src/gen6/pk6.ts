@@ -73,3 +73,17 @@ export const decodePartyPk6 = (raw: Uint8Array): PartyMon6 | null => openPk6(raw
 
 /** Lo que necesita curarse de un Pokémon del equipo de la 6.ª generación, como `monCare`. */
 export const monCare6 = (raw: Uint8Array): MonCare | null => careOf(openPk6(raw), CARE_AT);
+
+/** Cambia datos sueltos de un Pokémon del equipo, sin tocar los demás, como `editPartyPk5`. `change` recibe sus 260 bytes descifrados. Null si no lo es. */
+export function editPartyPk6(raw: Uint8Array, change: (data: DataView) => void): Uint8Array | null {
+  const open = openPk6(raw);
+  if (!open) return null;
+  change(open.data);
+  const buf = new Uint8Array(open.data.buffer);
+  const key = open.data.getUint32(0, true);
+  open.data.setUint16(6, checksum(buf, BOX_SIZE), true);
+  shuffle(buf, key, false, BLOCK_SIZE);
+  crypt(buf, 8, BOX_SIZE, key);
+  crypt(buf, BOX_SIZE, PK6_PARTY_SIZE, key);
+  return buf;
+}

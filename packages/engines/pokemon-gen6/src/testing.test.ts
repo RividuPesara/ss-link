@@ -1,5 +1,11 @@
 import { expect, test } from 'vitest';
-import { trashLists } from './testing';
+import { monCare6 } from '@ss-link/family-pokemon';
+import { rawPk6 } from '@ss-link/family-pokemon/testing';
+import { pokemon } from './readers';
+import { FakeMap } from './test/fake-map';
+import { editTeamXY, trashLists } from './testing';
+import { texts } from './texts';
+import { loadVersions } from './versions';
 
 /** Como están en el juego: seis huecos por lista, con hasta qué número de cien sale cada uno. */
 const LISTS = [
@@ -16,4 +22,13 @@ test('las listas de los cubos de basura copiadas son las del juego, y se nota si
   const other = structuredClone(LISTS);
   other[2][3][0] = 1;
   expect(trashLists.different(memory(other))).toEqual([2]);
+});
+
+test('cambia el equipo en marcha y el juego lo sigue dando por bueno', () => {
+  const game = new FakeMap();
+  game.party([rawPk6({ egg: false }), rawPk6({ egg: false })]);
+  expect(editTeamXY(game.memory, (mon, i) => i && mon.hurt())).toBe(true);
+  const read = (slot: number) => monCare6(pokemon({ memory: game.memory, region: 'main', version: loadVersions()[0], texts: texts.es }, 0x08ce_1c5c + slot * 4)!);
+  expect(read(0)).toMatchObject({ hp: 18, status: 0 });
+  expect(read(1)).toMatchObject({ hp: 1, status: 8, moves: [{ pp: 0 }, { pp: 0 }] });
 });
