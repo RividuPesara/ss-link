@@ -2,7 +2,7 @@
 // conexión y obedece al coordinador. Es un prototipo de investigación (docs/research/xy-combates.md): las direcciones son las
 // de las ROMs europeas 1.0, iguales en X y en Y, y el motor las buscará por su huella.
 import { isUnavailable, type Memory } from '@ss-link/core';
-import { REPEL } from '@ss-link/family-pokemon';
+import { EXP_SHARE, REPEL } from '@ss-link/family-pokemon';
 import { ArmFinder, assemble, controlMemory, GameCaller, loadedModules, moduleSegment, OwnMemory, programTails } from '@ss-link/system-3ds';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -270,7 +270,7 @@ recorded:
 
 export type Order =
   | { op: 'boot'; team: { size: number; move: number; weak?: boolean; swap?: boolean } }
-  | { op: 'install'; id: number }
+  | { op: 'install'; id: number; share?: number }
   | { op: 'start'; trainers: [number, number]; foes?: number; flags?: number }
   /** Va a un mapa y pisa la casilla de un guion, con la historia en ese momento, y espera a su combate, que se queda retenido. */
   | { op: 'scene'; map: number; tile: number; vars: [number, number][] }
@@ -371,6 +371,8 @@ async function main() {
         await run(10);
         return { position: position(), team: team() };
       case 'install': {
+        const exp = cap.get(EXP_SHARE);
+        if (o.share !== undefined) onFrame(() => void (isUnavailable(exp) || exp.share(o.share!)));
         const reserve = controlMemory(new ArmFinder(memory.read('main', { address: program.start, length: block - program.start })!))!;
         const own = new OwnMemory(memory, 'main', place, { at: BASE, size: SIZE, func: reserve });
         for (let i = 0; i < 200 && !own.ready(); i++) await run(1);

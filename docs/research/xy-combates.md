@@ -10,12 +10,14 @@ Solo hechos. Lo que no se ha comprobado va marcado **[sin confirmar]**.
 
 `tools/research/xy-link-battle.ts` arranca los dos juegos (`xy-link-game.ts`, uno por proceso) y lleva los paquetes de uno a otro. Direcciones de las europeas 1.0, iguales en X y en Y: `DllBattle.cro` es idéntica y el programa solo difiere en 17 palabras. Sirven para encontrar las huellas, no para escribirlas en el motor (ADR 0008).
 
+El combate de Benigno se repite con `--escena=262,2,16509:1 --entrenadores=573,573 --repartir=1` y `--caso=gana` o `--caso=perder --equipo=1`; los demás, sin `--escena` y con `--entrenadores=27,31` (o `27,27 --repartir=6` para uno solo).
+
 | Caso | Resultado |
 | --- | --- |
 | Dos entrenadores (27 y 31), individual por puesto | Se ve lo mismo en los dos juegos: elección, turnos y final |
 | Combate de la historia de verdad (Benigno, mapa 262), retenido con su guion | Ganado. Experiencia a los dos, 1200 de premio a cada uno, y el guion del retado sigue |
 | Perder | Los dos van a curarse y pagan. Hacen falta tres datos (abajo, «El final») |
-| Un entrenador solo en los dos puestos, con dos Pokémon | Funciona, con seis palabras cambiadas en `DllBattle`. No se ha jugado hasta el final |
+| Un entrenador solo en los dos puestos, con dos Pokémon | Funciona, con cinco palabras cambiadas en `DllBattle`. No se ha jugado hasta el final |
 | Un entrenador solo con un Pokémon | El segundo puesto sale con uno sin datos («Nv. 999»). Hay que prestarle otro, como en la 5.ª generación (`spareFor`) |
 | Cortar la conexión a medias | Los dos vuelven a un estado guardado con el combate retenido (1,1 s los dos a la vez): el retado lo pelea a solas y el compañero queda libre en el mapa |
 
@@ -71,4 +73,4 @@ Se cambian en el programa, con el mapa en marcha, por `ldr pc, [pc, #-4]` y la d
 
 - El resultado solo lo escribe quien decide. Al compañero le queda el 1 con el que nace: **antes del paso 5** hay que copiarle `+0x11C` y, si se ha perdido, `+0x118`; sin eso cobra el premio.
 - Al compañero no le espera ningún guion, y perdiendo así el juego se reinicia. Con un 1 en `+0x29` del evento, el paso 5 abre el evento del propio juego que lleva a curarse.
-- Con el rival declarado como entrenador, la experiencia y el premio los da el juego a los dos y se quedan en la partida: no hace falta repartirlos aparte, como en la 5.ª generación.
+- Con el rival declarado como entrenador, la experiencia y el premio los da el juego a los dos y se quedan en la partida. **Cada juego calcula la de los suyos con su propio ajuste** del reparto (ADR 0044): con el reparto encendido solo en uno, solo suben los que no combaten de ese. No hace falta mandarla ni repartirla aparte, como en la 5.ª generación.

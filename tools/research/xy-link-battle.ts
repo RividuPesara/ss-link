@@ -2,8 +2,9 @@
 // consolas contra dos entrenadores de Pokémon X e Y, con el conector de xy-link-game.ts en lugar de la red del juego.
 // Uso: pnpm --filter @ss-link/tools exec tsx research/xy-link-battle.ts <romA> <savA> <romB> <savB> <carpeta-capturas> [opciones]
 // --entrenadores=27,31 · --equipo=2 · --movimiento=157 · --caso=normal|gana|perder|irse · --rival=1 (cómo se declara: 1 entrenador, 2 conexión)
-// --rivales=1 (cuántos lleva cada uno; 0, los suyos)
-// --escena=262,2,16509:1 (mapa, guion de la casilla y variables) · --repartir=1 (con cuántos se queda el primer lado; 0, los dos enteros)
+// --rivales=0 (cuántos lleva cada uno; 0, los suyos) · --reparto=100,0 (la experiencia de los que no combaten, en cada juego)
+// --escena=262,2,16509:1 (mapa, guion de la casilla y variables) · --repartir=1 (con cuántos se queda el primer lado; 0, los dos enteros; sin ella, no se rehace la preparación)
+// --cambiados=1 (el X es el compañero) · --convertir=0 (cada uno juega el suyo) · --cerrar=8 (con `irse`, el paso del evento del compañero) · --marcas=0 (del evento)
 // --fotogramas=12000 (el límite) · --cada=600 (entre capturas) · --paso=2 (fotogramas entre entregas)
 import { type ChildProcess, fork } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
@@ -56,6 +57,9 @@ class Game {
   kill = () => this.child.kill();
 }
 
+/** `--reparto=100,0`: la parte de la experiencia para los demás del equipo, en cada juego. */
+const shares = option('reparto', '').split(',').filter(Boolean).map(Number);
+
 async function main() {
   mkdirSync(shots, { recursive: true });
   const games = option('cambiados', '') ? [new Game('A', 0, romB, savB), new Game('B', 1, romA, savA)] : [new Game('A', 0, romA, savA), new Game('B', 1, romB, savB)];
@@ -66,7 +70,7 @@ async function main() {
     await each((g) => g.ready);
     console.timeEnd('hasta el mapa');
     console.log(JSON.stringify(await each((g) => g.ask({ op: 'boot', team: { size: Number(option('equipo', '2')), move: Number(option('movimiento', '157')), weak: scene === 'perder', swap: g.id === 1 } }))));
-    console.log(JSON.stringify(await each((g) => g.ask({ op: 'install', id: g.id }))));
+    console.log(JSON.stringify(await each((g) => g.ask({ op: 'install', id: g.id, share: shares[g.id] }))));
     const [map, tile, ...vars] = option('escena', '').split(',');
     const began = { op: 'start', trainers, foes: Number(option('rivales', '0')), flags: Number(option('marcas', '0')) } as const;
     // Con --escena, el de A es un combate de la historia con su guion, y a B se le crea el mismo.
