@@ -3,7 +3,9 @@ import { WILD_ENCOUNTERS, type WildEncounters, type WildHere } from '@ss-link/fa
 import { expect, test } from 'vitest';
 import { gen6Engine } from '../index';
 import { FakeGame } from '../test/fake-game';
+import { lz11File } from '@ss-link/system-3ds/testing';
 import { archive, fakeRom, mapFile, maps, ROM_FILES } from '../test/fake-rom';
+import { parseMap } from './table';
 
 /** Los datos de una especie: lo que lleva. */
 const species = (common = 0, rare = 0) => {
@@ -88,6 +90,28 @@ test('un mapa sin tabla no tiene salvajes; una que no cuadra no se enseña', asy
   bad.here();
   await new Promise((r) => setTimeout(r, 30));
   expect(bad.here()).toEqual({ unavailable: true, reason: 'No se pueden leer los salvajes de este mapa' });
+});
+
+test('si la ROM falla al leer el mapa actual, se vuelve a intentar', async () => {
+  const { wild, rom } = open(romWith({ 259: mapFile({ grass: { kind: 1, slots: LAND } }) }));
+  rom.broken = true;
+  wild.here();
+  await new Promise((r) => setTimeout(r, 30));
+  rom.broken = false;
+  expect((await read(wild)).groups).toHaveLength(1);
+});
+
+test('una tabla cortada o con niveles que no pueden ser no se lee', () => {
+  const grass = (min: number, max: number) => mapFile({ grass: { kind: 1, slots: times(12, [659, min, max] as const) } });
+  expect(parseMap(grass(2, 4))).toHaveLength(1);
+  for (const [min, max] of [[0, 4], [5, 4], [5, 101]]) expect(parseMap(grass(min, max)), `${min}-${max}`).toBeNull();
+  expect(parseMap(grass(2, 4).subarray(0, 40))).toBeNull();
+  const short = new Uint8Array(0x100); // la tabla acabaría fuera del archivo
+  const view = new DataView(short.buffer);
+  view.setUint16(0, 0x4f5a, true);
+  view.setUint32(0x10, 0x30, true);
+  view.setUint32(0x14, 0x30 + 0x188, true);
+  expect(parseMap(lz11File(short))).toBeNull();
 });
 
 test('todos los mapas, una sola vez; sin los que no tienen', async () => {
