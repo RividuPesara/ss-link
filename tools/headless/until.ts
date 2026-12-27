@@ -6,15 +6,16 @@ export type { Reading };
 
 export type Condition =
   | { kind: 'map'; mapId?: number }
+  | { kind: 'position' }
   | { kind: 'battle' }
   | { kind: 'battle-end' }
   | { kind: 'other-map' }
   | ({ kind: 'at' } & Place);
 
-const VALID = 'map, map:<mapa>, other-map, at:<mapa>,<x>,<y>, battle, battle-end';
+const VALID = 'position, map, map:<mapa>, other-map, at:<mapa>,<x>,<y>, battle, battle-end';
 
 export function parseCondition(text: string): Condition {
-  if (text === 'map' || text === 'battle' || text === 'battle-end' || text === 'other-map') return { kind: text };
+  if (text === 'position' || text === 'map' || text === 'battle' || text === 'battle-end' || text === 'other-map') return { kind: text };
   const map = /^map:(\d+)$/.exec(text);
   if (map) return { kind: 'map', mapId: Number(map[1]) };
   const at = /^at:(\d+),(\d+),(\d+)$/.exec(text);
@@ -52,12 +53,14 @@ const HOLD_END = 120;
 
 /** Lo que hace falta para la condición y este juego no sabe decir, o null. */
 function missing({ kind }: Condition, { free, battle }: Reading): string | null {
+  if (kind === 'position') return null;
   const needed = kind === 'battle' || kind === 'battle-end' ? battle : free;
   return typeof needed === 'object' ? needed.reason : null;
 }
 
 function holds(c: Condition, now: Reading, start: Reading): boolean {
   const { free, battle, place } = now;
+  if (c.kind === 'position') return place !== null;
   if (c.kind === 'battle') return battle === true;
   if (c.kind === 'battle-end') return battle === false;
   if (free !== true) return false;

@@ -37,6 +37,15 @@ describe('parseCondition', () => {
 });
 
 describe('runUntil', () => {
+  test('position espera una posición aunque el motor no sepa si se puede andar', async () => {
+    const free = { reason: 'sin control del personaje' };
+    const g = game({ 0: reading({ free }), 100: reading({ free, place: at(2) }) });
+    await runUntil(until('position', 500, [['A']]), g.io);
+    expect(g.frame()).toBeGreaterThanOrEqual(130);
+    expect(g.pressed.every((p) => p.frame < 100)).toBe(true);
+    await expect(runUntil(until('map'), g.io)).rejects.toThrow(/sin control/);
+  });
+
   test('pulsa hasta que el personaje responde, y ahí deja de pulsar', async () => {
     const g = game({ 0: reading(), 200: reading({ free: true, place: at(1) }) });
     await runUntil(until('map', 1000, [['A']]), g.io);

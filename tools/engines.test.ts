@@ -49,3 +49,10 @@ test('ninguna herramienta elige el motor a mano', () => {
   const direct = files.filter((f) => /from '@ss-link\/engine-/.test(readFileSync(join(__dirname, f), 'utf8')));
   expect(direct).toEqual(['engines.ts']);
 });
+
+test.each(['x', 'y'])('%s explica qué falta sin recurrir a las ayudas de DS', (id) => {
+  const match6 = match('pokemon-gen6', id);
+  expect(() => testing(match6, 'testCommands')).toThrow(/combate.*X e Y/);
+  expect(() => testing(match6, 'travel')).toThrow(/mapa.*X e Y/);
+  expect(() => testing(match6, 'savesTest')).toThrow(/partida.*X e Y/);
+});

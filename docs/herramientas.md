@@ -19,7 +19,7 @@ pnpm --filter @ss-link/tools headless -- "ruta/a/la.rom.nds" copia.sav salida to
 pnpm --filter @ss-link/tools scan -- salida 16 runA-a sube runA-b sube runA-c igual runA-d
 ```
 
-Con una ROM de **3DS**, la partida es el archivo `main` de su carpeta, `touch` va de 0 a 319 y de 0 a 239, y cada `dump` son varios archivos, uno por zona de memoria en uso, con su dirección en el nombre. `until` no vale: el motor de X e Y aún no sabe cuándo se puede andar ni cuándo hay un combate. Tras guardar en el juego, espera 50 fotogramas antes de un paso `save`: hasta entonces da la partida anterior. Para comprobar una dirección, `--leer=<dirección>:<bytes>` la enseña en cada captura (también en DS). Con `plan-xy.json`, Pokémon Y entra al mapa y anda un poco:
+Con una ROM de **3DS**, la partida es el archivo `main` de su carpeta, `touch` va de 0 a 319 y de 0 a 239, y cada `dump` son varios archivos, uno por zona de memoria en uso, con su dirección en el nombre. Usa `{"until":"position","press":"A"}` para cargar la partida. El motor de X e Y recuerda la última posición incluso en menús y combates. Todavía no sabe cuándo se puede andar (`map`) ni cuándo hay un combate (`battle`). Tras guardar en el juego, espera 50 fotogramas antes de un paso `save`: hasta entonces da la partida anterior. Para comprobar una dirección, `--leer=<dirección>:<bytes>` la enseña en cada captura (también en DS). Con `plan-xy.json`, Pokémon Y entra al mapa y anda un poco:
 
 ```bash
 pnpm --filter @ss-link/tools headless -- "ruta/a/la.rom.3ds" copia-de-main salida tools/headless/plan-xy.json --leer=0x005E9E90:4
@@ -59,7 +59,7 @@ Lo que tarda el juego en llegar a un sitio cambia con la partida y el idioma, y 
 ]
 ```
 
-- **Condiciones**: `map` (el personaje está en el mapa y responde: sin diálogos, menús ni puertas), `map:33` (en ese mapa), `other-map` (en uno distinto del de ahora), `at:33,120,45` (mapa y casilla), `battle` y `battle-end`.
+- **Condiciones**: `position` (hay una posición, aunque el personaje no responda), `map` (el personaje está en el mapa y responde: sin diálogos, menús ni puertas), `map:33` (en ese mapa), `other-map` (en uno distinto del de ahora), `at:33,120,45` (mapa y casilla), `battle` y `battle-end`.
 - **`press`** es opcional y se repite mientras espera. La coma alterna (`LEFT,RIGHT`, para pasear por la hierba) y `+` pulsa a la vez (`B+LEFT`). En cuanto se cumple la condición deja de pulsar. `frames` (6, o 24 al andar) y `after` (20) son lo que dura cada pulsación y su pausa.
 - **`max`** (3600, un minuto de juego) corta la espera: la herramienta falla y deja una captura `parado-<paso>` con lo que lee el motor.
 

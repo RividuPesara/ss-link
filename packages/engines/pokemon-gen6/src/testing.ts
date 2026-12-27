@@ -1,0 +1,34 @@
+// Ayudas de tools/ (ADR 0003). El motor solo lee el equipo y la posición, los textos y los iconos.
+const battle = { ausente: 'Falta leer el combate en curso en Pokémon X e Y' };
+const map = { ausente: 'Falta preparar el mapa y sus personajes en Pokémon X e Y' };
+const story = { ausente: 'Falta preparar partidas para probar la historia en Pokémon X e Y' };
+const team = { ausente: 'El motor aún no puede modificar el equipo en Pokémon X e Y' };
+const data = { ausente: 'Faltan los datos de prueba de Pokémon X e Y' };
+
+export const testCommands = battle;
+export const battleTeam = battle;
+export const sharingTeam = battle;
+export const rematchTest = battle;
+export const commandProgram = battle;
+export const allowTestTeam = team;
+export const setTeam = team;
+export const monField = team;
+export const arriveAt = map;
+export const createOverworld = map;
+export const freeProbe = map;
+export const friendsTest = map;
+export const installInteraction = map;
+export const mapChecks = map;
+export const mapProgram = map;
+export const mapSamples = map;
+export const setRepel = map;
+export const travel = map;
+export const watchField = map;
+export const savesTest = story;
+export const storyTest = story;
+export const storyProgram = story;
+export const gameCommands = data;
+export const dataForMatch = data;
+export const isComplete = data;
+export const testData = data;
+export const iconTest = { ausente: 'Los iconos de Pokémon X e Y se comprueban con n3ds' };
