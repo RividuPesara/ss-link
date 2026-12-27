@@ -151,7 +151,7 @@ describe('startSession', () => {
     const log: string[] = [];
     const s = startSession(identity(null), plugins({ features: [feature('f', [CAP], log), feature('g', [], log)] }), new PortRegistry());
     expect(s.features).toEqual([
-      { id: 'f', name: 'F', available: false, reason: 'Ningún plugin ofrece test.cap' },
+      { id: 'f', name: 'F', available: false, reason: 'No se puede en este juego' },
       { id: 'g', name: 'G', available: true },
     ]);
     expect(log).toEqual(['feature:g']);
@@ -216,7 +216,7 @@ describe('puertos y fallos de los plugins', () => {
     const all = plugins({ features: [{ ...feature('d', []), requiresPorts: [DISCORD] }, feature('f', [CAP]), broken] });
     const s = startSession(identity, all, new PortRegistry(), 'en');
     expect(s.ctx.locale).toBe('en');
-    expect(s.features.map((f) => f.reason)).toEqual(['Needs feature.discord, which is not available on this platform', 'No plugin offers test.cap', 'Failed to start: boom']);
+    expect(s.features.map((f) => f.reason)).toEqual(['Needs feature.discord, which is not available on this platform', 'Not possible in this game', 'Failed to start: boom']);
     expect(startSession(identity, plugins(), new PortRegistry()).ctx.locale).toBe('es');
   });
 

@@ -34,6 +34,6 @@ export class CapabilityRegistry {
   get<T>(key: Key<T>): T | Unavailable {
     const entry = this.providers.get(key.id) ?? {};
     const candidates = [entry.engine, entry.family].filter((c) => c !== undefined) as (T | Unavailable)[];
-    return candidates.find((c) => !isUnavailable(c)) ?? candidates[0] ?? unavailable(texts[this.locale].noPlugin(key.id));
+    return candidates.find((c) => !isUnavailable(c)) ?? candidates[0] ?? unavailable(texts[this.locale].noPlugin);
   }
 }

@@ -36,6 +36,14 @@ describe('gameWarnings', () => {
     expect(gameWarnings({ locale: 'es', level: 'exact', features: [{ ...friendsOnMap, available: false }] })).toEqual(['Amigos en el mapa: no está disponible.']);
   });
 
+  test('las que comparten motivo, en una sola línea', () => {
+    const reason = 'Todavía no se puede en Pokémon X e Y';
+    const [items, wild] = [{ id: 'item-panel', name: 'Objetos' }, { id: 'wild-panel', name: 'Salvajes' }].map((f) => ({ ...f, available: false, reason }));
+    const features = [{ ...friendsOnMap, available: false, reason: 'Otro motivo' }, items, team, wild];
+    expect(gameWarnings({ locale: 'es', level: 'exact', features })).toEqual(['Amigos en el mapa: Otro motivo.', 'Objetos y Salvajes: Todavía no se puede en Pokémon X e Y.']);
+    expect(gameWarnings({ locale: 'en', level: 'exact', features })[1]).toContain(' and ');
+  });
+
   test('un motivo que ya acaba en punto no lleva otro', () => {
     const off = { ...friendsOnMap, available: false, reason: 'No va.' };
     expect(gameWarnings({ locale: 'es', level: 'exact', features: [off] })).toEqual(['Amigos en el mapa: No va.']);

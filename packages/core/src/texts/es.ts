@@ -1,5 +1,5 @@
 export const es = {
-  noPlugin: (capability: string) => `Ningún plugin ofrece ${capability}`,
+  noPlugin: 'No se puede en este juego',
   needsPort: (port: string) => `Necesita ${port}, que no existe en esta plataforma`,
   failedToStart: (why: string) => `Error al activarse: ${why}`,
   noMessage: 'error sin mensaje',
