@@ -54,7 +54,8 @@ describe('las pruebas que tocan', () => {
       expect(tests('tools/n3ds/aids.ts')).toContain(id);
       expect(systemOf(id)).toBe('3ds');
     }
-    for (const file of ['party-care', 'repel']) expect(tests(`packages/families/pokemon/src/${file}.ts`), file).toContain('EK2A:aids-xy');
+    for (const file of ['map-file', 'wild/table', 'wild/special']) expect(tests(`packages/engines/pokemon-gen6/src/${file}.ts`), file).toEqual(['EK2A:n3ds', 'EK2A:aids-xy', 'EKJA:n3ds', 'EKJA:aids-xy']);
+    for (const file of ['party-care', 'repel']) expect(tests(`packages/families/pokemon/src/${file}.ts`), file).toEqual(expect.arrayContaining(['CPUS:ganar', 'EK2A:aids-xy', 'EKJA:aids-xy']));
   });
 
   test('la 3DS, en X y en Y, sin las pruebas de DS', () => {

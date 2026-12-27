@@ -28,6 +28,9 @@ const STEPS = 60;
 /** Fotogramas desde que se abre el aviso de guardar en los que se mira si ya está todo escrito. */
 const WRITING = { from: 20, to: 200 };
 
+/** Lo que cambia el aviso de una vez a otra sin tocar nada: se abre algún fotograma antes o después, y se mira cada cinco. */
+const JITTER = 10;
+
 /** Dónde sale el texto del aviso de guardar, en la imagen entera. */
 const NOTICE = { x: 48, y: 252, width: 290, height: 32 };
 /** Cuánto hay escrito en él: sus píxeles blancos. */
@@ -118,9 +121,10 @@ async function main(): Promise<void> {
     return WRITING.from + 5 * (written.indexOf(Math.max(...written)) + 1);
   };
   const [slow, fast] = [await opening(false), await opening(true)];
-  check(fast < slow, `el aviso de guardar, escrito entero a los ${fast} fotogramas, y sin la opción, a los ${slow}`);
+  const letterByLetter = (frames: number) => Math.abs(frames - slow) <= JITTER;
+  check(fast < slow - JITTER, `el aviso de guardar, escrito entero a los ${fast} fotogramas, y sin la opción, a los ${slow}`);
   const again = await opening(false);
-  check(again === slow, `y al apagarla, con un estado cargado, otra vez a los ${again}`);
+  check(letterByLetter(again) && again > fast, `y al apagarla, con un estado cargado, otra vez a los ${again}`);
   instant = true;
   await run(5);
   const withText = emu.saveState()!;
@@ -128,7 +132,8 @@ async function main(): Promise<void> {
   await back();
   emu.loadState(withText);
   await run(5);
-  check((await opening(false)) === slow, 'un estado guardado con ella puesta se pone al día');
+  const updated = await opening(false);
+  check(letterByLetter(updated) && updated > fast, `un estado guardado con ella puesta se pone al día: a los ${updated}`);
 
   // La cura.
   await back();

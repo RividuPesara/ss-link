@@ -58,7 +58,7 @@ const RULES: Rule[] = [
   { files: /^(tools\/overworld\/xy\.|packages\/systems\/3ds\/src\/(camera|heap)\.)/, tests: [...on(Y, 'overworld-xy'), ...on(X, 'overworld-xy')] },
   { files: /^packages\/engines\/pokemon-gen6\/src\/overworld\//, tests: [...on(Y, 'overworld-xy', 'aids-xy'), ...on(X, 'overworld-xy', 'aids-xy')] },
 
-  { files: /^(tools\/n3ds\/aids|packages\/engines\/pokemon-gen6\/src\/(party-care|repel|instant-text|map-file)|packages\/engines\/pokemon-gen6\/src\/wild\/(special|table))\./, tests: [...on(Y, 'aids-xy'), ...on(X, 'aids-xy')] },
+  { files: /^(tools\/n3ds\/aids|packages\/engines\/pokemon-gen6\/src\/(party-care|repel|instant-text))\./, tests: [...on(Y, 'aids-xy'), ...on(X, 'aids-xy')] },
 
   // Cada herramienta, a sí misma.
   { files: /^tools\/duo-battle\//, tests: [...on(HG, 'ganar', 'solo', 'sala', 'salvaje', 'reparto'), ...on(BW, 'ganar')] },
@@ -127,7 +127,7 @@ const RULES: Rule[] = [
   { files: /^packages\/families\/pokemon\/src\/gen4\//, tests: GEN4 },
   { files: /^packages\/families\/pokemon\/src\/gen5\/(msg|text5)\./, tests: [...GENERAL[BW], ...on(Y, 'n3ds')] },
   { files: /^packages\/families\/pokemon\/src\/gen5\//, tests: GENERAL[BW] },
-  { files: /^packages\/families\/pokemon\/src\/(party-care|repel)\./, tests: [...on(HG, 'ganar'), ...on(BW, 'ganar'), ...on(Y, 'aids-xy'), ...on(X, 'aids-xy')], look: LOOK.app },
+  { files: /^packages\/families\/pokemon\/src\/(party-care|repel)\./, tests: [...WIDE, ...on(Y, 'aids-xy'), ...on(X, 'aids-xy')], look: LOOK.app },
   { files: /^packages\/families\/pokemon\/src\/exp\./, tests: [...on(HG, 'reparto', 'ganar'), ...on(BW, 'reparto')] },
   { files: /^packages\/features\/[^/]+\/src\/(ui|desktop)\//, look: LOOK.app },
   { files: /^packages\/features\/friend-panel\//, tests: [...on(HG, 'sala', 'sala-corte', 'sala-salvaje', 'sala-liga', 'solo-app'), ...on(BW, 'sala')], look: LOOK.app },
@@ -140,6 +140,7 @@ const RULES: Rule[] = [
   { files: /^packages\/adapters\/libretro-desktop\//, tests: [...WIDE, ...on(HG, 'states')] },
   // Lo que usa el mapa y además lo demás.
   { files: /^packages\/(engines\/pokemon-gen6\/(versions\/|src\/(game|readers|rom-files)\.)|systems\/3ds\/src\/(game-call|code-hooks|own-memory|arm-asm|arm-finder|program)\.)/, tests: [...on(Y, 'n3ds', 'overworld-xy', 'aids-xy'), ...on(X, 'n3ds', 'overworld-xy', 'aids-xy')] },
+  { files: /^packages\/engines\/pokemon-gen6\/src\/(map-file|wild\/(special|table))\./, tests: [...on(Y, 'n3ds', 'aids-xy'), ...on(X, 'n3ds', 'aids-xy')] },
   { files: /^packages\/(systems\/3ds|engines\/pokemon-gen6|families\/pokemon\/src\/gen6)\//, tests: [...on(Y, 'n3ds'), ...on(X, 'n3ds')] },
   { files: /^apps\/desktop\/src\/engine\/sound/, look: LOOK.sound },
   { files: /^apps\/desktop\/src\/engine\//, tests: on(HG, 'states'), look: LOOK.app },
