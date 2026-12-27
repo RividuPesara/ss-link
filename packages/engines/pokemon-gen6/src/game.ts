@@ -45,6 +45,58 @@ export const program = {
     map: 0x18,
     /** X, altura y Z, en coma flotante. */
     position: 0x38,
+    /** El puntero al evento en marcha (hablar, el menú, una puerta): 0 si el jugador puede moverse. */
+    event: 0x0c,
+    facing: 0x1c,
+  },
+  /** En quien mueve al jugador: el gestor de personajes, una marca que lleva mientras corre y cómo va (`FORMS`). */
+  controller: { manager: 0x08, flags: 0x20, running: 0x20, form: 0x24 },
+  /**
+   * Los personajes del mapa. En el gestor: la cámara, los huecos y cuántos hay. Fuente: RE-DEX (MIT),
+   * `docs/re/x-field-move-models.md`, y lo que se vio en el juego (#449).
+   */
+  map: {
+    camera: 0x18,
+    /** En la cámara, la matriz con la que se dibuja. */
+    matrix: 0xb94,
+    slots: 0x1490,
+    slotCount: 0x1494,
+    character: {
+      size: 0xaa8,
+      status: 0x04,
+      /** Está en uso; ya montado, se puede mover; no choca con nadie. */
+      used: 1,
+      ready: 2,
+      noCollision: 0x100,
+      more: 0x08,
+      /** No se guarda en la partida. */
+      unsaved: 0x10_0000,
+      /** Su número y, en la misma palabra, su zona. */
+      id: 0x0c,
+      model: 0x10,
+      /** Cómo está puesto, y dentro, dónde: X, altura y Z. */
+      transform: 0xe8,
+      transformSize: 0x2c,
+      position: 0x04,
+      /** Lo que está haciendo, hacia dónde mira, y si ya ha acabado (2). */
+      action: 0x8fc,
+      facing: 0x8fe,
+      actionState: 0x900,
+      finished: 2,
+    },
+    /** Sin moverse del sitio: quieto, andar (dura 16 fotogramas) y correr (8). */
+    actions: { stand: 0, walk: 26, run: 27 },
+    /** El modelo que lleva el jugador. */
+    looks: { 2: 'boy', 1: 'girl' } as Partial<Record<number, 'boy' | 'girl'>>,
+    /**
+     * Con qué modelo se ve a un amigo: Xavier y Serena como rivales, sin gorro. Los del jugador no valen: su ropa ocupa
+     * 2,35 MB por cada conjunto distinto, y con dos el juego se queda sin memoria y se para.
+     */
+    models: { boy: 147, girl: 148 },
+    /** El primer montón de memoria del juego, los dos de los que salen los modelos y lo que tiene que quedar libre para uno más. */
+    heaps: { root: 0x1400_0038, needs: { 0x14b: 0x34000, 0x14c: 0x24000 } as Record<number, number> },
+    /** Huecos que se le dejan siempre al juego: al entrar en una zona crea a los suyos, y sin sitio se para. */
+    spare: 6,
   },
   /** En los datos de la partida, el idioma en que se juega: el que se eligió al empezarla. */
   language: 0x129dd,
@@ -90,8 +142,8 @@ export const archives = {
   messages: { 1: 'a/0/7/2', 2: 'a/0/7/4', 3: 'a/0/7/5', 4: 'a/0/7/6', 5: 'a/0/7/7', 7: 'a/0/7/8', 8: 'a/0/7/9' } as Partial<Record<number, string>>,
   /** Cada lista: su archivo en el paquete y cuántos textos tiene. */
   texts: { move: { file: 13, count: 618 }, ability: { file: 34, count: 189 }, item: { file: 96, count: 718 }, place: { file: 72, count: 170 } },
-  /** Los datos de cada mapa; `table`, el archivo que junta los de todos, de `size` bytes cada uno, con el número de su sitio en `place`. */
-  maps: { archive: 'a/0/1/2', table: 360, count: 360, size: 56, place: 0x1c, placeMask: 0x1ff },
+  /** Los datos de cada mapa; `table`, el archivo que junta los de todos, de `size` bytes cada uno, con el número de su sitio en `place`, el de su trozo de mundo en `matrix` y, en `sky`, si está al aire libre. */
+  maps: { archive: 'a/0/1/2', table: 360, count: 360, size: 56, place: 0x1c, placeMask: 0x1ff, matrix: 0x02, sky: 0x20, skyFlag: 0x2000 },
   /** Los iconos. Cuál es el de cada Pokémon lo dice el código del juego (`0x0053EA98`): está copiado en `icons.json`. */
   icons: 'a/0/9/3',
 } as const;

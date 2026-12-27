@@ -1,9 +1,11 @@
-import { CapabilityRegistry, type CoreEvents, EventBus, isUnavailable, type Locale, MEMORY, PortRegistry, type SessionContext, WIDE_VIEW } from '@ss-link/core';
-import { BATTLE, type BattleReader, OVERWORLD, PARTY, POKEDEX, type Pokedex, POSITION, STORY } from '@ss-link/family-pokemon';
+import { CapabilityRegistry, type CoreEvents, EventBus, isUnavailable, type Locale, MEMORY, PortRegistry, ROM, type SessionContext, WIDE_VIEW } from '@ss-link/core';
+import { BATTLE, type BattleReader, type Overworld, OVERWORLD, PARTY, POKEDEX, type Pokedex, POSITION, REPEL, STORY } from '@ss-link/family-pokemon';
 import { rawPk6 } from '@ss-link/family-pokemon/testing';
+import { cartridge, garcFile } from '@ss-link/system-3ds/testing';
 import { describe, expect, test } from 'vitest';
 import { gen6Engine } from './index';
 import { FakeGame } from './test/fake-game';
+import { BLOCK, FakeMap } from './test/fake-map';
 import { loadVersions, parseVersions } from './versions';
 
 const Y = '530b51e972e52adccde5b33943897bbeece74a80';
@@ -30,18 +32,19 @@ describe('identificación (ADR 0008)', () => {
 
   test('una dirección mal escrita en los datos de una versión no pasa', () => {
     const { gameId, gameCode } = loadVersions()[0];
-    const raw = { id: 'v', label: 'V', sha1: 'ABC', gameId, gameCode, gamePointer: '0x1', modulesPointer: '0x2', gameDataClass: '0x3', pokemonClass: '0x4', characterClass: '0x5' };
+    const raw = { id: 'v', label: 'V', sha1: 'ABC', gameId, gameCode, gamePointer: '0x1', modulesPointer: '0x2', gameDataClass: '0x3', pokemonClass: '0x4', characterClass: '0x5', loopSite: '0x6', loopStep: '0x7' };
     expect(parseVersions([raw])[0]).toMatchObject({ sha1: 'abc', gamePointer: 1 });
     expect(() => parseVersions([{ ...raw, modulesPointer: '' }])).toThrow(/modulesPointer/);
     expect(() => parseVersions([{ ...raw, gameCode: 'AAAA' }])).toThrow(/gameId/);
   });
 });
 
-function open(game: FakeGame | null = new FakeGame(), identity = rom(Y, 'EK2A'), locale: Locale = 'es') {
+function open(game: FakeGame | null = new FakeGame(), identity = rom(Y, 'EK2A'), locale: Locale = 'es', file?: Uint8Array) {
   const match = gen6Engine.identify(identity)!;
   const capabilities = new CapabilityRegistry();
   const ports = new PortRegistry();
   if (game) ports.set(MEMORY, game.memory);
+  if (file) ports.set(ROM, { read: async (at: number, length: number) => file.slice(at, at + length) });
   const ctx: SessionContext = { locale, rom: identity, match, capabilities, ports, events: new EventBus<CoreEvents>(), memory: () => null };
   const active = gen6Engine.activate(ctx, match);
   const read = <T>(cap: { read(): T } | { unavailable: true; reason: string }) => ('read' in cap ? cap.read() : cap);
@@ -167,9 +170,31 @@ describe('la posición', () => {
   });
 });
 
+describe('los amigos en el mapa', () => {
+  const table = new Uint8Array(360 * 56);
+  new DataView(table.buffer).setUint16(259 * 56 + 2, 2, true);
+  new DataView(table.buffer).setUint16(259 * 56 + 0x20, 0x6c01, true);
+  const from = 0x0010_0000;
+  const file = cartridge({
+    program: { code: { from, pages: 0x43c, size: BLOCK - from }, data: { from: 0x005a_6000, pages: 0x1c, size: 0x1b000 }, zeros: 0x100 },
+    files: { 'a/0/1/2': garcFile([...Array.from({ length: 360 }, () => new Uint8Array(4)), table]) },
+  });
+
+  test('con la ROM, se ofrecen: lo que hace falta de ella se lee aparte', async () => {
+    const { capabilities } = open(new FakeMap(), undefined, 'es', file);
+    const overworld = capabilities.get(OVERWORLD) as Overworld;
+    expect(overworld.self()).toBe('away');
+    await expect.poll(() => overworld.self()).toMatchObject({ world: 'kalos', mapId: 259, area: 2 });
+  });
+
+  test('sin ROM no se puede, y se dice', () => {
+    expect(open(new FakeMap()).capabilities.get(OVERWORLD)).toEqual(absent('ROM'));
+  });
+});
+
 describe('lo que aún no hay', () => {
   test('se dice, en el idioma de la app', () => {
-    for (const key of [OVERWORLD, STORY, WIDE_VIEW]) {
+    for (const key of [REPEL, STORY, WIDE_VIEW]) {
       expect(open().capabilities.get<unknown>(key), key.id).toEqual(absent('Pokémon X e Y'));
       expect(open(undefined, undefined, 'en').capabilities.get<unknown>(key), key.id).toEqual(absent('Pokémon X and Y'));
     }

@@ -8,6 +8,7 @@ import { games } from './game';
 import { ENGINE_ID, identifyGen6 } from './identify';
 import { learnsets } from './learnsets';
 import { gameLanguage } from './language';
+import { createOverworld, type MapSupport, readMapSupport } from './overworld/overworld';
 import { partyReader, pokedex, positionReader, readLanguage, whereIs } from './readers';
 import { repairSave, stuckWatch } from './save-repair';
 import { spriteReader } from './sprites';
@@ -22,11 +23,11 @@ const versions = loadVersions();
 
 /** Lo que aún no hace este motor. */
 const NOT_YET = [
-  DUO_BATTLE, EXP_SHARE, FRIEND_INTERACTION, INSTANT_TEXT, LEVEL_CAP, MAP_ITEMS, ON_SCREEN, OVERWORLD, PARTY_CARE,
+  DUO_BATTLE, EXP_SHARE, FRIEND_INTERACTION, INSTANT_TEXT, LEVEL_CAP, MAP_ITEMS, PARTY_CARE,
   PLAYER_BATTLE, REMATCH, REPEL, STORY, WIDE_VIEW, WILD_ENCOUNTERS,
 ];
 
-/** Motor Pokémon (6.ª generación): X e Y. Solo lee el juego y su ROM: todavía no escribe nada. */
+/** Motor Pokémon (6.ª generación): X e Y. Solo lee el juego y su ROM, menos los amigos en el mapa, que ejecutan código en él. */
 export const gen6Engine: EnginePlugin = {
   kind: 'engine',
   games,
@@ -45,8 +46,13 @@ export const gen6Engine: EnginePlugin = {
     const rom = ctx.ports.get(ROM) ?? unavailable(t.noRom);
     const language = gameLanguage(() => ('version' in game ? readLanguage(game) : null), ctx.events);
     const watch = stuckWatch(() => ('version' in game ? whereIs(game) : null));
+    let map: MapSupport | null | undefined;
+    if (!('unavailable' in rom)) void readMapSupport(rom).then((read) => (map = read));
+    const overworld = 'unavailable' in rom ? rom : 'version' in game ? createOverworld(game, () => map) : game;
     const provided = [
       ctx.capabilities.provide(BATTLE, 'version' in game ? battleReader(game) : game, 'engine'),
+      ctx.capabilities.provide(ON_SCREEN, overworld, 'engine'),
+      ctx.capabilities.provide(OVERWORLD, overworld, 'engine'),
       ctx.capabilities.provide(PARTY, 'version' in game ? partyReader(game) : game, 'engine'),
       ctx.capabilities.provide(POKEDEX, 'version' in game ? pokedex(game) : game, 'engine'),
       ctx.capabilities.provide(POSITION, 'version' in game ? positionReader(game) : game, 'engine'),

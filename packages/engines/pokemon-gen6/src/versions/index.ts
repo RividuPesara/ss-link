@@ -18,9 +18,12 @@ export interface GameVersion {
   gameDataClass: number;
   pokemonClass: number;
   characterClass: number;
+  /** El salto del bucle principal que el juego da en cada vuelta, y a qué función va: de ahí se le piden las cosas (ADR 0074). */
+  loopSite: number;
+  loopStep: number;
 }
 
-const ADDRESSES = ['gamePointer', 'modulesPointer', 'gameDataClass', 'pokemonClass', 'characterClass'] as const;
+const ADDRESSES = ['gamePointer', 'modulesPointer', 'gameDataClass', 'pokemonClass', 'characterClass', 'loopSite', 'loopStep'] as const;
 type Address = (typeof ADDRESSES)[number];
 type VersionJson = Omit<GameVersion, Address> & Record<Address, string>;
 

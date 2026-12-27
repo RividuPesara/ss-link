@@ -12,9 +12,9 @@ const GAME_DATA = 0x08c6_727c;
 const PARTY = 0x08ce_1c5c;
 const MONS = 0x08ce_1ca8;
 const FIELD_DATA = 0x0818_20f0;
-const CONTROLLER = 0x084b_fc14;
+export const CONTROLLER = 0x084b_fc14;
 const PLAYER = 0x08d0_591c;
-const SNAPSHOT = FIELD_DATA + 0x7e4;
+export const SNAPSHOT = FIELD_DATA + 0x7e4;
 
 export interface Place {
   map: number;
@@ -116,15 +116,21 @@ export class FakeGame {
 
   otherProgram = () => this.w32(GAME_DATA, 0x1234_5678);
 
+  /** Si esas direcciones están en uso. */
+  protected used = (address: number, length: number) => Array.from({ length: ((address + length - 1) >>> 12) - (address >>> 12) + 1 }, (_, i) => (address >>> 12) + i).every((page) => this.pages.has(page));
+  protected drop = (address: number) => void this.pages.delete(address >>> 12);
+
   memory = {
     regions: () => [MAIN],
     read: (_: string, part?: MemoryPart) => {
       if (!part) return this.whole++, null;
       const bytes = new Uint8Array(part.length);
-      for (let i = 0; i < part.length; i++) {
+      for (let i = 0; i < part.length; ) {
         const page = this.pages.get((part.address + i) >>> 12);
         if (!page) return null;
-        bytes[i] = page[(part.address + i) & 0xfff];
+        const rest = page.subarray((part.address + i) & 0xfff);
+        bytes.set(rest.subarray(0, part.length - i), i);
+        i += rest.length;
       }
       return new MemoryView({ name: 'main', base: part.address, size: part.length }, bytes);
     },

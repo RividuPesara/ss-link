@@ -8,5 +8,7 @@
   "modulesPointer": "0x005D0E88",
   "gameDataClass": "0x0059AE00",
   "pokemonClass": "0x00598A50",
-  "characterClass": "0x005996A8"
+  "characterClass": "0x005996A8",
+  "loopSite": "0x00106730",
+  "loopStep": "0x0015F860"
 }

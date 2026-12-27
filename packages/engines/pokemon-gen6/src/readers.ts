@@ -19,13 +19,19 @@ const u32 = ({ memory, region }: Game, address: number) => memory.read(region, {
 /** Lo que señala el puntero de `address`, o null si aún no señala nada. */
 export const follow = (game: Game, address: number) => u32(game, address) || null;
 
-/** El juego en marcha, o por qué no se puede leer. */
-export function running(game: Game): number | Unavailable {
+/** El juego en marcha; `title`, si aún no lo hay, u `other`, si es otro programa. */
+export function started(game: Game): number | 'title' | 'other' {
   const holder = follow(game, game.version.gamePointer);
   const at = holder && follow(game, holder + program.running);
-  if (!at) return unavailable(game.texts.notStarted);
+  if (!at) return 'title';
   const data = follow(game, at + program.gameData);
-  return data && u32(game, data) === game.version.gameDataClass ? at : unavailable(game.texts.cannotRead);
+  return data && u32(game, data) === game.version.gameDataClass ? at : 'other';
+}
+
+/** El juego en marcha, o por qué no se puede leer. */
+export function running(game: Game): number | Unavailable {
+  const at = started(game);
+  return typeof at === 'number' ? at : unavailable(at === 'title' ? game.texts.notStarted : game.texts.cannotRead);
 }
 
 /** El idioma de la partida, por su número, o null si aún no la hay o la ROM no trae textos en él. */
@@ -96,9 +102,9 @@ const MAX_TILE = 0xffff;
 
 type Position = Exclude<ReturnType<PositionReader['read']>, Unavailable>;
 
-/** Dónde está el jugador según la pieza del mapa, null si aún no lo tiene puesto, o `lost`: en una calle de Luminalia, sin sitio (#445). */
-function placeIn(game: Game, field: number): Position | 'lost' | null {
-  const { player, tile, world } = program;
+/** La copia de cómo está el jugador que lleva la pieza del mapa, quien lo mueve y su personaje, o null si aún no lo tiene puesto. */
+export function playerCopy(game: Game, field: number): { view: DataView; controller: number; character: number } | null {
+  const { player } = program;
   const data = moduleSegment(game.memory, game.region, field, 'data');
   const copy = data && bytes(game, data.address + player.at, player.size);
   if (!copy) return null;
@@ -106,6 +112,14 @@ function placeIn(game: Game, field: number): Position | 'lost' | null {
   const controller = view.getUint32(player.controller, true);
   const character = controller && follow(game, controller + player.character);
   if (!character || u32(game, character) !== game.version.characterClass) return null;
+  return { view, controller, character };
+}
+
+/** Dónde está el jugador según la pieza del mapa, null si aún no lo tiene puesto, o `lost`: en una calle de Luminalia, sin sitio (#445). */
+function placeIn(game: Game, field: number): Position | 'lost' | null {
+  const { player, tile, world } = program;
+  const view = playerCopy(game, field)?.view;
+  if (!view) return null;
   const [x, height, z] = [0, 4, 8].map((o) => view.getFloat32(player.position + o, true));
   // Al volver de un combate y en algunas escenas está todo a cero. El mapa 0 es de verdad: lo que no puede ser es la posición.
   if (!x && !height && !z) return null;
