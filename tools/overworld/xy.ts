@@ -1,8 +1,8 @@
-// Los amigos en el mapa de Pokémon X e Y con el juego real (ADR 0028): aparecen, andan, corren, caben siete, se van, se
+// Los amigos en el mapa de Pokémon X e Y con el juego real (ADR 0028): aparecen, andan, corren, nadan, se les habla, caben siete, se van, se
 // limpian al cargar un estado, siguen al cambiar de zona, vuelven tras una puerta y un combate y, sobre todo, no entran en la
 // partida al guardar. En las capturas, una cruz donde `ON_SCREEN` dice que está cada cabeza.
 import { isUnavailable, type VideoFrame } from '@ss-link/core';
-import { type Actor, BATTLE, ON_SCREEN, OVERWORLD } from '@ss-link/family-pokemon';
+import { type Actor, BATTLE, FRIEND_INTERACTION, ON_SCREEN, OVERWORLD } from '@ss-link/family-pokemon';
 import { execFile } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -62,10 +62,11 @@ export async function overworldXY(rom: string, sav: string, shots: string | null
 
 async function friendsOnTheMap(game: Game3ds, rom: string, dir: string, check: (ok: boolean, what: string) => void): Promise<void> {
   const { cap, emu, onFrame, position, press, run, touch } = game;
-  const [overworld, onScreen, battle] = [cap.get(OVERWORLD), cap.get(ON_SCREEN), cap.get(BATTLE)];
+  const [overworld, onScreen, battle, talk] = [cap.get(OVERWORLD), cap.get(ON_SCREEN), cap.get(BATTLE), cap.get(FRIEND_INTERACTION)];
   if (isUnavailable(overworld)) throw new Error(overworld.reason);
   if (isUnavailable(onScreen)) throw new Error(onScreen.reason);
   if (isUnavailable(battle)) throw new Error(battle.reason);
+  if (isUnavailable(talk)) throw new Error(talk.reason);
 
   let friends = new Map<string, Actor>();
   let seen: string[] = [];
@@ -156,6 +157,17 @@ async function friendsOnTheMap(game: Game3ds, rom: string, dir: string, check: (
   shot('4-chico');
   check(stands(beside(4, 2)) && ours()[0].model === 147, 'cambia de aspecto y de sitio de golpe');
 
+  await put(beside(-2, 1, { pace: 'surf' }), 40);
+  const swims = ours()[0]?.position[1] < me().exact!.height * 1.125 - 11 && ours()[0].action === 1;
+  await put(beside(0, 3, { pace: 'surf' }), 5);
+  shot('5-surf');
+  check(swims && ours()[0].action === 27 && ours()[0].facing === 7, 'haciendo Surf va hundido, y en diagonal mira en diagonal');
+  for (const pace of ['bike', 'ride', 'skate'] as const) {
+    await put(beside(-2, 1, { pace }), 40);
+    await put(beside(1, 1, { pace, facing: 'right' }), 6);
+    check(ours()[0]?.action === 27 && ours()[0].facing === 3, `con paso ${pace}, corre`);
+  }
+
   friends = crowd();
   await run(120);
   shot('5-siete');
@@ -165,7 +177,7 @@ async function friendsOnTheMap(game: Game3ds, rom: string, dir: string, check: (
   shot('6-menu');
   check(ours().length === 7, 'con el menú abierto siguen ahí');
   await press('B', 90);
-  // A quien se le habla no tiene guion: no pasa nada, y el jugador puede seguir andando.
+  // El jugador se vuelve hacia el amigo y le habla. Sin nadie escuchando no pasa nada.
   for (let i = 0; i < 3; i++) {
     await put(beside(0, 1), 60);
     await press('DOWN', 20, 2);
@@ -174,7 +186,32 @@ async function friendsOnTheMap(game: Game3ds, rom: string, dir: string, check: (
     console.log('      ha salido un salvaje al girarse: se repite');
     await flee();
   }
-  check(typeof overworld.self() === 'object' && stands(friends.get('ana')!), 'hablarle a un amigo no hace nada');
+  check(talk.peer === null && typeof overworld.self() === 'object' && stands(friends.get('ana')!), 'hablarle a un amigo sin que nadie escuche no hace nada');
+  // Se intenta ir a un lado, donde no hay nadie: el jugador se gira en cuanto puede.
+  const turns = async (way: string) => {
+    const from = me();
+    await press(way, 20, 4);
+    return me().facing !== from.facing || me().x !== from.x;
+  };
+  talk.listen();
+  for (let i = 1; i <= 3; i++) {
+    await press('A', 200);
+    const opened = talk.peer === 'ana';
+    if (i === 1) shot('6-hablando');
+    const stuck = !(await turns('LEFT'));
+    talk.cancel();
+    await run(5);
+    check(opened && stuck && talk.peer === null, `al hablarle, el jugador se queda quieto mirándole hasta que se suelta (${i})`);
+  }
+  const talking = async () => (await press('A', 30), talk.peer === 'ana');
+  check(await talking(), '  y otra vez, con un estado de a medias');
+  const midway = emu.saveState();
+  talk.cancel();
+  await run(20);
+  emu.loadState(midway!);
+  await run(20);
+  check(talk.peer === null && (await turns('LEFT')), '  que al cargarlo suelta al jugador');
+  while (fighting() || typeof overworld.self() !== 'object') await flee();
 
   friends = new Map();
   await run(20);

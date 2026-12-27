@@ -45,10 +45,17 @@ export const program = {
     map: 0x18,
     /** X, altura y Z, en coma flotante. */
     position: 0x38,
-    /** El puntero a quien lleva los eventos (hablar, el menú, una puerta), que empieza por el que hay en marcha: 0 si el jugador puede moverse. */
+    /** El puntero a quien lleva los eventos (hablar, el menú, una puerta), que empieza por el que hay en marcha (0 si el jugador puede moverse); en `next`, el que va después. */
     event: 0x0c,
     facing: 0x1c,
   },
+  /**
+   * Un evento: su tabla de funciones (dos para borrarlo, si puede empezar, al empezar, en cada fotograma y al acabar), quién lo
+   * abrió, si ha empezado y la memoria que suelta al acabar. `next` es del gestor. El juego los lleva en `0x117BB8` (#449).
+   */
+  event: { next: 0x08, functions: 6, size: 0x28 },
+  /** Los botones que se están pulsando, donde los deja la consola; el bit 0 es la A. */
+  pad: { at: 0x1000_001c, a: 1 },
   /** En quien mueve al jugador: el gestor de personajes, una marca que lleva mientras corre y cómo va (`FORMS`). */
   controller: { manager: 0x08, flags: 0x20, running: 0x20, form: 0x24 },
   /**
@@ -68,6 +75,8 @@ export const program = {
       used: 1,
       ready: 2,
       noCollision: 0x100,
+      /** Va por un raíl, como el jugador en las calles de Luminalia: `transform` no está en coordenadas del mapa. */
+      onRails: 0x400_0000,
       /**
        * Sigue ahí al pasar andando de una zona a otra. A los demás el juego los quita y descarga su modelo en el fotograma
        * siguiente, cuando aún lo está dibujando: con uno cargado como los nuestros, se cuelga.
@@ -86,6 +95,9 @@ export const program = {
       transform: 0xe8,
       transformSize: 0x2c,
       position: 0x04,
+      /** Por un raíl, hacia dónde queda en el mapa su «abajo»: X y Z. */
+      railX: 0x14,
+      railZ: 0x1c,
       /** Lo que está haciendo, hacia dónde mira, y si ya ha acabado (2). */
       action: 0x8fc,
       facing: 0x8fe,

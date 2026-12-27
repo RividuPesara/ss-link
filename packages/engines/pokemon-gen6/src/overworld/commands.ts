@@ -29,7 +29,7 @@ const PRINTS = {
 type Functions = Record<keyof typeof PRINTS | 'reserve', number>;
 
 /** Nuestra memoria: una página, en direcciones que el juego no usa. */
-const OWN = { at: 0x0f00_0000, size: 0x1000, code: 0x40, header: 0x400, list: 0x500 } as const;
+const OWN = { at: 0x0f00_0000, size: 0x1000, code: 0x40, header: 0x400, list: 0x500, event: 0x800, countdown: 0x840, functions: 0x850 } as const;
 
 /**
  * Recibe el gestor, la ficha, la zona y cuántos huecos libres tiene que haber. Todo seguido: entre que existe y que lleva
@@ -138,9 +138,32 @@ next:
 end:
   pop {r4, r5, r6, pc}`;
 
+/**
+ * Las funciones de un evento que solo espera: puede empezar, no tiene nada que hacer al empezar, al acabar ni al borrarse, y
+ * dura hasta que se agota la cuenta. La app la renueva en cada aviso: sin ella (o con otro estado guardado), acaba solo.
+ */
+const WAIT = `
+start:
+  mov r0, #1
+  bx lr
+nothing:
+  bx lr
+wait:
+  ldr r1, =countdown
+  ldr r0, [r1]
+  cmp r0, #0
+  moveq r0, #1
+  bxeq lr
+  sub r0, r0, #1
+  str r0, [r1]
+  mov r0, #0
+  bx lr`;
+/** La cuenta. Acelerada, la app solo ve uno de cada tantos fotogramas. */
+const WAIT_FRAMES = 60;
+
 /** La ficha de un personaje, como las de los mapas de la ROM. */
 const HEADER = { size: 0x30, id: 0, model: 2, script: 0x0a, facing: 0x0c, width: 0x18, depth: 0x1a, item: 0x20, x: 0x28, z: 0x2a, height: 0x2c } as const;
-/** El guion «no hace nada»: a un amigo aún no se le puede hablar. */
+/** El guion «no hace nada»: el juego no abre nada al hablarle, y el menú del amigo lo abre `talk.ts`. */
 const NO_SCRIPT = 2000;
 
 export interface Newcomer {
@@ -159,17 +182,23 @@ export interface Change {
   action: number | null;
 }
 
-function ourCode(functions: Functions): { bytes: Uint8Array; create: number; update: number } {
+function ourCode(functions: Functions): { bytes: Uint8Array; create: number; update: number; wait: Uint8Array } {
   const { status, used, ready, noCollision, stays, more, unsaved, id, tileX, tileZ } = C;
   const { size: entrySize, tag, facing, action, actionFacing, transform, newX, newZ } = ENTRY;
-  const { bytes, labels } = assemble(`${CREATE}\n${UPDATE}`, OWN.at + OWN.code, {
+  const { bytes, labels } = assemble(`${CREATE}\n${UPDATE}\n${WAIT}`, OWN.at + OWN.code, {
     slots: SLOTS, slotSize: C.size, status, used, ready, kept: noCollision | stays, more, unsaved, id, entrySize, tag, facing, action, actionFacing, transform, newX, newZ, tileX, tileZ,
     createCharacter: functions.create, placeCharacter: functions.place, turnCharacter: functions.turn, animateCharacter: functions.animate,
+    countdown: OWN.at + OWN.countdown,
     treadTile: functions.tread, shadeCharacter: functions.shade, shadowCharacter: functions.shadow,
   });
-  return { bytes, create: labels.create, update: labels.update };
+  const table = [labels.nothing, labels.nothing, labels.start, labels.nothing, labels.wait, labels.nothing];
+  if (bytes.length > OWN.header - OWN.code) throw new Error('el código no cabe en su sitio');
+  return { bytes, create: labels.create, update: labels.update, wait: words(table) };
 }
 
+const words = (values: readonly number[]) => new Uint8Array(Uint32Array.from(values).buffer);
+/** La animación quiere la dirección al revés. */
+const OPPOSITE = [1, 0, 3, 2, 7, 6, 5, 4];
 const same = (a: Uint8Array, b: Uint8Array) => a.length === b.length && a.every((v, i) => v === b[i]);
 
 /** Las órdenes del mapa. Una cada vez: el juego la cumple en la vuelta siguiente. */
@@ -203,17 +232,20 @@ export class MapCommands {
     const at = { address: OWN.at + OWN.code, length: this.code.bytes.length };
     const now = this.memory.read(this.region, at)?.raw;
     // Un estado guardado puede traer el de otra versión de la app.
-    return !!now && (same(now, this.code.bytes) || this.memory.writeCode(this.region, [{ address: at.address, bytes: this.code.bytes }]));
+    return !!now && (same(now, this.code.bytes) || this.memory.writeCode(this.region, [
+      { address: at.address, bytes: this.code.bytes },
+      { address: OWN.at + OWN.functions, bytes: this.code.wait },
+    ]));
   }
 
   create(manager: number, zone: number, who: Newcomer): boolean {
     const raw = new Uint8Array(HEADER.size);
     const view = new DataView(raw.buffer);
-    const words: [number, number][] = [
+    const fields: [number, number][] = [
       [HEADER.id, who.id], [HEADER.model, who.model], [HEADER.script, NO_SCRIPT], [HEADER.facing, who.facing],
       [HEADER.width, 1], [HEADER.depth, 1], [HEADER.item, 0xffff], [HEADER.x, who.x], [HEADER.z, who.z],
     ];
-    for (const [at, value] of words) view.setUint16(at, value, true);
+    for (const [at, value] of fields) view.setUint16(at, value, true);
     view.setFloat32(HEADER.height, who.height, true);
     const header = OWN.at + OWN.header;
     return !this.running() && this.memory.write(this.region, header, raw) && this.caller.start({ func: this.code.create, args: [manager, header, zone, program.map.spare + 1] });
@@ -221,6 +253,18 @@ export class MapCommands {
 
   remove = (who: MapCharacter): boolean =>
     this.caller.start({ func: this.functions.remove, args: [who.at], onlyIf: { address: who.at + C.id, value: who.tag } });
+
+  /** Para al jugador con un evento nuestro. Solo cuando el juego no tiene otro. */
+  hold(events: number): boolean {
+    const event = new Uint8Array(program.event.size);
+    event.set(words([OWN.at + OWN.functions]));
+    return this.ready() && this.count(WAIT_FRAMES) && this.memory.write(this.region, OWN.at + OWN.event, event) && this.memory.write(this.region, events, words([OWN.at + OWN.event]));
+  }
+  holding = (event: number): boolean => event === OWN.at + OWN.event;
+  /** Que siga parado. */
+  wait = () => void this.count(WAIT_FRAMES);
+  letGo = () => void this.count(0);
+  private count = (frames: number): boolean => this.memory.write(this.region, OWN.at + OWN.countdown, words([frames]));
 
   update(changes: readonly Change[]): boolean {
     const raw = new Uint8Array(4 + changes.length * ENTRY.size);
@@ -232,7 +276,7 @@ export class MapCommands {
       view.setUint32(at + ENTRY.tag, who.tag, true);
       view.setInt32(at + ENTRY.facing, facing ?? NOTHING, true);
       view.setInt32(at + ENTRY.action, action ?? NOTHING, true);
-      view.setUint32(at + ENTRY.actionFacing, (facing ?? who.facing) ^ 1, true); // la animación la quiere al revés
+      view.setUint32(at + ENTRY.actionFacing, OPPOSITE[facing ?? who.facing] ?? 0, true);
       raw.set(who.transform, at + ENTRY.transform);
       position.forEach((v, axis) => view.setFloat32(at + ENTRY.transform + C.position + axis * 4, v, true));
       view.setFloat32(at + ENTRY.newX, Math.floor(position[0] / program.tile), true);

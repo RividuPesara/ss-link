@@ -169,7 +169,7 @@ Los amigos y sus Pokémon son personajes de verdad dentro del juego, y no deben 
 pnpm --filter @ss-link/tools overworld -- "ruta/a/la.rom.nds" copia.sav "$TEMP/ss-link/capturas" --dialogo --interaccion
 ```
 
-Con una ROM de X o Y y su archivo `main` pasa los suyos (`tools/overworld/xy.ts`): aparecer, andar, correr, siete a la vez, menús, estados, la zona de al lado y vuelta, la tienda de Pueblo Acuarela con su tendero, un combate salvaje, y guardar y reabrir. Está hecho para las partidas fijas (`EKJA`, `EK2A`), que empiezan en la Ruta 2: con otra para nada más empezar. Tarda unos 40 segundos.
+Con una ROM de X o Y y su archivo `main` pasa los suyos (`tools/overworld/xy.ts`): aparecer, andar, correr, Surf y diagonales, hablarle con la A, siete a la vez, menús, estados, la zona de al lado y vuelta, la tienda de Pueblo Acuarela con su tendero, un combate salvaje, y guardar y reabrir. Está hecho para las partidas fijas (`EKJA`, `EK2A`), que empiezan en la Ruta 2: con otra para nada más empezar. Tarda unos 40 segundos.
 
 ## Comprobar los combates en pareja
 

@@ -12,6 +12,10 @@ const STACK = 0x0fff_0000;
 const [MANAGER, POOL, CAMERA] = [0x08d0_1000, 0x08d1_0000, 0x08c0_0000];
 const [SLOTS, SIZE] = [32, 0xaa8];
 const EVENTS = 0x0848_0000;
+/** Un evento del juego, y lo que recibe todo evento. */
+const [GAME_EVENT, GAME] = [0x0849_0000, 0x08c6_1a78];
+/** Lo que la consola cuenta del mando. */
+const PAD = 0x1000_0000;
 const HEAP = 0x1400_0038;
 const MODEL = 0x0848_f53c;
 
@@ -91,6 +95,7 @@ export class FakeMap extends FakeGame {
     // Desde arriba, sin perspectiva: 10 unidades son un píxel.
     [1 / 2000, 0, 0, 0, 0, 0, -1 / 1200, 0, 0, 0, 0, 0, 0, 0, 0, 1].forEach((v, i) => this.f32(CAMERA + 0xb94 + i * 4, v));
     this.heaps(900_000, 700_000);
+    this.put(PAD, new Uint8Array(0x1000));
     this.enter({ map: 259, x: 459, y: 467 });
   }
 
@@ -135,7 +140,21 @@ export class FakeMap extends FakeGame {
   }
 
   at = (x: number, height: number, z: number) => [x, height, z].forEach((v, i) => this.f32(SNAPSHOT + 0x38 + i * 4, v));
-  event = (on: boolean) => (this.w32(SNAPSHOT + 0x0c, EVENTS), this.w32(EVENTS, on ? 0x0849_0000 : 0));
+  event = (on: boolean) => (this.w32(SNAPSHOT + 0x0c, EVENTS), this.w32(EVENTS, on ? GAME_EVENT : 0), this.w32(EVENTS + 4, GAME), this.w32(EVENTS + 8, 0));
+  /** El evento en marcha: el jugador no puede moverse mientras lo haya. */
+  get currentEvent(): number {
+    return this.r32(EVENTS);
+  }
+  /** Los botones que se están pulsando; el bit 0 es la A. */
+  pad = (held: number) => this.w32(PAD + 0x1c, held);
+  /** Sin poder leer el mando. */
+  noPad = () => this.drop(PAD);
+  /** En una calle de Luminalia: por raíles, con el eje local Z del jugador hacia ahí. */
+  rails(x: number, z: number) {
+    this.w32(POOL + 4, this.r32(POOL + 4) | 0x400_0000);
+    this.f32(POOL + 0xe8 + 0x14, x);
+    this.f32(POOL + 0xe8 + 0x1c, z);
+  }
   facing = (n: number) => this.w16(SNAPSHOT + 0x1c, n);
   form = (n: number) => this.put(CONTROLLER + 0x24, [n]);
   running = (on: boolean) => this.w32(CONTROLLER + 0x20, on ? 0x20 : 0);
@@ -207,11 +226,35 @@ export class FakeMap extends FakeGame {
     const r = new Uint32Array(16);
     r[13] = STACK;
     runArm({ r, load32: this.r32, store32: this.w32, calls: this.calls }, version.loopSite - 8, { maxSteps: 5000 });
+    this.runEvent();
+  }
+
+  /** Lo que hace el juego con el evento en marcha (`0x117bb8`). El suyo de mentira no acaba nunca. */
+  private runEvent() {
+    const event = this.currentEvent;
+    if (!event || event === GAME_EVENT) return;
+    const call = (entry: number) => {
+      const r = new Uint32Array(16);
+      [r[0], r[1], r[13]] = [event, GAME, STACK];
+      runArm({ r, load32: this.r32, store32: this.w32, calls: this.calls }, this.r32(this.r32(event) + entry), { maxSteps: 100 });
+      return r[0];
+    };
+    if (this.r32(event + 0x10) === 0) {
+      if (call(0x08) === 0) return;
+      call(0x0c);
+      this.w32(event + 0x10, 1);
+    }
+    if (call(0x10) !== 1) return;
+    call(0x14);
+    this.w32(event + 0x10, 2);
+    if (this.r32(event + 0x14)) throw new Error('el juego se cuelga: suelta memoria que no es suya');
+    this.w32(EVENTS, this.r32(event + 4));
+    call(0x04);
   }
 
   /** Todo lo que hay en esos sitios, para volver a ello como con un estado guardado. */
   save() {
-    const kept = [[POOL, SLOTS * SIZE], [BLOCK, 0x53_c000 - BLOCK], [version.loopSite, 4], [0x0f00_0000, 0x1000]].map(([at, size]) => [at, this.memory.read('main', { address: at, length: size })?.raw] as const);
+    const kept = [[POOL, SLOTS * SIZE], [BLOCK, 0x53_c000 - BLOCK], [version.loopSite, 4], [EVENTS, 0x10], [0x0f00_0000, 0x1000]].map(([at, size]) => [at, this.memory.read('main', { address: at, length: size })?.raw] as const);
     return () => kept.forEach(([at, bytes]) => (bytes ? this.put(at, bytes) : this.drop(at)));
   }
 }

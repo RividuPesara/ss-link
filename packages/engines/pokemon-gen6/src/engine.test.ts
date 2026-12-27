@@ -1,5 +1,5 @@
 import { CapabilityRegistry, type CoreEvents, EventBus, isUnavailable, type Locale, MEMORY, PortRegistry, ROM, type SessionContext, WIDE_VIEW } from '@ss-link/core';
-import { BATTLE, type BattleReader, type Overworld, OVERWORLD, PARTY, POKEDEX, type Pokedex, POSITION, REPEL, STORY } from '@ss-link/family-pokemon';
+import { type Actor, BATTLE, type BattleReader, FRIEND_INTERACTION, type FriendInteraction, type Overworld, OVERWORLD, PARTY, POKEDEX, type Pokedex, POSITION, REPEL, STORY } from '@ss-link/family-pokemon';
 import { rawPk6 } from '@ss-link/family-pokemon/testing';
 import { cartridge, garcFile } from '@ss-link/system-3ds/testing';
 import { describe, expect, test } from 'vitest';
@@ -187,8 +187,31 @@ describe('los amigos en el mapa', () => {
     await expect.poll(() => overworld.self()).toMatchObject({ world: 'kalos', mapId: 259, area: 2 });
   });
 
+  test('se les habla (ADR 0058), y al cerrar la sesión el jugador no se queda parado', async () => {
+    const game = new FakeMap();
+    const { capabilities, dispose } = open(game, undefined, 'es', file);
+    const [overworld, talk] = [capabilities.get(OVERWORLD) as Overworld, capabilities.get(FRIEND_INTERACTION) as FriendInteraction];
+    await expect.poll(() => overworld.self()).toMatchObject({ mapId: 259 });
+    const me = overworld.self() as Actor;
+    const friends = new Map([['ana', { ...me, y: me.y + 1, exact: undefined }]]);
+    const run = (frames: number) => {
+      for (let i = 0; i < frames; i++) {
+        overworld.show(friends);
+        game.tick();
+      }
+    };
+    expect(talk.listen()).toBe(true);
+    run(8);
+    game.pad(1);
+    run(8);
+    expect([talk.peer, game.currentEvent !== 0]).toEqual(['ana', true]);
+    dispose();
+    game.tick();
+    expect(game.currentEvent).toBe(0);
+  });
+
   test('sin ROM no se puede, y se dice', () => {
-    expect(open(new FakeMap()).capabilities.get(OVERWORLD)).toEqual(absent('ROM'));
+    for (const key of [OVERWORLD, FRIEND_INTERACTION]) expect(open(new FakeMap()).capabilities.get<unknown>(key), key.id).toEqual(absent('ROM'));
   });
 });
 

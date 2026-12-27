@@ -14,7 +14,7 @@ Una app anterior toma por `null` («no me dibujes») un mensaje cuya `v` no cono
 ## Decisión
 
 - **La familia tiene `WireActor`:** lo de `WirePosition` más `outdoors`, `facing` (`up`, `down`, `left`, `right`), `look` (`boy`, `girl`) y `pace` (`walk`, `run`, `bike`, `surf`, `skate`, `ride`). Son palabras y no números del juego, para que valga con otros motores.
-  - `surf` es ir por el agua con Surf. El motor lo dibuja con el aspecto de Surf del juego.
+  - `surf` es ir por el agua con Surf. El motor lo dibuja con el aspecto de Surf del juego; en X e Y, que no lo tiene para esos modelos, nadando (ADR 0028).
   - `skate` es ir en patines, y `ride`, montado en un Pokémon que anda. Son de Pokémon X e Y.
   - `area`, opcional, dice en qué exteriores está. Kalos los tiene en varios trozos cuyas coordenadas se pisan: solo siguen de una zona a otra si el trozo es el mismo. En la 4.ª y la 5.ª generación hay uno, y no se manda. Si no cuadra se descarta el mensaje entero: sin él se vería al jugador donde no está.
   - `follower`, opcional, es el Pokémon que le sigue (ADR 0049). Si no cuadra se descarta solo él.

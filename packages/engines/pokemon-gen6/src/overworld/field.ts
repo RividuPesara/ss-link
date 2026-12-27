@@ -4,7 +4,7 @@ import type { Vec3 } from '@ss-link/system-3ds';
 import { program } from '../game';
 import { bytes, type Game, modules, playerCopy } from '../readers';
 
-const { player: PLAYER, controller: CONTROLLER, map: MAP } = program;
+const { player: PLAYER, controller: CONTROLLER, event: EVENT, map: MAP } = program;
 const C = MAP.character;
 
 export interface MapCharacter {
@@ -30,19 +30,44 @@ export interface Field {
   map: number;
   /** Hay un evento en marcha: el jugador no puede moverse. */
   busy: boolean;
+  /** Quien lleva los eventos, y el que hay en marcha (0 si ninguno). */
+  events: number;
+  event: number;
+  /** Se está pulsando la A; null si no se puede saber. */
+  pressingA: boolean | null;
+  /** El jugador va por un raíl, como en las calles de Luminalia. */
+  onRails: boolean;
   manager: number;
   /** Cuántos huecos hay libres para otro personaje. */
   free: number;
   characters: MapCharacter[];
-  player: { position: Vec3; facing: number; look: ActorLook | null; running: boolean; form: number };
+  player: {
+    position: Vec3;
+    facing: number;
+    /** Hacia dónde mira en el mapa: X y Z, de largo 1. */
+    heading: readonly [number, number];
+    look: ActorLook | null;
+    running: boolean;
+    form: number;
+  };
   /** La matriz con la que se dibuja el mapa. */
   camera: Float32Array | null;
 }
 
 const viewOf = (raw: Uint8Array | null) => raw && new DataView(raw.buffer, raw.byteOffset, raw.byteLength);
 const vector = (view: DataView, at: number): Vec3 => [view.getFloat32(at, true), view.getFloat32(at + 4, true), view.getFloat32(at + 8, true)];
+/** Los lados a los que se puede mirar, por su número: X y Z en el mapa. Los cuatro últimos, en diagonal. */
+export const WAYS = [[0, -1], [0, 1], [-1, 0], [1, 0], [-1, -1], [1, -1], [-1, 1], [1, 1]] as const;
 /** Más huecos de los que hay en X e Y (32): si dice más, no es el gestor. */
 const MAX_SLOTS = 64;
+
+/** Hacia dónde mira en el mapa. `down`: por un raíl, dónde queda su «abajo». */
+function headingOf(facing: number, down: readonly [number, number] | null): readonly [number, number] {
+  const [x, z] = WAYS[facing] ?? WAYS[1];
+  const [dx, dz] = down ? [x * down[1] + z * down[0], z * down[1] - x * down[0]] : [x, z];
+  const length = Math.hypot(dx, dz);
+  return Number.isFinite(length) && length > 0 ? [dx / length, dz / length] : WAYS[1];
+}
 
 /** Null: no hay mapa, o el jugador aún no está puesto en él. */
 export function readField(game: Game): Field | null {
@@ -63,12 +88,17 @@ export function readField(game: Game): Field | null {
 
   const characters: MapCharacter[] = [];
   let look: ActorLook | null = null;
+  /** Por un raíl, su «abajo» en el mapa. */
+  let down: [number, number] | null = null;
   for (let i = 0; i < count; i++) {
     const [o, address] = [i * C.size, slots + i * C.size];
     const status = pool.getUint32(o + C.status, true);
     if (!(status & C.used)) continue;
     const model = pool.getUint16(o + C.model, true);
-    if (address === copy.character) look = MAP.looks[model] ?? null;
+    if (address === copy.character) {
+      look = MAP.looks[model] ?? null;
+      if (status & C.onRails) down = [pool.getFloat32(o + C.transform + C.railX, true), pool.getFloat32(o + C.transform + C.railZ, true)];
+    }
     const more = pool.getUint32(o + C.more, true);
     characters.push({
       at: address,
@@ -88,18 +118,25 @@ export function readField(game: Game): Field | null {
 
   // Sin poder leerlo, mejor creer que lo hay: entonces no se crea a nadie.
   const events = copy.view.getUint32(PLAYER.event, true);
-  const event = events ? viewOf(bytes(game, events, 4)) : null;
+  const event = events ? viewOf(bytes(game, events, EVENT.next + 4)) : null;
   const camera = head.getUint32(MAP.camera, true);
+  const pad = viewOf(bytes(game, program.pad.at, 4));
+  const facing = copy.view.getUint16(PLAYER.facing, true);
   const matrix = camera ? viewOf(bytes(game, camera + MAP.matrix, 64)) : null;
   return {
     map: copy.view.getUint16(PLAYER.map, true),
-    busy: event?.getUint32(0, true) !== 0,
+    busy: !event || event.getUint32(0, true) !== 0 || event.getUint32(EVENT.next, true) !== 0,
+    events,
+    event: event?.getUint32(0, true) ?? 0,
+    pressingA: pad && (pad.getUint32(0, true) & program.pad.a) !== 0,
+    onRails: down !== null,
     manager,
     free: count - characters.length,
     characters,
     player: {
       position,
-      facing: copy.view.getUint16(PLAYER.facing, true),
+      facing,
+      heading: headingOf(facing, down),
       look,
       running: (controller.getUint32(CONTROLLER.flags, true) & CONTROLLER.running) !== 0,
       form: controller.getUint8(CONTROLLER.form),

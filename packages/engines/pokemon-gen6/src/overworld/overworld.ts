@@ -2,21 +2,26 @@
 // a quién crear, mover o quitar. Como en Blanco y Negro, siguen en el mapa mientras se guarda: llevan desde que existen
 // la marca con la que el juego los deja fuera de la partida.
 import { type RomReader, unavailable } from '@ss-link/core';
-import type { Actor, ActorLook, ActorPace, Facing, OnScreen, Overworld, ScreenSpot } from '@ss-link/family-pokemon';
+import type { Actor, ActorLook, ActorPace, Facing, FriendInteraction, OnScreen, Overworld, ScreenSpot } from '@ss-link/family-pokemon';
 import { largestFree, programTails, project, type Vec3 } from '@ss-link/system-3ds';
 import { program } from '../game';
 import { type Game, started } from '../readers';
 import { type Change, fits, MapCommands } from './commands';
-import { type Field, type MapCharacter, readField } from './field';
+import { type Field, type MapCharacter, readField, WAYS } from './field';
+import { Talk } from './talk';
 import { type Areas, readZones } from './zones';
 
 const { tile: TILE, map: MAP } = program;
 const FACINGS: Facing[] = ['up', 'down', 'left', 'right'];
-/** Cómo va el jugador, según quien lo mueve. Lo demás (Surf, los Pokémon que se montan) aún no se conoce. */
-const FORMS: Partial<Record<number, ActorPace>> = { 0: 'walk', 1: 'bike', 2: 'skate' };
+/** Cómo va el jugador, según quien lo mueve: 5 es sobre Gogoat, y 6, sobre Rhyhorn o Mamoswine. Lo demás (una cascada…) no se conoce. */
+const FORMS: Partial<Record<number, ActorPace>> = { 0: 'walk', 1: 'bike', 2: 'skate', 3: 'surf', 5: 'ride', 6: 'ride' };
 
 /** Cuánto avanza cada uno en un fotograma, medido en el juego. */
-const SPEED: Record<ActorPace, number> = { walk: TILE / 14, run: TILE / 8, skate: 3.24, bike: 4.5, ride: TILE / 8, surf: TILE / 8 };
+const SPEED: Record<ActorPace, number> = { walk: TILE / 14, run: TILE / 8, skate: 3.24, bike: 4.5, ride: 4.5, surf: 5.2 };
+/** Por los raíles de Luminalia, a pie se avanza el doble. */
+const ON_RAILS = 2;
+/** Los modelos de los amigos no saben ir en un Pokémon: con Surf van hundidos hasta la cintura, como nadando. */
+const SUNK = 12;
 /**
  * Lo que llega por la sala va de casilla en casilla: hasta esta distancia se va al paso de siempre, y así llega a una justo
  * cuando se sabe la siguiente. Con más retraso, se le suma esta parte de lo que pasa de ahí.
@@ -67,15 +72,15 @@ const tileOf = (v: number) => Math.floor(v / TILE);
 const isCentred = (v: number) => Math.abs(v - (tileOf(v) + 0.5) * TILE) < CENTRED;
 
 /** Dónde va ese amigo. Uno que no manda su altura está a la tuya. */
-function targetOf({ x, y, exact }: Actor, height: number): Vec3 {
-  if (!exact) return [(x + 0.5) * TILE, height, (y + 0.5) * TILE];
-  return [exact.x * SIXTEENTH, exact.height * SIXTEENTH, exact.y * SIXTEENTH];
+function targetOf({ x, y, exact, pace }: Actor, height: number): Vec3 {
+  const sunk = pace === 'surf' ? SUNK : 0;
+  if (!exact) return [(x + 0.5) * TILE, height - sunk, (y + 0.5) * TILE];
+  return [exact.x * SIXTEENTH, exact.height * SIXTEENTH - sunk, exact.y * SIXTEENTH];
 }
 
 /** ¿Cae dentro de lo que se ve desde donde está el jugador? */
 function inSight({ map, player: { position } }: Field, a: Actor, area: number | null): boolean {
-  // Con Surf todavía no se sabe dibujar a nadie.
-  if (a.world !== program.world || a.pace === 'surf') return false;
+  if (a.world !== program.world) return false;
   const away = Math.max(Math.abs(a.x - tileOf(position[0])), Math.abs(a.y - tileOf(position[2])));
   return a.mapId === map ? away <= SAME_MAP_SIGHT : a.outdoors && area !== null && a.area === area && away <= SIGHT;
 }
@@ -83,10 +88,10 @@ function inSight({ map, player: { position } }: Field, a: Actor, area: number | 
 const between = (from: Vec3, to: Vec3): Vec3 => [to[0] - from[0], to[1] - from[1], to[2] - from[2]];
 
 /** Un paso hacia su sitio. */
-function glide(from: Vec3, to: Vec3, pace: ActorPace): Vec3 {
+function glide(from: Vec3, to: Vec3, speed: number): Vec3 {
   const delta = between(from, to);
   const far = Math.hypot(...delta);
-  const step = SPEED[pace] + Math.max(0, far - ON_TIME) * CATCH_UP;
+  const step = speed + Math.max(0, far - ON_TIME) * CATCH_UP;
   if (far <= step || far > MAX_BEHIND) return to;
   return [from[0] + (delta[0] * step) / far, from[1] + (delta[1] * step) / far, from[2] + (delta[2] * step) / far];
 }
@@ -94,11 +99,17 @@ function glide(from: Vec3, to: Vec3, pace: ActorPace): Vec3 {
 /** Hacia dónde mira quien va de un sitio a otro, o null si no cambia de sitio. */
 function heading([dx, , dz]: Vec3): number | null {
   if (Math.hypot(dx, dz) < CENTRED) return null;
-  return Math.abs(dx) >= Math.abs(dz) ? (dx > 0 ? 3 : 2) : dz > 0 ? 1 : 0;
+  // En diagonal, si se aparta de los ejes más de 22,5 grados.
+  const [x, z] = [dx, dz].map((d) => (Math.abs(d) > Math.hypot(dx, dz) * Math.sin(Math.PI / 8) ? Math.sign(d) : 0));
+  return WAYS.findIndex((way) => way[0] === x && way[1] === z);
 }
+/** El lado que se dice por la sala, que solo tiene cuatro. */
+const sideOf = ([x, z]: readonly [number, number]): Facing => (Math.abs(x) > Math.abs(z) + CENTRED ? (x > 0 ? 'right' : 'left') : z > 0 ? 'down' : 'up');
+/** ¿Es una diagonal hacia ese lado? Quien se para mirando en diagonal solo puede decir uno. */
+const leansTo = (facing: number, side: number) => facing >= 4 && WAYS[facing] !== undefined && WAYS[facing][0] * WAYS[side][0] + WAYS[facing][1] * WAYS[side][1] > 0;
 
 /** `support` es undefined mientras se lee la ROM. */
-export function createOverworld(game: Game, support: () => MapSupport | null | undefined): Overworld & OnScreen {
+export function createOverworld(game: Game, support: () => MapSupport | null | undefined): Overworld & OnScreen & { talk: FriendInteraction } {
   const { memory, region, version, texts } = game;
   /** Undefined hasta que se buscan, con el juego ya en marcha; null si no están. */
   let commands: MapCommands | null | undefined;
@@ -120,6 +131,7 @@ export function createOverworld(game: Game, support: () => MapSupport | null | u
   const moved = new Map<number, number>();
   /** Desde que hay este mapa, el jugador ha podido moverse: el juego ya ha acabado de montarlo. */
   let settled = false;
+  const talk = new Talk();
 
   const numbered = (friends: ReadonlyMap<string, Actor>): Map<number, Actor> => {
     for (const player of [...ids.keys()]) if (!friends.has(player)) ids.delete(player);
@@ -143,12 +155,13 @@ export function createOverworld(game: Game, support: () => MapSupport | null | u
   const changeOf = (f: Field, who: MapCharacter, want: Actor): Change | null => {
     const to = targetOf(want, f.player.position[1]);
     // Recién creado está en el centro de su casilla: a su sitio, sin andar.
-    const position = moved.has(who.id) ? glide(who.position, to, want.pace) : to;
+    const position = moved.has(who.id) ? glide(who.position, to, SPEED[want.pace] * (f.onRails && (want.pace === 'walk' || want.pace === 'run') ? ON_RAILS : 1)) : to;
     const toward = heading(between(who.position, position));
     if (!moved.has(who.id)) moved.set(who.id, -STILL_FRAMES);
     else if (toward !== null) moved.set(who.id, frame);
     const moving = frame - moved.get(who.id)! < STILL_FRAMES;
-    const wanted = (moving ? toward : null) ?? FACINGS.indexOf(want.facing);
+    const side = FACINGS.indexOf(want.facing);
+    const wanted = (moving ? toward : null) ?? (leansTo(who.facing, side) ? who.facing : side);
     const facing = wanted === who.facing ? null : wanted;
     const doing = !moving ? MAP.actions.stand : want.pace === 'walk' ? MAP.actions.walk : MAP.actions.run;
     // Andar y correr se acaban solos y hay que volver a pedirlos; estar quieto, no.
@@ -163,13 +176,15 @@ export function createOverworld(game: Game, support: () => MapSupport | null | u
   };
 
   return {
+    talk,
+
     self() {
       const given = support();
       const at = started(game);
       if (given === null || at === 'other' || commands === null) return unavailable(texts.cannotRead);
       const f = given && at !== 'title' ? readField(game) : null;
       if (!given || !f) return 'away';
-      const { position, facing, running, form } = f.player;
+      const { position, facing, heading, running, form } = f.player;
       const onFoot = FORMS[form] === 'walk';
       const centred = [isCentred(position[0]), isCentred(position[2])];
       // Parado no se sabe si iba corriendo: sigue como iba.
@@ -180,10 +195,11 @@ export function createOverworld(game: Game, support: () => MapSupport | null | u
       const [x, y] = [tileOf(position[0]), tileOf(position[2])];
       const area = given.area(f.map);
       // A pie se va por el centro de las casillas menos en unos pocos sitios: mientras dure, basta con decir la casilla.
-      const onGrid = onFoot ? centred[0] || centred[1] : centred[0] && centred[1];
+      const free = f.onRails || facing >= FACINGS.length;
+      const onGrid = onFoot && !free ? centred[0] || centred[1] : centred[0] && centred[1];
       const exact = onGrid ? { x: x * 16 + MIDDLE, y: y * 16 + MIDDLE } : { x: Math.floor(position[0] / SIXTEENTH), y: Math.floor(position[2] / SIXTEENTH) };
       return {
-        world: program.world, mapId: f.map, x, y, outdoors: area !== null, ...(area !== null ? { area } : {}), facing: FACINGS[facing] ?? 'down', look, pace,
+        world: program.world, mapId: f.map, x, y, outdoors: area !== null, ...(area !== null ? { area } : {}), facing: sideOf(heading), look, pace,
         exact: { ...exact, height: Math.round(position[1] / SIXTEENTH) },
       };
     },
@@ -208,6 +224,7 @@ export function createOverworld(game: Game, support: () => MapSupport | null | u
         settled = false;
         moved.clear();
         dressed.clear();
+        talk.forget();
         return (shown = new Set()), [];
       }
       settled ||= !f.busy;
@@ -234,7 +251,10 @@ export function createOverworld(game: Game, support: () => MapSupport | null | u
       }
 
       shown = new Set([...present.values()].filter((c) => c.ready && !c.bare).map((c) => c.id));
-      return [...ids].filter(([, id]) => shown.has(id)).map(([player]) => player);
+      const visible = [...ids].filter(([, id]) => shown.has(id));
+      const pace = FORMS[f.player.form];
+      talk.look(f, commands ?? null, new Map(visible.map(([player, id]) => [player, present.get(id)!])), pace === 'walk' || pace === 'bike' || pace === 'skate');
+      return visible.map(([player]) => player);
     },
   };
 

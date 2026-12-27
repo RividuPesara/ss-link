@@ -24,7 +24,7 @@ const versions = loadVersions();
 
 /** Lo que aún no hace este motor. */
 const NOT_YET = [
-  DUO_BATTLE, EXP_SHARE, FRIEND_INTERACTION, INSTANT_TEXT, LEVEL_CAP, MAP_ITEMS, PARTY_CARE,
+  DUO_BATTLE, EXP_SHARE, INSTANT_TEXT, LEVEL_CAP, MAP_ITEMS, PARTY_CARE,
   PLAYER_BATTLE, REMATCH, REPEL, STORY, WIDE_VIEW,
 ];
 
@@ -52,6 +52,7 @@ export const gen6Engine: EnginePlugin = {
     const overworld = 'unavailable' in rom ? rom : 'version' in game ? createOverworld(game, () => map) : game;
     const provided = [
       ctx.capabilities.provide(BATTLE, 'version' in game ? battleReader(game) : game, 'engine'),
+      ctx.capabilities.provide(FRIEND_INTERACTION, 'talk' in overworld ? overworld.talk : overworld, 'engine'),
       ctx.capabilities.provide(ON_SCREEN, overworld, 'engine'),
       ctx.capabilities.provide(OVERWORLD, overworld, 'engine'),
       ctx.capabilities.provide(PARTY, 'version' in game ? partyReader(game) : game, 'engine'),
@@ -66,6 +67,9 @@ export const gen6Engine: EnginePlugin = {
       language,
       ...NOT_YET.map((key) => ctx.capabilities.provide<unknown>(key, unavailable(t.notYet), 'engine')),
     ];
-    return { dispose: () => provided.forEach((p) => p.dispose()) };
+    return { dispose: () => {
+      if ('talk' in overworld) overworld.talk.cancel(); // que el jugador no se quede parado
+      provided.forEach((p) => p.dispose());
+    } };
   },
 };

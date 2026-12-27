@@ -79,13 +79,30 @@ describe('self: cómo se te ve', () => {
     expect(overworld.self()).toMatchObject({ pace: 'walk' });
   });
 
-  test('en bici y en patines; en lo que no se conoce, no se te dibuja', () => {
-    for (const [form, pace] of [[1, 'bike'], [2, 'skate']] as const) {
+  test('en bici, en patines, con Surf y montado; en lo que no se conoce, no se te dibuja', () => {
+    for (const [form, pace] of [[1, 'bike'], [2, 'skate'], [3, 'surf'], [5, 'ride'], [6, 'ride']] as const) {
       game.form(form);
       expect(overworld.self()).toMatchObject({ pace });
     }
-    game.form(3);
-    expect(overworld.self()).toBe('hidden');
+    for (const form of [4, 7]) {
+      game.form(form);
+      expect(overworld.self()).toBe('hidden');
+    }
+  });
+
+  test.each([[4, 'up'], [5, 'up'], [6, 'down'], [7, 'down']] as const)('en diagonal (%i), el lado más cercano y el sitio exacto', (facing, side) => {
+    game.facing(facing);
+    game.at(459 * 18 + 12.5, 147, 467 * 18 + 9);
+    expect(overworld.self()).toMatchObject({ facing: side, exact: { x: 459 * 16 + 11, y: 467 * 16 + 8 } });
+  });
+
+  test('en las calles de Luminalia, hacia dónde mira en el mapa y no en su raíl, y el sitio exacto', () => {
+    game.at(459 * 18 + 12.5, 147, 467 * 18 + 9);
+    game.rails(1, 0); // su «abajo» es la derecha del mapa
+    for (const [facing, side] of [[1, 'right'], [0, 'left'], [3, 'up'], [2, 'down']] as const) {
+      game.facing(facing);
+      expect(overworld.self()).toMatchObject({ facing: side, pace: 'walk', exact: { x: 459 * 16 + 11, y: 467 * 16 + 8 } });
+    }
   });
 
   test('con otro modelo un momento, sigue con el aspecto que tenía; sin haberlo visto nunca, no se te dibuja', () => {
@@ -190,6 +207,39 @@ describe('show: los amigos', () => {
     expect(game.friends[0].action).toBe(action);
   });
 
+  test('haciendo Surf va con medio cuerpo en el agua: nada al moverse y se queda quieto al parar', () => {
+    put({ pace: 'surf' });
+    const [x, y, z] = centre(457, 467);
+    expect(game.friends).toMatchObject([{ position: [x, y - 12, z], action: 1 }]);
+    put({ pace: 'surf', x: 460 }, 5);
+    expect(game.friends[0].action).toBe(27);
+    run(40);
+    expect(game.friends).toMatchObject([{ position: [x + 54, y - 12, z], action: 1 }]);
+  });
+
+  test.each([[-1, -1, 4], [1, -1, 5], [-1, 1, 6], [1, 1, 7]] as const)('en diagonal (%i, %i) mira en diagonal, y así se queda al parar', (dx, dz, facing) => {
+    put({ pace: 'skate' });
+    put({ pace: 'skate', x: 457 + dx, y: 467 + dz, facing: dz < 0 ? 'up' : 'down' }, 4);
+    expect(game.friends[0].facing).toBe(facing);
+    expect(game.animated.at(-1)).toEqual([27, 11 - facing]); // la contraria
+    run(40);
+    expect(game.friends).toMatchObject([{ facing, action: 1 }]);
+    put({ pace: 'skate', x: 457 + dx, y: 467 + dz, facing: dz < 0 ? 'down' : 'up' });
+    expect(game.friends[0].facing).toBe(dz < 0 ? 1 : 0); // se ha vuelto
+  });
+
+  test('en las calles de Luminalia se anda el doble de deprisa', () => {
+    const after = (frames: number) => {
+      put({}, 8);
+      put({ x: 458 }, frames);
+      return game.friends[0].position[0] - (457 * 18 + 9);
+    };
+    const usual = after(4);
+    game.enter({ map: ROUTE2, x: 459, y: 467 });
+    game.rails(0, 1);
+    expect(after(4)).toBeCloseTo(usual * 2);
+  });
+
   test('a muchas casillas aparece allí de golpe, siendo el mismo; y se quita en cuanto se va', () => {
     put();
     put({ x: 440 }, 3);
@@ -211,7 +261,6 @@ describe('show: los amigos', () => {
     ['en otra zona, pero lejos', { mapId: SANTALUNE, x: 500 }],
     ['en una casa', { mapId: HOUSE, outdoors: false, area: undefined }],
     ['en otro mundo', { world: 'unova' }],
-    ['haciendo Surf', { pace: 'surf' }],
     ['a una distancia absurda', { x: 60000 }],
   ] satisfies [string, Partial<Actor>][])('no se ve a quien está %s', (_, change) => {
     put(change);
@@ -345,6 +394,149 @@ describe('show: los amigos', () => {
     run(10);
     expect(game.friends).toHaveLength(1);
     expect(seen).toEqual(['ana']);
+  });
+});
+
+describe('talk: hablar con un amigo', () => {
+  /** Pulsa la A unos fotogramas y la suelta. */
+  const press = (frames = 6) => {
+    game.pad(1);
+    run(3);
+    game.pad(0);
+    run(frames);
+  };
+  /** Un amigo justo debajo del jugador, que mira hacia él. */
+  const meet = (change: Partial<Actor> = {}) => {
+    put({ x: 459, y: 468, ...change });
+    overworld.talk.listen();
+  };
+  const opened = () => game.currentEvent !== 0;
+
+  test('con la A ante un amigo se abre: el jugador queda parado hasta que se cancela', () => {
+    meet();
+    expect([overworld.talk.peer, opened()]).toEqual([null, false]);
+    press();
+    expect([overworld.talk.peer, opened()]).toEqual(['ana', true]);
+    run(300);
+    expect([overworld.talk.peer, opened()]).toEqual(['ana', true]);
+    overworld.talk.cancel();
+    expect(overworld.talk.peer).toBeNull();
+    run(3);
+    expect(opened()).toBe(false);
+    press();
+    expect(overworld.talk.peer).toBe('ana'); // y otra vez
+  });
+
+  test('sin nadie escuchando, no hace nada', () => {
+    put({ x: 459, y: 468 });
+    press();
+    expect([overworld.talk.peer, opened()]).toEqual([null, false]);
+  });
+
+  test('con la A ya pulsada de antes, tampoco: hay que pulsarla', () => {
+    game.pad(1);
+    meet();
+    run(20);
+    expect(overworld.talk.peer).toBeNull();
+  });
+
+  test.each([
+    ['detrás', { y: 466 }],
+    ['a dos casillas', { y: 469 }],
+    ['al lado', { x: 460, y: 467 }],
+    ['en otro piso', { exact: { ...exact(459, 468), height: HEIGHT + 32 } }],
+  ] satisfies [string, Partial<Actor>][])('no con quien está %s', (_, change) => {
+    meet(change);
+    press();
+    expect([overworld.talk.peer, opened()]).toEqual([null, false]);
+  });
+
+  test('si el juego abre algo suyo con esa A, es suyo', () => {
+    meet();
+    game.pad(1);
+    run(2);
+    game.event(true);
+    run(10);
+    game.event(false);
+    run(10);
+    expect([overworld.talk.peer, opened()]).toEqual([null, false]);
+  });
+
+  test('la A que cierra algo del juego no abre nada', () => {
+    meet();
+    game.event(true);
+    run(2);
+    game.pad(1);
+    run(1);
+    game.event(false);
+    run(10);
+    expect(overworld.talk.peer).toBeNull();
+  });
+
+  test('andando o montado, no', () => {
+    meet();
+    game.pad(1);
+    run(1);
+    game.at(459 * 18 + 9, 147, 467 * 18 + 10);
+    run(10);
+    expect(overworld.talk.peer).toBeNull();
+    game.pad(0);
+    run(1);
+    game.at(459 * 18 + 9, 147, 467 * 18 + 9);
+    game.form(5);
+    press();
+    expect(overworld.talk.peer).toBeNull();
+  });
+
+  test('en las calles de Luminalia, delante es según el mapa', () => {
+    put({ x: 460, y: 467 });
+    overworld.talk.listen();
+    game.rails(1, 0);
+    press();
+    expect(overworld.talk.peer).toBe('ana');
+  });
+
+  test('si el amigo se va, se suelta', () => {
+    meet();
+    press();
+    friends.clear();
+    run(5);
+    expect([overworld.talk.peer, opened()]).toEqual([null, false]);
+  });
+
+  test('si la app se cierra a medias, el jugador se suelta solo', () => {
+    meet();
+    press();
+    for (let i = 0; i < 80; i++) game.tick();
+    expect(opened()).toBe(false);
+  });
+
+  test('con un estado guardado de antes se cierra, y con uno de a medias se suelta', () => {
+    meet();
+    const before = game.save();
+    press();
+    const during = game.save();
+    before();
+    run(3);
+    expect([overworld.talk.peer, opened()]).toEqual([null, false]);
+    during();
+    run(5);
+    expect([overworld.talk.peer, opened()]).toEqual([null, false]);
+  });
+
+  test('sin mapa se olvida', () => {
+    meet();
+    press();
+    game.modules();
+    run(1);
+    expect(overworld.talk.peer).toBeNull();
+  });
+
+  test('si no se puede leer el mando, no se habla, pero se sigue viendo a los amigos', () => {
+    game.noPad();
+    meet();
+    run(10);
+    expect([overworld.talk.peer, seen]).toEqual([null, ['ana']]);
   });
 });
 
