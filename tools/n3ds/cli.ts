@@ -2,20 +2,20 @@
 // el equipo, la posición y los nombres y el sitio en el idioma de esa partida; saca de la ROM los iconos de todas las
 // especies y formas, y busca los de tu equipo, píxel a píxel, en la pantalla de guardar; vuelve a un estado; escribe
 // datos y código en el juego y vuelve atrás; mantiene un salto en la pieza del mapa mientras el juego la quita y la vuelve
-// a poner; y guarda desde el menú, apaga y sigue con lo guardado. Con otra copia, apuntada en una calle de Luminalia,
-// repara la partida (ADR 0077), sigue dentro del edificio y sale a esa calle.
+// a poner; pide al juego funciones suyas, y memoria a la consola; y guarda desde el menú, apaga y sigue con lo guardado.
+// Con otra copia, apuntada en una calle de Luminalia, repara la partida (ADR 0077), sigue dentro del edificio y sale a esa calle.
 // Uso (desde la raíz): pnpm --filter @ss-link/tools n3ds -- <rom> <copia del archivo main> <carpeta-salida>
 // La partida: en el mapa, y donde no haya nadie ni nada delante (se pulsa A de más).
 // Las capturas llevan dibujos del juego: no las subas al repositorio.
 import { isUnavailable, SAVE_REPAIR, type VideoFrame } from '@ss-link/core';
 import { abilityName, GAME_TEXT, LEARNSETS, POKEDEX, lookOf, moveName, type NameKind, speciesName, SPRITES } from '@ss-link/family-pokemon';
-import { ArmFinder, assemble, callTo, CodeHooks, fingerprint, type Hooks, loadedModules, moduleSegment } from '@ss-link/system-3ds';
+import { ArmFinder, assemble, callTo, CodeHooks, controlMemory, fingerprint, type GameCall, GameCaller, type Hooks, loadedModules, moduleSegment, OwnMemory, programTails } from '@ss-link/system-3ds';
 import { execFile } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { brokenStreet, savedOnStreet } from '../engines';
-import { play, closeGame } from './play';
 import { findSprite } from '../sprites/compare';
+import { closeGame, type Game3ds, play } from './play';
 
 const from = process.env.INIT_CWD ?? process.cwd();
 const [romPath, savPath, outDir] = process.argv.slice(2).filter((a) => !a.startsWith('--')).map((a) => resolve(from, a));
@@ -35,9 +35,13 @@ const SAVE = [60, 180] as const;
 const TEAM = { x: 40, y: 345, width: 320, height: 55 };
 /**
  * Para comprobar que se escribe código: el salto del bucle principal que el juego da una vez por fotograma, a dónde va, y
- * dónde se ponen el código de prueba y su contador. Que ese sitio esté libre no está demostrado: se vuelve atrás enseguida.
+ * dónde se ponen el código de prueba y su contador, en lo que sobra del programa (`programTails`).
  */
-const LOOP = { site: 0x106730, to: 0x15f860, code: 0x53bf00, counter: 0x661f00 };
+const LOOP = { site: 0x106730, to: 0x15f860, code: 0x53bf00, counter: 0x660f00 };
+/** Una función del programa que suma dos números: es fácil saber lo que tiene que contestar. */
+const SUM = { at: 0x12f76c, print: fingerprint('e0800001 e12fff1e') };
+/** Dónde y cuánta memoria se le pide a la consola en la prueba. */
+const OWN = { at: 0x0f000000, size: 0x100000 };
 /**
  * El mapa: la lista de piezas del programa, el nombre de la suya y, en ella, una función que el juego llama varias veces
  * por segundo y el sitio desde donde la llama (el `bl`). Iguales en X y en Y.
@@ -77,7 +81,7 @@ const counting = (at: number, step: number, counter: number, next: number) =>
 const inLoop = (step: number) => counting(LOOP.code, step, LOOP.counter, LOOP.to);
 
 /** Escribe datos y código en el juego, mira que lo ejecuta y vuelve atrás. */
-async function writing({ emu, run }: Awaited<ReturnType<typeof play>>): Promise<void> {
+async function writing({ emu, run }: Game3ds): Promise<void> {
   const read = (address: number, length = 4) => emu.read('main', { address, length });
   const count = () => read(LOOP.counter)?.u32(LOOP.counter) ?? NaN;
   const [site, block, counter] = [read(LOOP.site), read(LOOP.code, inLoop(1).length), read(LOOP.counter)];
@@ -126,7 +130,7 @@ function fieldHooks(finder: ArmFinder): Hooks | null {
 const FIELD_DATA = { mark: 0x4b4c5353, at: 4, size: 4, code: 8 };
 
 /** Mantiene un salto en la pieza del mapa mientras el juego la quita y la vuelve a poner, y vuelve atrás. */
-async function hooking({ emu, onFrame, press, run, touch }: Awaited<ReturnType<typeof play>>): Promise<void> {
+async function hooking({ emu, onFrame, press, run, touch }: Game3ds): Promise<void> {
   const moment = emu.checkpoint();
   if (!moment) return check(false, 'guardar el momento');
   const hooks = new CodeHooks(emu, 'main', FIELD_DATA);
@@ -157,6 +161,53 @@ async function hooking({ emu, onFrame, press, run, touch }: Awaited<ReturnType<t
   await more('y sigue');
   stop();
   check(moment.back(), 'volver atrás lo quita');
+  await run(60);
+}
+
+/** Pide al juego funciones suyas, memoria a la consola, y vuelve a estados con lo nuestro dentro y sin ello. */
+async function calling({ emu, rom, run }: Game3ds): Promise<void> {
+  const moment = emu.checkpoint();
+  const tails = await programTails(rom);
+  if (!moment || !tails) return check(false, 'guardar el momento y ver lo que sobra del programa');
+  const from = 0x100000;
+  const program = emu.read('main', { address: from, length: tails.code.from - from })!;
+  const func = controlMemory(new ArmFinder(program));
+  const known = func !== null && program.u32(SUM.at) === SUM.print[0].value && program.u32(SUM.at + 4) === SUM.print[1].value;
+  check(known, 'las funciones que se van a llamar, como se esperaba');
+  if (!known) return;
+  const place = { site: LOOP.site, to: LOOP.to, block: tails.code.from };
+  let caller = new GameCaller(emu, 'main', place);
+  const own = () => new OwnMemory(emu, 'main', place, { ...OWN, func });
+  let memory = own();
+  const ask = async (call: GameCall) => {
+    if (!caller.start(call)) return null;
+    for (let i = 0; i < 30 && caller.running(); i++) await run(1);
+    return caller.result();
+  };
+  const sum = (a: number, b: number) => ask({ func: SUM.at, args: [a, b] });
+  const ready = async () => {
+    for (let i = 0; i < 90 && !memory.ready(); i++) await run(1);
+    return memory.ready();
+  };
+  const clean = emu.saveState();
+  check((await sum(40, 2)) === 42, 'el juego ejecuta una función suya y contesta lo que debe');
+  let right = 0;
+  for (let i = 0; i < 100; i++) if ((await sum(i, 1000)) === i + 1000) right++;
+  check(right === 100, `y ${right} de otras 100 seguidas`);
+  check((await ask({ func: SUM.at, args: [1, 2], onlyIf: { address: SUM.at, value: 1 } })) === 0, 'si no se cumple la condición, no la llama');
+  check(await ready(), `la consola da ${OWN.size / 1024} KB solo nuestros`);
+  const code = OWN.at + 0x100;
+  emu.writeCode('main', [{ address: code, bytes: assemble('add r0, r0, r1\nadd r0, r0, r2\nadd r0, r0, r3\nldr r1, [sp]\nadd r0, r0, r1\nldr r1, [sp, #12]\nadd r0, r0, r1\nbx lr', code).bytes }]);
+  const mine = () => ask({ func: code, args: [1, 10, 100, 1000, 10000, 0, 0, 100000] });
+  check((await mine()) === 111111, 'el juego ejecuta código nuestro en ella, con ocho datos');
+  const full = emu.saveState();
+  check(!!clean && emu.loadState(clean) && !emu.read('main', { address: OWN.at, length: 4 }), 'volver a un estado de antes la quita');
+  check((await sum(3, 4)) === 7 && (await ready()), 'y se puede volver a llamar y a pedirla');
+  check(!!full && emu.loadState(full), 'volver a un estado con lo nuestro dentro');
+  caller = new GameCaller(emu, 'main', place); // como con la app recién abierta
+  memory = own();
+  check(memory.ready() && (await mine()) === 111111 && (await sum(5, 6)) === 11, 'y sigue valiendo');
+  check(moment.back(), 'volver atrás lo quita todo');
   await run(60);
 }
 
@@ -211,6 +262,7 @@ async function main(): Promise<void> {
   check(where(game.position()) === where(start) && game.party().length === team.length, `tras volver: ${where(game.position())}, ${game.party().length} en el equipo`);
   await writing(game);
   await hooking(game);
+  await calling(game);
 
   await game.press('X', 120);
   await game.touch(SAVE, 200);

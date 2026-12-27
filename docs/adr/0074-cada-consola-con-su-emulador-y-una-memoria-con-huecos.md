@@ -25,6 +25,14 @@ Además, hay ROMs de 3DS cifradas. Son de la consola, pero no se pueden jugar, y
 
 **Las piezas del programa (CRO) se cambian en cuanto aparecen.** Un juego de 3DS carga y descarga trozos de código mientras funciona, como la DS (ADR 0044). En X e Y aparecen enteros de un fotograma a otro, a veces en otra dirección, y al irse dejan su memoria sin usar. Vuelven siempre limpios. Por eso `CodeHooks` de `systems/3ds` no lleva las esperas del de la DS, y no comparten código.
 
+**Las funciones del juego se llaman desde su bucle principal** (`GameCaller` de `systems/3ds`). Un `bl` que el juego ejecuta en cada vuelta pasa a llamar a código nuestro, que mira un buzón, hace la llamada pedida, si la hay, y sigue con lo que el juego iba a hacer. El enganche se queda puesto. En X y en Y se probó con más de cien llamadas seguidas a unas 13 veces la velocidad normal, y cargando estados con lo nuestro dentro y sin ello.
+
+**Lo nuestro va en memoria que se sabe libre**, no en la que está a cero:
+
+- Lo que sobra de la última página del código y de la última de los datos (`programTails`), según la cabecera de la ROM: 292 y 1768 bytes en X e Y. Ahí va `GameCaller`.
+- La que el propio juego le pide a la consola, con la función que ya lleva para la suya (`OwnMemory`, `svcControlMemory`). Sirve también para código. En X e Y se han llenado 4 MB, y el juego abre sus pantallas, guarda, combate y cambia de mapa sin tocarlos y sin ir más lento. Viaja en los estados guardados: al cargar uno de antes hay que pedirla otra vez.
+- Nada de esto acaba en la partida guardada. Se comprobó con marcas.
+
 **La partida de la 3DS va por `saveRam`, como la de DS**, aunque Azahar la escriba solo en una carpeta que imita la tarjeta SD. El perfil dice dónde está (`GameSave`), y ni el puerto ni la app cambian:
 
 - La buena es el `.sav` de la app, con el contenido de `main`. La de la carpeta es una copia de trabajo: se borra al cargar la ROM y se pone la del `.sav`. La carpeta va por título, y si no, dos ROMs del mismo juego compartirían partida.
@@ -44,11 +52,14 @@ Además, hay ROMs de 3DS cifradas. Son de la consola, pero no se pueden jugar, y
 - **Comprobar las sumas de la partida**: dirían si está entera, pero son de cada juego, y el adaptador no sabe de juegos.
 - **Separar en el núcleo escribir datos y escribir código**: olvidar el código traducido no cuesta nada que se pueda medir, y serían dos funciones para lo mismo.
 - **Que `checkpoint` guarde solo las zonas del juego**: pararía menos, pero la consola tiene también hilos, la tarjeta gráfica y el sonido, y volver sin ellos dejaría el juego a medias.
+- **Engancharse a una tarea, como en la DS** (ADR 0028): habría que encontrar una que exista siempre. El bucle principal está desde el arranque.
+- **`0x661F00`, el sitio de la primera prueba**: está a cero, pero el programa nombra esa página (`0x661000`) junto a su lista de piezas. Que algo esté a cero no dice que sobre.
 - **Un puerto que diga qué zonas hay**: solo lo necesitan los volcados de las herramientas. Está en el adaptador (`zones`), no en el contrato.
 
 ## Consecuencias
 
 - Una consola nueva es un sistema, un perfil y una línea en `cores.ts`.
+- Lo que un motor meta en un juego de 3DS empieza por pedir `OwnMemory`, y sin ella no se ofrece. Antes de usarla en otro juego, `tools/free-memory` comprueba que no le falta.
 - Un motor de 3DS pide siempre trozos. Lo que recorre la memoria entera buscando algo no vale en ella.
 - A más resolución (ADR 0070), Azahar dibuja él solo y no necesita nuestro OpenGL: la que se pide es la que hay.
 - El sonido de la 3DS no se puede dejar a 1× con el juego acelerado: lo de la DS cambia el programa de sonido de Nintendo (ADR 0021). Suena más rápido, con su tono.

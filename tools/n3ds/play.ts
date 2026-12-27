@@ -1,3 +1,4 @@
+// Un juego de 3DS en marcha con una partida, sin ventana, para las herramientas que lo prueban.
 import { openEmulator } from '@ss-link/adapter-libretro-desktop';
 import { identifyRom, isUnavailable, MEMORY, PortRegistry, ROM, startSession, type VideoFrame } from '@ss-link/core';
 import { PARTY, POSITION } from '@ss-link/family-pokemon';
@@ -96,5 +97,7 @@ export async function play(romPath: string, saved: Uint8Array, outDir: string) {
   // Avisa de que la partida viene de otra consola, y hasta que se cierra el aviso el menú no se abre.
   await run(200);
   for (let i = 0; i < 4; i++) await press('A', 60);
-  return { cap, emu, onFrame, party, position, press, run, shot, touch, image: () => frame };
+  return { cap, emu, onFrame, party, position, press, rom, run, shot, touch, image: () => frame };
 }
+
+export type Game3ds = Awaited<ReturnType<typeof play>>;

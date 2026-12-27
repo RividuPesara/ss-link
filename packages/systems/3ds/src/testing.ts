@@ -7,6 +7,13 @@ export interface FakeCartridge {
   encrypted?: 'yes' | 'marked';
   /** Los archivos del juego (RomFS), por su ruta: `a/0/7/2`. */
   files?: Record<string, Uint8Array>;
+  /** Lo que ocupa el programa en la memoria: dónde empieza cada parte, sus páginas y su tamaño, y los ceros del final. */
+  program?: { code: FakePart; data: FakePart; zeros: number };
+}
+interface FakePart {
+  from: number;
+  pages: number;
+  size: number;
 }
 
 const UNIT = 0x200;
@@ -15,7 +22,7 @@ const EXEFS = 0xa00;
 const ROMFS = 0x6000;
 
 /** Un cartucho de 3DS de mentira: las cabeceras, el nombre de su icono y los archivos que se le pidan. */
-export function cartridge({ productCode = 'CTR-P-EK2A', titleId = 0x0004000000055e00n, title = 'Pokémon Y', encrypted, files }: FakeCartridge = {}): Uint8Array {
+export function cartridge({ productCode = 'CTR-P-EK2A', titleId = 0x0004000000055e00n, title = 'Pokémon Y', encrypted, files, program }: FakeCartridge = {}): Uint8Array {
   const romFs = files ? fileSystem(files) : new Uint8Array(0);
   const rom = new Uint8Array(ROMFS + romFs.length);
   const view = new DataView(rom.buffer);
@@ -28,6 +35,11 @@ export function cartridge({ productCode = 'CTR-P-EK2A', titleId = 0x000400000005
   rom[NCCH + 0x18f] = encrypted ? 0 : 0x04;
   if (encrypted === 'yes') return rom.fill(0xa5, NCCH + 0x200);
   view.setBigUint64(NCCH + 0x400, titleId, true);
+  if (program) {
+    const { code, data, zeros } = program;
+    [code.from, code.pages, code.size].forEach((v, i) => view.setUint32(NCCH + 0x210 + i * 4, v, true));
+    [data.from, data.pages, data.size, zeros].forEach((v, i) => view.setUint32(NCCH + 0x230 + i * 4, v, true));
+  }
   if (files) {
     view.setUint32(NCCH + 0x1b0, (ROMFS - NCCH) / UNIT, true);
     rom.set(romFs, ROMFS);
