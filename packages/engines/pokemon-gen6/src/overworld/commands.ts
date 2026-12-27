@@ -11,12 +11,13 @@ const { character: C, slots: SLOTS } = program.map;
 const PROGRAM = 0x0010_0000;
 /**
  * Las funciones, por sus primeras instrucciones: la que crea un personaje y carga su modelo si no lo está, como hace el
- * juego en sus escenas (la otra, `0x3D41D8`, se para si falta); la que lo quita; y las que lo ponen en un sitio, lo giran
- * y le dan una acción.
+ * juego en sus escenas (la otra, `0x3D41D8`, se para si falta); la que lo quita, y el juego suelta su modelo poco después
+ * (la que además lo descarga, `0x3D5818`, se queda esperando con uno cargado así); y las que lo ponen en un sitio, lo
+ * giran y le dan una acción.
  */
 const PRINTS = {
   create: fingerprint('e92d41f0 e1a04000 e2847b06'),
-  remove: fingerprint('e92d4070 e1a04000 e5912004'),
+  remove: fingerprint('e92d40f0 e1a04000 e3a01001 e59008ac'),
   place: fingerprint('e92d4010 e1a04000 ec910a08 e28000e8'),
   turn: fingerprint('e92d4070 e1a04000 e1a05001 e2841028'),
   animate: fingerprint('e92d4070 e3520008 e1a04000'),
@@ -61,7 +62,7 @@ counted:
   orr r1, r1, #unsaved
   str r1, [r0, #more]
   ldr r1, [r0, #status]
-  orr r1, r1, #noCollision
+  orr r1, r1, #kept
   str r1, [r0, #status]
   pop {r4, r5, r6, pc}`;
 
@@ -134,10 +135,10 @@ export interface Change {
 }
 
 function ourCode(functions: Functions): { bytes: Uint8Array; create: number; update: number } {
-  const { status, used, ready, noCollision, more, unsaved, id } = C;
+  const { status, used, ready, noCollision, stays, more, unsaved, id } = C;
   const { size: entrySize, tag, facing, action, actionFacing, transform } = ENTRY;
   const { bytes, labels } = assemble(`${CREATE}\n${UPDATE}`, OWN.at + OWN.code, {
-    slots: SLOTS, slotSize: C.size, status, used, ready, noCollision, more, unsaved, id, entrySize, tag, facing, action, actionFacing, transform,
+    slots: SLOTS, slotSize: C.size, status, used, ready, kept: noCollision | stays, more, unsaved, id, entrySize, tag, facing, action, actionFacing, transform,
     createCharacter: functions.create, placeCharacter: functions.place, turnCharacter: functions.turn, animateCharacter: functions.animate,
   });
   return { bytes, create: labels.create, update: labels.update };
@@ -192,8 +193,8 @@ export class MapCommands {
     return !this.running() && this.memory.write(this.region, header, raw) && this.caller.start({ func: this.code.create, args: [manager, header, zone, program.map.spare + 1] });
   }
 
-  remove = (manager: number, who: MapCharacter): boolean =>
-    this.caller.start({ func: this.functions.remove, args: [manager, who.at], onlyIf: { address: who.at + C.id, value: who.tag } });
+  remove = (who: MapCharacter): boolean =>
+    this.caller.start({ func: this.functions.remove, args: [who.at], onlyIf: { address: who.at + C.id, value: who.tag } });
 
   update(changes: readonly Change[]): boolean {
     const raw = new Uint8Array(4 + changes.length * ENTRY.size);

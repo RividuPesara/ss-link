@@ -16,6 +16,8 @@ export interface MapCharacter {
   /** Ya está montado: antes no se le puede mover. */
   ready: boolean;
   unsaved: boolean;
+  /** Le falta su modelo: no se dibuja. */
+  bare: boolean;
   position: Vec3;
   /** Lo que lleva de cómo está puesto, para devolvérselo con otra posición. */
   transform: Uint8Array;
@@ -67,13 +69,15 @@ export function readField(game: Game): Field | null {
     if (!(status & C.used)) continue;
     const model = pool.getUint16(o + C.model, true);
     if (address === copy.character) look = MAP.looks[model] ?? null;
+    const more = pool.getUint32(o + C.more, true);
     characters.push({
       at: address,
       id: pool.getUint16(o + C.id, true),
       tag: pool.getUint32(o + C.id, true),
       model,
       ready: (status & C.ready) !== 0,
-      unsaved: (pool.getUint32(o + C.more, true) & C.unsaved) !== 0,
+      unsaved: (more & C.unsaved) !== 0,
+      bare: pool.getUint32(o + C.drawing, true) === 0,
       position: vector(pool, o + C.transform + C.position),
       transform: new Uint8Array(pool.buffer, pool.byteOffset + o + C.transform, C.transformSize),
       facing: pool.getUint16(o + C.facing, true),
@@ -82,11 +86,14 @@ export function readField(game: Game): Field | null {
     });
   }
 
+  // Sin poder leerlo, mejor creer que lo hay: entonces no se crea a nadie.
+  const events = copy.view.getUint32(PLAYER.event, true);
+  const event = events ? viewOf(bytes(game, events, 4)) : null;
   const camera = head.getUint32(MAP.camera, true);
   const matrix = camera ? viewOf(bytes(game, camera + MAP.matrix, 64)) : null;
   return {
     map: copy.view.getUint16(PLAYER.map, true),
-    busy: copy.view.getUint32(PLAYER.event, true) !== 0,
+    busy: event?.getUint32(0, true) !== 0,
     manager,
     free: count - characters.length,
     characters,

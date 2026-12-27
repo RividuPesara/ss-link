@@ -38,6 +38,15 @@ describe('las pruebas que tocan', () => {
     }
   });
 
+  test('los amigos en el mapa de Kalos se comprueban en X y en Y', () => {
+    for (const id of ['EKJA:overworld-xy', 'EK2A:overworld-xy']) {
+      for (const file of ['packages/engines/pokemon-gen6/src/overworld/field.ts', 'packages/systems/3ds/src/heap.ts', 'tools/overworld/xy.ts']) expect(tests(file), file).toContain(id);
+      expect(systemOf(id)).toBe('3ds');
+    }
+    expect(tests('packages/features/friends-on-map/src/logic/index.ts')).toContain('EK2A:overworld-xy');
+    expect(tests('tools/overworld/cli.ts')).toEqual(['IPGS:overworld', 'EK2A:overworld-xy']);
+  });
+
   test('la 3DS, en X y en Y, sin las pruebas de DS', () => {
     for (const file of ['packages/systems/3ds/src/index.ts', 'packages/engines/pokemon-gen6/src/readers.ts', 'packages/engines/pokemon-gen6/versions/x-eu.json', 'packages/families/pokemon/src/gen6/party.ts']) {
       expect(tests(file), file).toEqual(['EK2A:n3ds', 'EKJA:n3ds']);

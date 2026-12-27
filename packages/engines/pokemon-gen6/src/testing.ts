@@ -1,6 +1,15 @@
-// Ayudas de tools/ (ADR 0003). El motor solo lee el juego.
+// Ayudas de tools/ (ADR 0003).
+import type { Memory } from '@ss-link/core';
 import { crc16 } from '@ss-link/family-pokemon';
 import { saveFile, streets } from './game';
+import { type MapCharacter, readField } from './overworld/field';
+import { isOurs } from './overworld/overworld';
+import { texts } from './texts';
+import { loadVersions } from './versions';
+
+/** Los amigos que hay ahora mismo en el mapa del juego, o null si no hay mapa. X e Y llevan las mismas direcciones. */
+export const friendsInXY = (memory: Memory): MapCharacter[] | null =>
+  readField({ memory, region: 'main', version: loadVersions()[0], texts: texts.es })?.characters.filter(isOurs) ?? null;
 
 /** Para probar la reparación (ADR 0077): la calle del fallo que se conoce (#445) y el edificio en el que deja la partida. */
 export const brokenStreet = { map: 64, building: streets[64]!.map };

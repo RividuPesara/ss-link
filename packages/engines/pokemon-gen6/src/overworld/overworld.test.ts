@@ -265,12 +265,51 @@ describe('show: los amigos', () => {
     expect(seen).toEqual(['ana']);
   });
 
-  test('al cambiar de zona el juego los quita a todos: vuelven', () => {
+  test('al pasar andando a otra zona siguen donde estaban', () => {
+    put();
+    game.cross({ map: SANTALUNE, x: 459, y: 460 });
+    run(8);
+    expect([game.created, game.friends.length, seen]).toEqual([1, 1, ['ana']]);
+  });
+
+  test('a quien queda fuera de la pantalla no se le toca', () => {
+    put();
+    for (let i = 0; i < 10; i++) {
+      game.cull();
+      run(20);
+    }
+    expect([game.created, seen]).toEqual([1, ['ana']]);
+  });
+
+  test('por una puerta el juego los quita a todos: vuelven', () => {
     put();
     game.enter({ map: SANTALUNE, x: 459, y: 460 });
     run(8);
     expect(game.friends).toMatchObject([{ zone: SANTALUNE, position: centre(457, 467) }]);
     expect(game.friends).toHaveLength(1);
+  });
+
+  test('al volver de un combate el juego los conserva, pero no carga sus modelos: se hacen de nuevo', () => {
+    put();
+    game.modules();
+    run(3);
+    expect(seen).toEqual([]);
+    game.modules('DllField');
+    game.undress();
+    run(1);
+    expect(seen).toEqual([]); // está, pero no se ve
+    run(8);
+    expect([game.created, game.friends.length, seen]).toEqual([2, 1, ['ana']]);
+    expect(game.friends[0].drawn).toBe(true);
+  });
+
+  test('al recién creado se le da un rato para que llegue su modelo', () => {
+    put({}, 3);
+    game.undress();
+    run(20);
+    expect([game.created, seen]).toEqual([1, []]);
+    run(100);
+    expect([game.created, seen]).toEqual([2, ['ana']]);
   });
 
   test('uno nuestro que entraría en la partida se quita, y vuelve con su marca', () => {

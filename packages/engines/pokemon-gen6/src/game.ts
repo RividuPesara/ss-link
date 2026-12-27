@@ -45,7 +45,7 @@ export const program = {
     map: 0x18,
     /** X, altura y Z, en coma flotante. */
     position: 0x38,
-    /** El puntero al evento en marcha (hablar, el menú, una puerta): 0 si el jugador puede moverse. */
+    /** El puntero a quien lleva los eventos (hablar, el menú, una puerta), que empieza por el que hay en marcha: 0 si el jugador puede moverse. */
     event: 0x0c,
     facing: 0x1c,
   },
@@ -68,6 +68,11 @@ export const program = {
       used: 1,
       ready: 2,
       noCollision: 0x100,
+      /**
+       * Sigue ahí al pasar andando de una zona a otra. A los demás el juego los quita y descarga su modelo en el fotograma
+       * siguiente, cuando aún lo está dibujando: con uno cargado como los nuestros, se cuelga.
+       */
+      stays: 0x40,
       more: 0x08,
       /** No se guarda en la partida. */
       unsaved: 0x10_0000,
@@ -82,6 +87,8 @@ export const program = {
       action: 0x8fc,
       facing: 0x8fe,
       actionState: 0x900,
+      /** Su modelo, ya montado para dibujarlo; 0 si no lo tiene. Que esté fuera de la pantalla va en otro sitio. */
+      drawing: 0x97c,
       finished: 2,
     },
     /** Sin moverse del sitio: quieto, andar (dura 16 fotogramas) y correr (8). */

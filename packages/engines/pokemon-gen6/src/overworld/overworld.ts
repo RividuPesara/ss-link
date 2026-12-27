@@ -27,6 +27,9 @@ const MAX_BEHIND = 5 * TILE;
 /** Sin moverse este rato es que se ha parado. */
 const STILL_FRAMES = 8;
 
+/** Lo que se espera a que el modelo de alguien esté cargado. */
+const DRESSING_FRAMES = 60;
+
 /** Los números de nuestros personajes. Los del juego son bajos, y el del jugador, el 0xFF. */
 const FIRST_ID = 0x8000;
 const MAX_FRIENDS = 7;
@@ -43,7 +46,7 @@ const MIDDLE = 8;
 /** Lo que se perdona al decir que está en el centro de su casilla. */
 const CENTRED = 0.05;
 /** Encima de la cabeza. */
-const HEAD = 1.5 * TILE;
+const HEAD = 2 * TILE;
 const TOP_SCREEN = 0;
 
 /** Lo que hace falta de la ROM: dónde acaba el programa, que es donde va lo nuestro, y los exteriores de cada mapa. */
@@ -58,7 +61,8 @@ export async function readMapSupport(rom: RomReader): Promise<MapSupport | null>
   return tails && area && fits(tails.code.from, tails.code.to) ? { block: tails.code.from, area } : null;
 }
 
-const isOurs = (c: MapCharacter) => c.id >= FIRST_ID && c.id < FIRST_ID + MAX_FRIENDS;
+/** Los que hemos creado nosotros, por su número. */
+export const isOurs = (c: MapCharacter) => c.id >= FIRST_ID && c.id < FIRST_ID + MAX_FRIENDS;
 const tileOf = (v: number) => Math.floor(v / TILE);
 const isCentred = (v: number) => Math.abs(v - (tileOf(v) + 0.5) * TILE) < CENTRED;
 
@@ -110,6 +114,8 @@ export function createOverworld(game: Game, support: () => MapSupport | null | u
   /** El que se ha pedido crear, y cuándo se puede volver a intentar con los que no se ha podido. */
   let creating: number | null = null;
   const retryAt = new Map<number, number>();
+  /** Cuándo se vio por primera vez a cada uno en este mapa, o la última vez que tenía su modelo. */
+  const dressed = new Map<number, number>();
   /** Cuándo se movió por última vez cada uno. */
   const moved = new Map<number, number>();
   /** Desde que hay este mapa, el jugador ha podido moverse: el juego ya ha acabado de montarlo. */
@@ -201,6 +207,7 @@ export function createOverworld(game: Game, support: () => MapSupport | null | u
       if (!given || !f) {
         settled = false;
         moved.clear();
+        dressed.clear();
         return (shown = new Set()), [];
       }
       settled ||= !f.busy;
@@ -210,11 +217,15 @@ export function createOverworld(game: Game, support: () => MapSupport | null | u
       const extra: MapCharacter[] = [];
       for (const c of ours) {
         const want = wanted.get(c.id);
+        // Al volver de un combate el juego los conserva, pero solo carga los modelos de los suyos: hay que hacerlos de nuevo.
+        // El de uno recién creado tarda un poco.
+        if (!c.bare) dressed.set(c.id, frame);
+        const drawn = frame - (dressed.get(c.id) ?? -Infinity) < DRESSING_FRAMES;
         // Sin la marca, entraría en la partida: no debería pasar, pero de eso depende. Se quita, y vuelve con ella.
-        if (want && !present.has(c.id) && c.model === MAP.models[want.look] && c.unsaved) present.set(c.id, c);
+        if (want && !present.has(c.id) && c.model === MAP.models[want.look] && c.unsaved && drawn) present.set(c.id, c);
         else extra.push(c);
       }
-      for (const id of moved.keys()) if (!present.has(id)) moved.delete(id);
+      for (const known of [moved, dressed]) for (const id of known.keys()) if (!present.has(id) && id !== creating) known.delete(id);
 
       // Al juego no se le toca nada hasta que hay a quién enseñar, o alguien que quitar.
       if (wanted.size > 0 || ours.length > 0) {
@@ -222,7 +233,7 @@ export function createOverworld(game: Game, support: () => MapSupport | null | u
         if (commands && !commands.running()) act(f, commands, wanted, present, extra);
       }
 
-      shown = new Set([...present.values()].filter((c) => c.ready).map((c) => c.id));
+      shown = new Set([...present.values()].filter((c) => c.ready && !c.bare).map((c) => c.id));
       return [...ids].filter(([, id]) => shown.has(id)).map(([player]) => player);
     },
   };
@@ -233,7 +244,7 @@ export function createOverworld(game: Game, support: () => MapSupport | null | u
     creating = null;
     // Primero quitar: un número no puede estar dos veces. A medio montar no: aún le están cargando el modelo.
     const leaving = extra.find((c) => c.ready);
-    if (leaving) return void commands.remove(f.manager, leaving);
+    if (leaving) return void commands.remove(leaving);
     if (wanted.size === 0 || !commands.ready()) return;
     const next = settled && !f.busy && f.free > MAP.spare ? [...wanted].find(([id]) => !present.has(id) && !extra.some((c) => c.id === id) && frame >= (retryAt.get(id) ?? 0)) : undefined;
     if (next) {
@@ -241,7 +252,7 @@ export function createOverworld(game: Game, support: () => MapSupport | null | u
       const height = targetOf(a, f.player.position[1])[1];
       const who = { id, model: MAP.models[a.look], facing: FACINGS.indexOf(a.facing), x: a.x, z: a.y, height };
       if (!roomForModel()) retryAt.set(id, frame + RETRY_FRAMES);
-      else if (commands.create(f.manager, f.map, who)) return void (creating = id);
+      else if (commands.create(f.manager, f.map, who)) return dressed.set(id, frame), void (creating = id);
     }
     const changes: Change[] = [];
     for (const c of present.values()) {

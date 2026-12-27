@@ -11,13 +11,15 @@ export const BLOCK = 0x0053_bedc;
 const STACK = 0x0fff_0000;
 const [MANAGER, POOL, CAMERA] = [0x08d0_1000, 0x08d1_0000, 0x08c0_0000];
 const [SLOTS, SIZE] = [32, 0xaa8];
+const EVENTS = 0x0848_0000;
 const HEAP = 0x1400_0038;
+const MODEL = 0x0848_f53c;
 
 /** Las funciones del juego, con sus primeras instrucciones. */
 const FUNCTIONS = {
   reserve: [0x0011_751c, 0xe92d0011, 0xe59d0008, 0xe59d400c, 0xef000001, 0xe59d2000, 0xe5821000, 0xe28dd004, 0xe49d4004, 0xe12fff1e],
   spawn: [0x003d_45dc, 0xe92d41f0, 0xe1a04000, 0xe2847b06],
-  remove: [0x003d_5818, 0xe92d4070, 0xe1a04000, 0xe5912004],
+  remove: [0x003d_9a9c, 0xe92d40f0, 0xe1a04000, 0xe3a01001, 0xe59008ac],
   place: [0x003d_0748, 0xe92d4010, 0xe1a04000, 0xec910a08, 0xe28000e8],
   turn: [0x003d_33d4, 0xe92d4070, 0xe1a04000, 0xe1a05001, 0xe2841028],
   animate: [0x003d_6ff0, 0xe92d4070, 0xe3520008, 0xe1a04000],
@@ -35,6 +37,8 @@ export interface FakeCharacter {
   /** El juego la metería en la partida al guardar. */
   saved: boolean;
   collides: boolean;
+  /** Tiene su modelo. */
+  drawn: boolean;
 }
 
 export class FakeMap extends FakeGame {
@@ -50,7 +54,7 @@ export class FakeMap extends FakeGame {
     [version.loopStep, () => 0],
     [FUNCTIONS.reserve[0], ([, at, , size]) => (this.put(at, new Uint8Array(size)), 0)],
     [FUNCTIONS.spawn[0], ([manager, header, zone]) => (manager === MANAGER ? this.spawn(header, zone) : 0)],
-    [FUNCTIONS.remove[0], ([, at]) => this.w32(at + 4, 0)],
+    [FUNCTIONS.remove[0], ([at]) => this.w32(at + 4, 0)],
     [FUNCTIONS.place[0], ([at, from]) => (this.placed++, this.put(at + 0xe8, this.bytes(from, 0x2c)))],
     [FUNCTIONS.turn[0], ([at, facing]) => this.w16(at + 0x8fe, facing)],
     [FUNCTIONS.animate[0], ([at, code, facing]) => (this.animated.push([code, facing]), this.w16(at + 0x8fc, code), this.w32(at + 0x900, code ? 1 : 0))],
@@ -103,8 +107,21 @@ export class FakeMap extends FakeGame {
     this.facing(1);
   }
 
+  /**
+   * Pasa andando a otra zona: el juego quita a los de la que deja, salvo a los que llevan una marca, y descarga sus modelos
+   * mientras aún los está dibujando. Con uno cargado como los nuestros, se cuelga.
+   */
+  cross(place: Place) {
+    for (const { at, id } of this.characters) {
+      if (this.r32(at + 4) & 0x40) continue;
+      if (id >= 0x8000) throw new Error('el juego se cuelga: descarga un modelo que se está dibujando');
+      this.w32(at + 4, 0);
+    }
+    this.place(place);
+  }
+
   at = (x: number, height: number, z: number) => [x, height, z].forEach((v, i) => this.f32(SNAPSHOT + 0x38 + i * 4, v));
-  event = (on: boolean) => this.w32(SNAPSHOT + 0x0c, on ? 0x0848_0000 : 0);
+  event = (on: boolean) => (this.w32(SNAPSHOT + 0x0c, EVENTS), this.w32(EVENTS, on ? 0x0849_0000 : 0));
   facing = (n: number) => this.w16(SNAPSHOT + 0x1c, n);
   form = (n: number) => this.put(CONTROLLER + 0x24, [n]);
   running = (on: boolean) => this.w32(CONTROLLER + 0x20, on ? 0x20 : 0);
@@ -131,6 +148,7 @@ export class FakeMap extends FakeGame {
       action: this.r16(at + 0x8fc),
       saved: !(this.r32(at + 8) & 0x10_0000),
       collides: !(this.r32(at + 4) & 0x100),
+      drawn: this.r32(at + 0x97c) !== 0,
     }));
   }
   get friends(): FakeCharacter[] {
@@ -147,6 +165,7 @@ export class FakeMap extends FakeGame {
     this.w16(slot + 0x0e, zone);
     this.w16(slot + 0x10, this.r16(header + 2));
     this.w16(slot + 0x8fe, this.r16(header + 0x0c));
+    this.w32(slot + 0x97c, MODEL);
     [this.r16(header + 0x28) * 18 + 9, this.rf(header + 0x2c), this.r16(header + 0x2a) * 18 + 9].forEach((v, i) => this.f32(slot + 0xec + i * 4, v));
     return slot;
   }
@@ -158,6 +177,11 @@ export class FakeMap extends FakeGame {
 
   /** La acción en marcha termina: no se repite sola. */
   finish = () => this.friends.forEach(({ at, action }) => action && this.w32(at + 0x900, 2));
+
+  /** Al volver de un combate, el juego solo carga los modelos de los suyos. */
+  undress = () => this.friends.forEach(({ at }) => this.w32(at + 0x97c, 0));
+  /** Fuera de la pantalla el juego no los dibuja, y lo apunta. */
+  cull = () => this.friends.forEach(({ at }) => this.w32(at + 8, this.r32(at + 8) | 0x80_0000));
 
   /** Una vuelta del bucle del juego. */
   tick() {
