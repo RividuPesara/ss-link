@@ -1,26 +1,70 @@
-// La historia de Pokémon X e Y con el juego real: que el motor lea lo último guardado (ADR 0043) y qué cambia en la partida al
-// darle algo. El motor aún no escribe en ella: aquí se le pone a la partida en marcha una medalla, un entrenador vencido, una
-// variable, una marca, una MT y una baya, y se mira que el juego los guarda ahí y nada más.
+// La historia compartida de Pokémon X e Y con el juego real (ADR 0030 y 0043): da los jefes a la partida en marcha, comprueba
+// que el juego sigue y los guarda, que lo guardado es siempre lo último, y saca la lista de lo que cambia en el archivo frente
+// a la misma partida guardada sin dar nada: solo puede cambiar lo que dan. Después la abre otra vez, en otro proceso.
+// Pone antes a la partida en el momento de la historia que pide cada jefe, en las dos.
 import { isUnavailable } from '@ss-link/core';
-import type { StoryProgress } from '@ss-link/family-pokemon';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { REPEL, STORY, type StoryProgress } from '@ss-link/family-pokemon';
+import { execFile } from 'node:child_process';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { compareSaves, giveXY, storyXY } from '../engines';
+import { bossesXY, compareSaves, progressXY } from '../engines';
 import { closeGame, play } from '../n3ds/play';
 
+/** Con esto delante, solo abre la partida y dice qué hay vencido en ella. */
+export const LIST_ONLY = '--listar';
 /** En el menú, en la pantalla de abajo. */
 const [SAVE, BAG] = [[60, 180], [60, 120]] as const;
-/** En la bolsa, los bolsillos de las MT y de las bayas. */
-const POCKETS = { mt: [81, 20], bayas: [113, 20] } as const;
-/** La Medalla Insecto, un entrenador de su gimnasio, algo de lo que deja Violeta, la MT83 y dos bayas Zreza. */
-const GIVEN = { badge: { bit: 0 }, gym: [39], set: [617], vars: [[16610, 1]] as [number, number][], tm: { item: 410 }, bonus: { item: 149, quantity: 2 } };
-/** Los bolsillos, por su sitio en su bloque. */
-const IN_BAG = [{ at: 0x7c0, slots: 106, item: 410, quantity: 1 }, { at: 0xa68, slots: 72, item: 149, quantity: 2 }];
+/** En la bolsa, los bolsillos: del de los objetos al de las bayas. */
+const POCKETS = { objetos: [17, 20], medicinas: [49, 20], mt: [81, 20], bayas: [113, 20], clave: [145, 20] } as const;
+/** Un entrenador corriente, de la Ruta 3. */
+const TRAINER = 1;
 
-/** True si todo está bien. `shots`: dónde dejar las capturas. */
-export async function savesXY(rom: string, sav: string, shots: string | null): Promise<boolean> {
-  const dir = shots ?? mkdtempSync(join(tmpdir(), 'sslink-guardados-'));
+const say = (p: StoryProgress) => `${p.beaten.map((b) => b.key).join(' ') || 'ningún jefe'}; entrenadores: ${p.trainers.join(' ') || 'ninguno'}`;
+
+async function open(rom: string, sav: string, dir: string) {
+  const game = await play(rom, readFileSync(sav), dir);
+  const [story, repel] = [game.cap.get(STORY), game.cap.get(REPEL)];
+  if (isUnavailable(story)) throw new Error(story.reason);
+  if (isUnavailable(repel)) throw new Error(repel.reason);
+  const now = (): StoryProgress => {
+    const [beaten, trainers] = [story.beaten(), story.trainers()];
+    if (isUnavailable(beaten)) throw new Error(beaten.reason);
+    if (isUnavailable(trainers)) throw new Error(trainers.reason);
+    return { beaten, trainers };
+  };
+  const saved = () => {
+    const last = story.saved();
+    if (isUnavailable(last)) throw new Error(last.reason);
+    return say(last);
+  };
+  return { ...game, repel, story, now: () => say(now()), saved };
+}
+
+export async function listXY(rom: string, sav: string): Promise<void> {
+  const dir = mkdtempSync(join(tmpdir(), 'sslink-historia-'));
+  try {
+    console.log(`vencido: ${(await open(rom, sav, dir)).now()}`);
+  } finally {
+    closeGame();
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+/** Abre esa partida en otro proceso: en este ya no se puede cargar otra vez el juego (ADR 0005). */
+function reopened(rom: string, saved: Uint8Array, dir: string): Promise<string> {
+  const copy = join(dir, 'guardada.main');
+  writeFileSync(copy, saved);
+  const args = [...process.execArgv, join(__dirname, 'cli.ts'), LIST_ONLY, rom, copy];
+  return new Promise((done) => execFile(process.execPath, args, { encoding: 'utf8' }, (_, stdout, stderr) => done(/^vencido: (.*)$/m.exec(stdout)?.[1] ?? `no se ha podido abrir: ${stderr.trim()}`)));
+}
+
+/** True si todo está bien. `only`: esos jefes; sin ninguno, todos. `shots`: dónde dejar las capturas. */
+export async function storyXY(rom: string, sav: string, only: readonly string[], shots: string | null): Promise<boolean> {
+  const unknown = only.filter((key) => !bossesXY.some((b) => b.key === key));
+  if (unknown.length) throw new Error(`No hay ningún jefe que se llame ${unknown.join(', ')}. Hay: ${bossesXY.map((b) => b.key).join(', ')}`);
+  const bosses = bossesXY.filter((b) => !only.length || only.includes(b.key));
+  const dir = shots ?? mkdtempSync(join(tmpdir(), 'sslink-historia-'));
   mkdirSync(dir, { recursive: true });
   let right = true;
   const check = (ok: boolean, what: string) => {
@@ -28,64 +72,87 @@ export async function savesXY(rom: string, sav: string, shots: string | null): P
     right &&= ok;
   };
   try {
-    const game = await play(rom, readFileSync(sav), dir);
-    const { emu } = game;
-    const story = storyXY(emu, () => emu.saveRam());
-    const run = story.run();
-    if (isUnavailable(run)) throw new Error(run.reason);
-    check(run.story === 'xy', `la partida es de ${run.name}, con ID ${run.trainerId & 0xffff}`);
+    const { emu, now, onFrame, position, press, repel, run, saved, shot, story, touch } = await open(rom, sav, dir);
+    const who = story.run();
+    if (isUnavailable(who)) throw new Error(who.reason);
+    check(who.story === 'xy', `la partida es de ${who.name}, con ID ${who.trainerId & 0xffff}`);
+    const progress = progressXY(emu);
 
-    const now = (): StoryProgress => {
-      const [beaten, trainers] = [story.beaten(), story.trainers()];
-      if (isUnavailable(beaten) || isUnavailable(trainers)) throw new Error('No se puede leer la partida en marcha');
-      return { beaten, trainers };
-    };
-    const say = (p: StoryProgress) => `${p.beaten.map((b) => b.name).join(', ') || 'ningún jefe'}; entrenadores: ${p.trainers.join(', ') || 'ninguno'}`;
-    const saved = () => {
-      const last = story.saved();
-      if (isUnavailable(last)) throw new Error(last.reason);
-      return say(last);
-    };
     const save = async (): Promise<Uint8Array> => {
       const before = Buffer.from(emu.saveRam()!);
-      await game.press('X', 120);
-      await game.touch(SAVE, 200);
-      for (let i = 0; i < 6; i++) await game.press('A', 100);
+      await press('X', 120);
+      await touch(SAVE, 200);
+      for (let i = 0; i < 6; i++) await press('A', 100);
       const after = emu.saveRam()!.slice();
       check(Buffer.compare(before, after) !== 0, 'el juego guarda');
-      await game.run(100);
+      await run(100);
       return after;
     };
-
-    await save();
-    if (now().beaten.length) throw new Error('Hace falta una partida de antes de vencer a Violeta');
-    const before = say(now());
-    check(saved() === before, `lo guardado es lo de la partida: ${before}`);
+    const start = emu.saveState();
+    /** Da los jefes, uno a uno, o hace lo mismo sin darlos. Cada uno, en su momento. */
+    const tell = async (giving: boolean) => {
+      if (!start || !emu.loadState(start)) throw new Error('No se puede volver a un momento');
+      await run(2);
+      for (const boss of bosses) {
+        for (const c of boss.ready ?? []) {
+          if ('var' in c && progress.variable(c.var) < c.min) progress.put({ vars: [[c.var, c.min]] });
+          if ('badge' in c) progress.put({ badges: [c.badge] });
+        }
+        progress.put({ set: boss.clear, clear: boss.set });
+        const gifts = giving ? story.catchUp([boss.key]) : [];
+        if (giving) check(gifts.length === 1, `${boss.key}: ${gifts[0]?.got.join(', ') || 'nada más'}`);
+        await run(2);
+      }
+    };
 
     // Las dos, desde el mismo momento: lo que cambia siempre al guardar no se cuenta.
-    const start = emu.saveState();
-    if (!start) throw new Error('No se puede volver a un momento');
+    await tell(false);
+    const before = now();
     const without = await save();
-    if (!emu.loadState(start)) throw new Error('No se puede volver a un momento');
-    check(giveXY(emu, { ...GIVEN, pocket: IN_BAG }), 'se le da algo a la partida en marcha');
-    const after = say(now());
-    check(after !== before && saved() === before, `sin guardar, lo guardado es lo de antes, y la partida tiene ${after}`);
+    check(saved() === before, `lo guardado es lo de la partida: ${before}`);
+    const file = emu.saveRam()!.slice();
+    await tell(true);
+    const after = now();
+    check(bosses.every((b) => after.split(/[; ]/).includes(b.key)) && story.catchUp(bosses.map((b) => b.key)).length === 0, 'quedan todos vencidos, y pedirlos otra vez no da nada');
+    check(Buffer.compare(file, emu.saveRam()!) === 0 || saved() !== after, 'sin guardar, lo guardado no los tiene');
+    const waiting = story.pending!();
+    const doors = bosses.filter((b) => b.exit).length;
+    check(!isUnavailable(waiting) && waiting.length === doors, `${doors} esperan a que entre en su gimnasio`);
+
     const given = await save();
-    check(saved() === after, `tras guardar otra vez, lo guardado es lo último: ${saved()}`);
+    check(saved() === after, `tras guardar, lo guardado es lo último: ${saved()}`);
 
-    const changes = compareSaves(without, given, [GIVEN]);
-    console.log('      Cambia en la partida guardada:');
-    for (const c of changes) check(c.expected, `  ${c.what}`);
-    check(changes.length === 6, `${changes.length} cambios de los 6 que se han dado`);
+    const changes = compareSaves(without, given, bosses);
+    const wrong = changes.filter((c) => !c.expected);
+    console.log(`      en la partida guardada cambian ${changes.length} cosas${bosses.length > 3 ? '' : `:${changes.map((c) => `\n        ${c.what}`).join('')}`}`);
+    for (const c of wrong) console.log(`      ! ${c.what}`);
+    check(changes.length > 0 && wrong.length === 0, 'solo cambia lo que dan los jefes');
 
+    // El juego sigue: anda, abre el menú y enseña lo que se le ha dado.
+    // Sin salvajes, que aquí hay hierba.
+    onFrame(() => void repel.apply('all'));
+    const from = position();
+    for (const way of ['LEFT', 'RIGHT']) await press(way, 30, 20);
+    check(position()?.mapId === from?.mapId, 'el juego sigue: se puede andar');
     if (shots) {
-      await game.press('X', 120);
-      await game.touch(BAG, 260);
+      await press('X', 120);
+      shot('menu');
+      await touch(BAG, 260);
       for (const [name, at] of Object.entries(POCKETS)) {
-        await game.touch(at, 90);
-        game.shot(name);
+        await touch(at, 90);
+        shot(name);
       }
+      for (let i = 0; i < 3; i++) await press('B', 120);
     }
+
+    story.catchUp([], [TRAINER]);
+    const more = now();
+    check(more !== after && saved() === after, `con el entrenador ${TRAINER} vencido y sin guardar, lo guardado es lo de antes`);
+    const last = await save();
+    check(saved() === more, 'y al guardar otra vez, lo último');
+    closeGame();
+    const again = await reopened(rom, last, dir);
+    check(again === more, `al volver a abrir la partida, sigue todo${again === more ? '' : `: ${again}`}`);
     return right;
   } finally {
     closeGame();

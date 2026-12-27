@@ -1,6 +1,6 @@
 // Un juego de 3DS en marcha con una partida, sin ventana, para las herramientas que lo prueban.
 import { openEmulator } from '@ss-link/adapter-libretro-desktop';
-import { identifyRom, isUnavailable, MEMORY, PortRegistry, ROM, startSession, type VideoFrame } from '@ss-link/core';
+import { EMULATOR, identifyRom, isUnavailable, MEMORY, PortRegistry, ROM, startSession, type VideoFrame } from '@ss-link/core';
 import { PARTY, POSITION } from '@ss-link/family-pokemon';
 import { n3dsSystem } from '@ss-link/system-3ds';
 import { mkdtempSync, rmSync } from 'node:fs';
@@ -43,6 +43,7 @@ export async function play(romPath: string, saved: Uint8Array, outDir: string) {
   if (!emu.writeSaveRam(saved)) throw new Error('El emulador no aceptó la partida');
   const ports = new PortRegistry();
   ports.set(MEMORY, emu);
+  ports.set(EMULATOR, emu);
   ports.set(ROM, rom);
   const session = startSession(id, plain, ports);
   const unload = close;

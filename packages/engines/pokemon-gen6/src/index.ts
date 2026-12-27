@@ -1,4 +1,4 @@
-import { type EnginePlugin, isUnavailable, MEMORY, ROM, SAVE_REPAIR, unavailable, WIDE_VIEW } from '@ss-link/core';
+import { EMULATOR, type EnginePlugin, isUnavailable, MEMORY, ROM, SAVE_REPAIR, unavailable, WIDE_VIEW } from '@ss-link/core';
 import {
   BATTLE, DUO_BATTLE, EXP_SHARE, FRIEND_INTERACTION, GAME_TEXT, INSTANT_TEXT, LEARNSETS, LEVEL_CAP, MAP_ITEMS, ON_SCREEN, OVERWORLD, PARTY, PARTY_CARE,
   PLAYER_BATTLE, POKEDEX, POSITION, REMATCH, REPEL, SPRITES, STORY, WILD_ENCOUNTERS,
@@ -16,6 +16,7 @@ import { partyReader, pokedex, positionReader, readLanguage, whereIs } from './r
 import { gameRepel } from './repel';
 import { repairSave, stuckWatch } from './save-repair';
 import { spriteReader } from './sprites';
+import { createStory } from './story/story';
 import { gameText } from './text';
 import { texts } from './texts';
 import { loadVersions } from './versions';
@@ -28,10 +29,10 @@ const versions = loadVersions();
 
 /** Lo que aún no hace este motor. */
 const NOT_YET = [
-  DUO_BATTLE, EXP_SHARE, LEVEL_CAP, PLAYER_BATTLE, REMATCH, STORY,
+  DUO_BATTLE, EXP_SHARE, LEVEL_CAP, PLAYER_BATTLE, REMATCH,
 ];
 
-/** Motor Pokémon (6.ª generación): X e Y. Cambian el juego los amigos en el mapa y, si se piden, la cura, el repelente y el texto instantáneo. */
+/** Motor Pokémon (6.ª generación): X e Y. Cambian el juego los amigos en el mapa y, si se piden, la historia en pareja, la cura, el repelente y el texto instantáneo. */
 export const gen6Engine: EnginePlugin = {
   kind: 'engine',
   games,
@@ -72,6 +73,7 @@ export const gen6Engine: EnginePlugin = {
       ctx.capabilities.provide(PARTY_CARE, 'unavailable' in rom ? rom : 'version' in game ? partyCare(game, () => map, rom, fighting) : game, 'engine'),
       ctx.capabilities.provide(REPEL, 'unavailable' in rom ? rom : 'version' in game ? gameRepel(game, ctx.locale, rom) : game, 'engine'),
       ctx.capabilities.provide(INSTANT_TEXT, 'unavailable' in rom ? rom : 'version' in game ? instantText(game, () => map && map.block) : game, 'engine'),
+      ctx.capabilities.provide(STORY, 'version' in game ? createStory(game, () => ctx.ports.get(EMULATOR)?.saveRam() ?? null) : game, 'engine'),
       // Su pantalla ya es de 5:3: en 16:9 solo se vería un 7 % más a lo ancho (ADR 0064).
       ctx.capabilities.provide(WIDE_VIEW, unavailable(t.alreadyWide), 'engine'),
       ctx.events.on('frame', watch.look),

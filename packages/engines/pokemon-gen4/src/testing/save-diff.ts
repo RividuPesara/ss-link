@@ -29,7 +29,7 @@ export function compareSaves(without: Uint8Array, given: Uint8Array, data: Story
   const badges = new Set(bosses.flatMap((x) => (x.badge ? [x.badge.bit] : [])));
   const items = parts.flatMap((c) => (c.items ?? []).map((i) => i.item));
   const tms = new Set([...items, ...bosses.flatMap((x) => (x.tm ? [x.tm.item] : []))]);
-  const balls = new Set(bosses.flatMap((x) => (x.bonus ? [x.bonus.item] : [])));
+  const balls = new Set(bosses.flatMap((x) => (x.bonus ?? []).map((g) => g.item)));
 
   /** Los bytes que ya se han mirado por lo que significan. */
   const known = new Set<number>();

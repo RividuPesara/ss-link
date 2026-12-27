@@ -5,7 +5,7 @@ import { compareSaves } from './save-diff';
 
 const boss: Boss = {
   key: 'x', name: 'X', awayFrom: [], badge: { bit: 0, name: 'Medalla' }, tm: { item: 394, name: 'MT67' }, gym: [9],
-  set: [126], clear: [548], vars: [[0x408c, 1]], items: [{ item: 421, name: 'Vuelo' }], bonus: { item: 155, quantity: 3, name: 'Bayas' },
+  set: [126], clear: [548], vars: [[0x408c, 1]], items: [{ item: 421, name: 'Vuelo' }], bonus: [{ item: 155, quantity: 3, name: 'Bayas' }],
 };
 
 /** Un cartucho con sus dos copias iguales, tras aplicarle `edit`. */

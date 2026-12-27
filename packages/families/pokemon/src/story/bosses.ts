@@ -42,8 +42,8 @@ export interface Boss extends Changes {
   ready?: Condition[];
   /** La MT que da, con la marca de que ya la ha dado. Sin marca, el juego no la apunta: se da si no se tiene. */
   tm?: { item: number; flag?: number; name: string };
-  /** Lo que da sin que haga falta para seguir: se suma a lo que haya y, si no cabe, el jefe se da igual, como en el juego. Sin cantidad, uno. */
-  bonus?: { item: number; quantity?: number; name: string };
+  /** Lo que da sin que haga falta para seguir: se suma a lo que haya y, lo que no cabe, no se da, pero el jefe sí, como en el juego. Sin cantidad, uno. */
+  bonus?: { item: number; quantity?: number; name: string }[];
   /** Los entrenadores de su gimnasio: el juego los da por vencidos al ganarle a él. */
   gym?: number[];
   /**

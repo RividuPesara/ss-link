@@ -1,11 +1,12 @@
-import { CapabilityRegistry, type CoreEvents, EventBus, isUnavailable, type Locale, MEMORY, PortRegistry, ROM, type SessionContext, WIDE_VIEW } from '@ss-link/core';
+import { CapabilityRegistry, type CoreEvents, type Emulator, EMULATOR, EventBus, isUnavailable, type Locale, MEMORY, PortRegistry, ROM, type SessionContext, WIDE_VIEW } from '@ss-link/core';
 import { type Actor, BATTLE, type BattleReader, EXP_SHARE, FRIEND_INTERACTION, type FriendInteraction, INSTANT_TEXT, type Overworld, OVERWORLD, PARTY, PARTY_CARE, POKEDEX, type Pokedex, POSITION, REPEL, STORY } from '@ss-link/family-pokemon';
 import { rawPk6 } from '@ss-link/family-pokemon/testing';
 import { cartridge, garcFile } from '@ss-link/system-3ds/testing';
 import { describe, expect, test } from 'vitest';
 import { gen6Engine } from './index';
-import { FakeGame } from './test/fake-game';
+import { FakeGame, GAME_DATA } from './test/fake-game';
 import { BLOCK, FakeMap } from './test/fake-map';
+import { FakeStory } from './test/fake-story';
 import { loadVersions, parseVersions } from './versions';
 
 const Y = '530b51e972e52adccde5b33943897bbeece74a80';
@@ -48,7 +49,7 @@ function open(game: FakeGame | null = new FakeGame(), identity = rom(Y, 'EK2A'),
   const ctx: SessionContext = { locale, rom: identity, match, capabilities, ports, events: new EventBus<CoreEvents>(), memory: () => null };
   const active = gen6Engine.activate(ctx, match);
   const read = <T>(cap: { read(): T } | { unavailable: true; reason: string }) => ('read' in cap ? cap.read() : cap);
-  return { party: () => read(capabilities.get(PARTY)), position: () => read(capabilities.get(POSITION)), capabilities, dispose: () => active.dispose() };
+  return { party: () => read(capabilities.get(PARTY)), position: () => read(capabilities.get(POSITION)), capabilities, ports, dispose: () => active.dispose() };
 }
 const absent = (reason: string) => ({ unavailable: true, reason: expect.stringContaining(reason) });
 const hps = (party: ReturnType<ReturnType<typeof open>['party']>) => (isUnavailable(party) ? party.reason : party.mons.map((m) => [m.species, m.hp]));
@@ -215,12 +216,24 @@ describe('los amigos en el mapa', () => {
   });
 });
 
+describe('la historia (ADR 0030)', () => {
+  test('se da en el idioma de la app, y lo guardado es lo que ha escrito el emulador', () => {
+    const game = new FakeMap();
+    new FakeStory().play(game, GAME_DATA);
+    const { capabilities, ports } = open(game, undefined, 'en');
+    const story = capabilities.get(STORY);
+    if (isUnavailable(story)) throw new Error(story.reason);
+    expect(story.saved()).toHaveProperty('unavailable');
+    ports.set(EMULATOR, { saveRam: () => new FakeStory().trainer(39).file() } as Partial<Emulator> as Emulator);
+    expect(story.saved()).toEqual({ beaten: [], trainers: [39] });
+    expect(story.catchUp(['gym-viola'])).toEqual([{ boss: { key: 'gym-viola', name: 'Viola' }, got: [expect.stringContaining('Bug Badge'), expect.stringContaining('TM83')] }]);
+  });
+});
+
 describe('lo que aún no hay', () => {
   test('se dice, en el idioma de la app', () => {
-    for (const key of [EXP_SHARE, STORY]) {
-      expect(open().capabilities.get<unknown>(key), key.id).toEqual(absent('Pokémon X e Y'));
-      expect(open(undefined, undefined, 'en').capabilities.get<unknown>(key), key.id).toEqual(absent('Pokémon X and Y'));
-    }
+    expect(open().capabilities.get(EXP_SHARE)).toEqual(absent('Pokémon X e Y'));
+    expect(open(undefined, undefined, 'en').capabilities.get(EXP_SHARE)).toEqual(absent('Pokémon X and Y'));
   });
 
   test('la panorámica no hace falta: ya se ven a lo ancho', () => {

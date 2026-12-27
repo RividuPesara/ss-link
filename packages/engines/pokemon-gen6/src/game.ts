@@ -148,8 +148,8 @@ export const program = {
     flags: 0x2f0,
     /** La marca de vencido de cada entrenador es esta más su número. */
     trainerFlag: 1740,
-    /** En `bag`: los bolsillos de lo que hace falta para seguir. Cada hueco, el objeto y cuántos, de 16 bits. */
-    pockets: { key: { at: 0x640, slots: 96 }, machines: { at: 0x7c0, slots: 106 } },
+    /** En `bag`: los bolsillos. Cada hueco, el objeto y cuántos, de 16 bits. */
+    pockets: { items: { at: 0, slots: 400 }, key: { at: 0x640, slots: 96 }, machines: { at: 0x7c0, slots: 106 }, medicine: { at: 0x968, slots: 64 }, berries: { at: 0xa68, slots: 72 } },
   },
   /** En los datos de la partida, los pasos que le quedan al Repelente. */
   repel: 0x15fae,

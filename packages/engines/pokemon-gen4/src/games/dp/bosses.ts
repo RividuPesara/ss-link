@@ -189,7 +189,7 @@ export const BOSSES: readonly BossTable[] = [
     ready: [{ var: 16595 /* LAKE_ACUITY_STATE */, min: 2 }],
     set: [476 /* HIDE_GALACTIC_HQ_4F_CYRUS */],
     vars: [[16598 /* GALACTIC_HQ_4F_STATE */, 1]],
-    bonus: { item: 1 /* MASTER_BALL */, name: 'masterBall' },
+    bonus: [{ item: 1 /* MASTER_BALL */, name: 'masterBall' }],
     awayFrom: [308 /* GALACTIC_HQ_4F */],
   },
   {

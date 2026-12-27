@@ -38,7 +38,7 @@ export function compareSaves(without: Uint8Array, given: Uint8Array, bosses: rea
   const gifts = new Map<number, number>();
   for (const x of bosses) {
     for (const item of [...(x.items ?? []).map((i) => i.item), ...(x.tm ? [x.tm.item] : [])]) gifts.set(item, 1);
-    if (x.bonus) gifts.set(x.bonus.item, (gifts.get(x.bonus.item) ?? 0) + (x.bonus.quantity ?? 1));
+    for (const { item, quantity = 1 } of x.bonus ?? []) gifts.set(item, (gifts.get(item) ?? 0) + quantity);
   }
 
   /** Los bytes que ya se han mirado por lo que significan. */

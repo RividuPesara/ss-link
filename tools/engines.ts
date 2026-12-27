@@ -7,7 +7,7 @@ import * as gen6 from '@ss-link/engine-pokemon-gen6/testing';
 
 export type { TestData, TestOrder } from '@ss-link/engine-pokemon-gen4/testing';
 /** Solo de X e Y: para `n3ds`, `saves` y el mapa de `overworld`, que no sirven para otro motor. */
-export { brokenStreet, compareSaves, editTeamXY, friendsInXY, giveXY, savedOnStreet, type SaveChange, storyXY, trashLists } from '@ss-link/engine-pokemon-gen6/testing';
+export { bossesXY, brokenStreet, compareSaves, editTeamXY, friendsInXY, type Moment, progressXY, savedOnStreet, type SaveChange, scenesXY, trashLists } from '@ss-link/engine-pokemon-gen6/testing';
 
 /** Lo que una herramienta no puede probar en un juego. No es un fallo. */
 export class UnavailableTest extends Error {}

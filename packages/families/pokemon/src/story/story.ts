@@ -119,7 +119,7 @@ function grant(save: StorySave, b: Boss): string[] {
     if (b.tm.flag !== undefined) save.setFlag(b.tm.flag);
     got.push(`la ${b.tm.name}`);
   }
-  if (b.bonus && save.addBonus(b.bonus.item, b.bonus.quantity ?? 1)) got.push(b.bonus.name);
+  for (const { item, quantity = 1, name } of b.bonus ?? []) if (save.addBonus(item, quantity)) got.push(name);
   return got;
 }
 

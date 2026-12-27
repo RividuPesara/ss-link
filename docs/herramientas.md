@@ -157,10 +157,11 @@ pnpm --filter @ss-link/tools saves -- "ruta/a/la.rom.nds" copia.sav [--capturas 
 pnpm --filter @ss-link/tools story -- "ruta/a/la.rom.nds" copia.sav gym-chuck rocket-radio-tower [--capturas carpeta]
 ```
 
-En X e Y, `saves` guarda, le da algo a la partida en marcha (una medalla, un entrenador vencido, una marca, una variable, una MT y dos bayas), vuelve a guardar y comprueba que el motor lee cada vez lo último. Después saca la lista de lo que cambia frente a la misma partida guardada sin dar nada, y falla si hay algo que no se ha dado. Con `--capturas`, enseña los bolsillos de la bolsa. Solo cambia la partida que tiene en memoria, no el archivo. La partida tiene que ser de antes de vencer a Violeta. `story` aún no vale para estos juegos.
+En X e Y lo hace todo `story`, y `saves` no vale. Lleva la partida al momento de cada jefe, los da todos (o los que se le digan), guarda, compara con la misma partida guardada sin dar nada, la abre de nuevo en otro proceso y comprueba que el motor los lee. Con `--capturas`, enseña los bolsillos de la bolsa. Solo cambia la partida que tiene en memoria, no el archivo. Tarda alrededor de un minuto. `story-scenes` lleva la copia al sitio de cada jefe (`tools/story/xy-scenes.ts`) dos veces, sin darlo y dado. Con todos tarda varios minutos: pásale unos pocos y lanza varias a la vez. La partida tiene que ser de antes de vencer a Violeta, como las fijas.
 
 ```bash
-pnpm --filter @ss-link/tools saves -- "ruta/a/la.rom.3ds" copia-de-main [--capturas carpeta]
+pnpm --filter @ss-link/tools story -- "ruta/a/la.rom.3ds" copia-de-main [jefe…] [--capturas carpeta]
+pnpm --filter @ss-link/tools story-scenes -- "ruta/a/la.rom.3ds" copia-de-main gym-clemont gym-olympia [--capturas carpeta]
 ```
 
 ## Comprobar la memoria libre

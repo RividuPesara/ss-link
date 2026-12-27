@@ -5,7 +5,7 @@ import { pokemon } from './readers';
 import { GAME_DATA } from './test/fake-game';
 import { FakeMap } from './test/fake-map';
 import { FakeStory } from './test/fake-story';
-import { editTeamXY, giveXY, storyXY, trashLists } from './testing';
+import { editTeamXY, progressXY, trashLists } from './testing';
 import { texts } from './texts';
 import { loadVersions } from './versions';
 
@@ -35,17 +35,11 @@ test('cambia el equipo en marcha y el juego lo sigue dando por bueno', () => {
   expect(read(1)).toMatchObject({ hp: 1, status: 8, moves: [{ pp: 0 }, { pp: 0 }] });
 });
 
-test('le da a la partida en marcha una medalla, un entrenador y un objeto detrás de los que hay, si cabe', () => {
+test('pone la partida en marcha en un momento de la historia', () => {
   const game = new FakeMap();
-  const story = new FakeStory();
-  for (let slot = 0; slot < 71; slot++) story.item(0xe68, slot, 150 + slot);
-  story.play(game, GAME_DATA);
-  const give = () => giveXY(game.memory, { badge: { bit: 1 }, gym: [63], pocket: [{ at: 0xa68, slots: 72, item: 149, quantity: 2 }] });
-  expect(give()).toBe(true);
-  const now = storyXY(game.memory, () => null);
-  expect(now.beaten()).toMatchObject([{ key: 'gym-grant' }]);
-  expect(now.trainers()).toEqual([63]);
-  const last = GAME_DATA + 0x2d8 + 0xa68 + 71 * 4;
-  expect(game.memory.read('main', { address: last, length: 4 })?.u32(last)).toBe(149 | (2 << 16));
-  expect(give()).toBe(false); // ya no cabe
+  new FakeStory().flag(700).flag(701).play(game, GAME_DATA);
+  const progress = progressXY(game.memory);
+  progress.put({ badges: [1], set: [698], clear: [700], vars: [[16542, 6]] });
+  const now = FakeStory.now(game, GAME_DATA);
+  expect([now.badges, ...[698, 700, 701].map(now.hasFlag), progress.variable(16542)]).toEqual([2, 1, 0, 1, 6]);
 });

@@ -56,6 +56,13 @@ Además, **el juego no marca como vencidos a los jefes:** la marca de entrenador
 - **No se comparten** los combates de casa del principio, que siguen aunque pierdas; la Liga, con N y Ghechis; lo de después; ni los entrenadores de los estadios de Ciudad Mayólica, que vienen y van.
 - Lo que un jefe regala sin que haga falta para seguir (bayas, un Restaurar Todo) es `bonus`. Las MO02 y MO03, `items`.
 
+**En X e Y** (#452), con las mismas reglas. Son los ocho líderes, el rival, los amigos, el profesor Ciprés y los combates con guion del Team Flare:
+
+- **Usan `exit`** Lem, Valeria, Ástrid y Édel.
+- **`bonus` es una lista,** porque la fábrica de Poké Balls da la Master Ball y la Maxipepita: el juego deja elegir una y luego da la otra. Cada una se da si cabe.
+- **Corelia espera al rival de la Torre Maestra,** y el rival de Ciudad Témpera, a que cada uno haya subido a lo alto de la torre.
+- **No se comparten** los combates que siguen aunque pierdas; Corelia en lo alto de la Torre Maestra, que da el Mega-Aro y a Lucario; el último combate con Lysson, que lleva al legendario de cada juego; la Liga y lo de después; ni los reclutas y comandantes que vienen y van con la historia.
+
 ## Alternativas consideradas
 
 - **Dar siempre y saltar hacia delante, como LinkCable:** allí los dos han luchado juntos, y aun así puede dejar a alguien sin Surf.
@@ -71,5 +78,5 @@ Además, **el juego no marca como vencidos a los jefes:** la marca de entrenador
 - Un jefe nuevo pide decidir su `ready`, su `done` y sus `steps` leyendo su guion entero, con sus llamadas con condición, **lo que pasa entre llegar a él y pelear, y lo que viene después**, y pasar `scenes.ts`.
 - Con el jefe delante no se da: quien va directo a Protón o a Atlas lo combate, aunque su pareja ya lo haya vencido.
 - Los números de los mapas y las casillas de `scenes.ts` salen de pret. La herramienta cambia el destino de una puerta mientras el juego funde a negro: si una versión del núcleo lo impidiera, fallaría al llegar, no en silencio.
-- Comprobado con SoulSilver España. Falta HeartGold, donde cambian el ala, la campana y el sitio del baile. Los jefes de Platino, con España y Europa (inglés). Los de Diamante, con España: también perder contra Dialga tras recibir a Helio. Vencerlo o capturarlo así no se ha probado. En Blanco y Negro, con España: las escenas de los 22 jefes en Blanco y las de los líderes, Cheren y N en Negro. Jugar la historia entera seguida, recibiendo jefes, no se ha probado.
+- Comprobado con SoulSilver España. Falta HeartGold, donde cambian el ala, la campana y el sitio del baile. Los jefes de Platino, con España y Europa (inglés). Los de Diamante, con España: también perder contra Dialga tras recibir a Helio. Vencerlo o capturarlo así no se ha probado. En Blanco y Negro, con España: las escenas de los 22 jefes en Blanco y las de los líderes, Cheren y N en Negro. En X e Y (Europa 1.0), las de todos en los dos, menos Amapola y Melia en los Laboratorios Lysson, que solo se han dado, guardado y releído. Jugar la historia entera seguida, recibiendo jefes, no se ha probado.
 - Sin comprobar: vencer a los Electrode de la guarida y recibir la MO05 de Lance tras haber recibido a Atenea. Lance está y habla, y es el mismo estado en que queda el juego si sales y vuelves a entrar.

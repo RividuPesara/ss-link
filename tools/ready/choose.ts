@@ -60,8 +60,9 @@ const RULES: Rule[] = [
 
   { files: /^(tools\/n3ds\/aids|packages\/engines\/pokemon-gen6\/src\/(party-care|repel|instant-text))\./, tests: [...on(Y, 'aids-xy'), ...on(X, 'aids-xy')] },
 
-  { files: /^(tools\/story\/xy|packages\/engines\/pokemon-gen6\/src\/story\/.*)\./, tests: [...on(Y, 'saves-xy'), ...on(X, 'saves-xy')] },
-  { files: /^packages\/engines\/pokemon-gen6\/src\/save-file\./, tests: [...on(Y, 'n3ds', 'saves-xy'), ...on(X, 'n3ds', 'saves-xy')] },
+  { files: /^tools\/story\/xy-scenes\./, look: LOOK.scenes },
+  { files: /^(tools\/story\/xy|packages\/engines\/pokemon-gen6\/src\/story\/.*)\./, tests: [...on(Y, 'story-xy'), ...on(X, 'story-xy')], look: LOOK.scenes },
+  { files: /^packages\/engines\/pokemon-gen6\/src\/save-file\./, tests: [...on(Y, 'n3ds', 'story-xy'), ...on(X, 'n3ds', 'story-xy')] },
 
   // Cada herramienta, a sí misma.
   { files: /^tools\/duo-battle\//, tests: [...on(HG, 'ganar', 'solo', 'sala', 'salvaje', 'reparto'), ...on(BW, 'ganar')] },
@@ -73,7 +74,7 @@ const RULES: Rule[] = [
   { files: /^tools\/n3ds\//, tests: on(Y, 'n3ds') },
   { files: /^tools\/states\//, tests: on(HG, 'states') },
   { files: /^tools\/story\/scenes/, look: LOOK.scenes },
-  { files: /^tools\/story\/saves\./, tests: [...on(HG, 'saves'), ...on(Y, 'saves-xy'), ...on(X, 'saves-xy')] },
+  { files: /^tools\/story\/saves\./, tests: on(HG, 'saves') },
   { files: /^tools\/story\//, tests: on(HG, 'story', 'saves') },
   { files: /^tools\/wild\//, tests: on(HG, 'wild') },
   { files: /^tools\/sound\//, look: LOOK.sound },
@@ -132,7 +133,7 @@ const RULES: Rule[] = [
   { files: /^packages\/families\/pokemon\/src\/gen5\/(msg|text5)\./, tests: [...GENERAL[BW], ...on(Y, 'n3ds')] },
   { files: /^packages\/families\/pokemon\/src\/gen5\//, tests: GENERAL[BW] },
   { files: /^packages\/families\/pokemon\/src\/(party-care|repel)\./, tests: [...WIDE, ...on(Y, 'aids-xy'), ...on(X, 'aids-xy')], look: LOOK.app },
-  { files: /^packages\/families\/pokemon\/src\/story\//, tests: [...on(HG, 'story', 'saves', 'sala'), ...on(PT, 'story', 'saves'), ...on(BW, 'story', 'saves', 'sala'), ...on(Y, 'saves-xy'), ...on(X, 'saves-xy')], look: LOOK.scenes },
+  { files: /^packages\/families\/pokemon\/src\/story\//, tests: [...on(HG, 'story', 'saves', 'sala'), ...on(PT, 'story', 'saves'), ...on(BW, 'story', 'saves', 'sala'), ...on(Y, 'story-xy'), ...on(X, 'story-xy')], look: LOOK.scenes },
   { files: /^packages\/families\/pokemon\/src\/exp\./, tests: [...on(HG, 'reparto', 'ganar'), ...on(BW, 'reparto')] },
   { files: /^packages\/features\/[^/]+\/src\/(ui|desktop)\//, look: LOOK.app },
   { files: /^packages\/features\/friend-panel\//, tests: [...on(HG, 'sala', 'sala-corte', 'sala-salvaje', 'sala-liga', 'solo-app'), ...on(BW, 'sala')], look: LOOK.app },
@@ -144,7 +145,7 @@ const RULES: Rule[] = [
   { files: /^packages\/adapters\/ui-bridge-electron\//, look: LOOK.app },
   { files: /^packages\/adapters\/libretro-desktop\//, tests: [...WIDE, ...on(HG, 'states')] },
   // Lo que usa el mapa y además lo demás.
-  { files: /^packages\/(engines\/pokemon-gen6\/(versions\/|src\/(game|readers|rom-files)\.)|systems\/3ds\/src\/(game-call|code-hooks|own-memory|arm-asm|arm-finder|program)\.)/, tests: [...on(Y, 'n3ds', 'overworld-xy', 'aids-xy', 'saves-xy'), ...on(X, 'n3ds', 'overworld-xy', 'aids-xy', 'saves-xy')] },
+  { files: /^packages\/(engines\/pokemon-gen6\/(versions\/|src\/(game|readers|rom-files)\.)|systems\/3ds\/src\/(game-call|code-hooks|own-memory|arm-asm|arm-finder|program)\.)/, tests: [...on(Y, 'n3ds', 'overworld-xy', 'aids-xy', 'story-xy'), ...on(X, 'n3ds', 'overworld-xy', 'aids-xy', 'story-xy')] },
   { files: /^packages\/engines\/pokemon-gen6\/src\/(map-file|wild\/(special|table))\./, tests: [...on(Y, 'n3ds', 'aids-xy'), ...on(X, 'n3ds', 'aids-xy')] },
   { files: /^packages\/(systems\/3ds|engines\/pokemon-gen6|families\/pokemon\/src\/gen6)\//, tests: [...on(Y, 'n3ds'), ...on(X, 'n3ds')] },
   { files: /^apps\/desktop\/src\/engine\/sound/, look: LOOK.sound },

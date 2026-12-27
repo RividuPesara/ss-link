@@ -8,10 +8,11 @@ import { plugins } from '../../apps/desktop/src/plugins';
 // Uso (desde la raíz): pnpm --filter @ss-link/tools story -- <rom> <copia.sav> [--rom-b <rom>] [jefe…] [--capturas <carpeta>] [--plan <plan.json>]
 // Sin jefes, da a uno que está al principio. El plan (como los de tools/headless) lleva el juego hasta el mapa, quieto y sin menús; sin él,
 // vale para una partida normal. Trabaja sobre la partida en memoria: nunca escribe en el .sav que se le pasa, pero dale
-// igualmente una COPIA.
+// igualmente una COPIA. En X e Y (`xy.ts`), sin jefes los da todos, cada uno en su momento de la historia.
 import { JOYPAD, LibretroEmulator } from '@ss-link/adapter-libretro-desktop';
-import { CapabilityRegistry, EMULATOR, EventBus, identifyRom, isUnavailable, MEMORY, PortRegistry, type CoreEvents, type VideoFrame, romBytes } from '@ss-link/core';
+import { CapabilityRegistry, EMULATOR, EventBus, identifyRom, isUnavailable, MEMORY, PortRegistry, systemFor, type CoreEvents, type VideoFrame, romBytes } from '@ss-link/core';
 import { OVERWORLD, STORY, type StoryGift } from '@ss-link/family-pokemon';
+import { n3dsSystem } from '@ss-link/system-3ds';
 import { ndsSystem } from '@ss-link/system-nds';
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -19,9 +20,8 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { png } from '../headless/png';
 import { findSaveButton, saveAgain, saveGame, showBag, toTheMap } from './save-game';
+import { LIST_ONLY, listXY, storyXY } from './xy';
 
-/** Con esto delante, solo abre la partida y dice qué jefes tiene vencidos. */
-const LIST_ONLY = '--listar';
 const from = process.env.INIT_CWD ?? process.cwd();
 const args = process.argv.slice(2).filter((a) => a !== '--');
 
@@ -55,6 +55,11 @@ const check = (ok: boolean, what: string) => {
 };
 
 async function main(): Promise<void> {
+  if (systemFor(romPath, plugins) === n3dsSystem) {
+    if (listOnly) return listXY(romPath, savPath);
+    failed = !(await storyXY(romPath, savPath, bossArgs, shotsDir || null));
+    return;
+  }
   const rom = new Uint8Array(readFileSync(romPath));
   const id = await identifyRom(romBytes(rom), romPath, plugins);
   if (!id?.match) throw new Error('Ningún motor reconoce la ROM');

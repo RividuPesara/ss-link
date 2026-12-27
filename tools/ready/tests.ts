@@ -20,7 +20,7 @@ const TOOLS: Record<string, (rom: string, sav: string, out: string) => [cli: str
   revancha: (rom, sav) => ['rematch/cli.ts', rom, sav, '--casos', 'ganar,no,sin-app'],
   'revancha-mas': (rom, sav) => ['rematch/cli.ts', rom, sav, '--casos', 'perder,estado,pareja,hermanos'],
   saves: (rom, sav) => ['story/saves.ts', rom, sav],
-  'saves-xy': (rom, sav, out) => ['story/saves.ts', rom, sav, '--capturas', out],
+  'story-xy': (rom, sav, out) => ['story/cli.ts', rom, sav, '--capturas', out],
   sprites: (rom, sav, out) => ['sprites/cli.ts', rom, sav, out],
   states: (rom, sav) => ['states/cli.ts', rom, sav],
   story: (rom, sav) => ['story/cli.ts', rom, sav],
@@ -33,7 +33,7 @@ export const codeOf = (id: string) => id.slice(0, id.indexOf(':'));
 const nameOf = (id: string) => id.slice(id.indexOf(':') + 1);
 
 /** La consola de esa prueba, como la llama su sistema. */
-export const systemOf = (id: string) => (['n3ds', 'aids-xy', 'battle-xy', 'overworld-xy', 'saves-xy'].includes(nameOf(id)) ? '3ds' : 'nds');
+export const systemOf = (id: string) => (['n3ds', 'aids-xy', 'battle-xy', 'overworld-xy', 'story-xy'].includes(nameOf(id)) ? '3ds' : 'nds');
 
 /** Si esa prueba existe: una de estas herramientas o un caso de `duo-battle`. */
 export const exists = (id: string): boolean => Object.hasOwn(TOOLS, nameOf(id)) || isCase(nameOf(id));

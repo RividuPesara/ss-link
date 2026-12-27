@@ -1,7 +1,19 @@
 // Lo que lee el jugador, en español: de aquí sale la forma de los demás idiomas (ADR 0075).
-/** Los jefes de la historia, por su clave. */
+/** Los jefes de la historia en pareja: cómo se llaman, y lo que dan, por su clave. */
 export interface StoryTexts {
-  bosses: Record<'gym-viola' | 'gym-grant' | 'gym-korrina' | 'gym-ramos' | 'gym-clemont' | 'gym-valerie' | 'gym-olympia' | 'gym-wulfric', string>;
+  bosses: Record<
+    | 'gym-viola' | 'tierno-route-5' | 'gym-grant' | 'korrina-geosenge' | 'rival-tower-of-mastery'
+    | 'gym-korrina' | 'rival-coumarine' | 'gym-ramos' | 'aliana-power-plant' | 'gym-clemont'
+    | 'rival-route-14' | 'gym-valerie' | 'poke-ball-factory' | 'mable-frost-cavern' | 'rival-anistar'
+    | 'gym-olympia' | 'lysandre-labs' | 'aliana-labs' | 'celosia-bryony-labs' | 'mable-labs'
+    | 'xerosic-labs' | 'lysandre-hideout' | 'sycamore-couriway' | 'friends-route-19' | 'gym-wulfric'
+    | 'rival-victory-road',
+    string
+  >;
+  badges: Record<'bug' | 'cliff' | 'rumble' | 'plant' | 'voltage' | 'fairy' | 'psychic' | 'iceberg', string>;
+  items: Record<'honey' | 'fullRestores' | 'masterBall' | 'bigNugget' | 'elevatorKey' | 'waterfall' | 'maxRevives', string>;
+  places: Record<'prismTower' | 'laverreGym' | 'anistarGym' | 'snowbelleGym', string>;
+  tm(number: string): string;
 }
 
 export interface Texts {
@@ -43,13 +55,57 @@ export const es: Texts = {
   story: {
     bosses: {
       'gym-viola': 'Violeta',
+      'tierno-route-5': 'Beni en la Ruta 5',
       'gym-grant': 'Lino',
+      'korrina-geosenge': 'Corelia en Pueblo Crómlech',
+      'rival-tower-of-mastery': 'vuestro rival en la Torre Maestra',
       'gym-korrina': 'Corelia',
+      'rival-coumarine': 'vuestro rival en Ciudad Témpera',
       'gym-ramos': 'Amaro',
+      'aliana-power-plant': 'Amapola en la Central de Kalos',
       'gym-clemont': 'Lem',
+      'rival-route-14': 'vuestro rival en la Ruta 14',
       'gym-valerie': 'Valeria',
+      'poke-ball-factory': 'Caléndula y Begonia en la Fábrica de Poké Balls',
+      'mable-frost-cavern': 'Melia en la Gruta Helada',
+      'rival-anistar': 'vuestro rival en Ciudad Fluxus',
       'gym-olympia': 'Ástrid',
+      'lysandre-labs': 'Lysson en los Laboratorios Lysson',
+      'aliana-labs': 'Amapola en los Laboratorios Lysson',
+      'celosia-bryony-labs': 'Caléndula y Begonia en los Laboratorios Lysson',
+      'mable-labs': 'Melia en los Laboratorios Lysson',
+      'xerosic-labs': 'Xero en los Laboratorios Lysson',
+      'lysandre-hideout': 'Lysson en la Guarida Team Flare',
+      'sycamore-couriway': 'el profesor Ciprés en Pueblo Mosaico',
+      'friends-route-19': 'Xana, Beni y Trovato en la Ruta 19',
       'gym-wulfric': 'Édel',
+      'rival-victory-road': 'vuestro rival en la Calle Victoria',
     },
+    badges: {
+      bug: 'Medalla Insecto',
+      cliff: 'Medalla Muro',
+      rumble: 'Medalla Lid',
+      plant: 'Medalla Hoja',
+      voltage: 'Medalla Voltaje',
+      fairy: 'Medalla Hada',
+      psychic: 'Medalla Psique',
+      iceberg: 'Medalla Iceberg',
+    },
+    items: {
+      honey: '3 Mieles',
+      fullRestores: '2 Restaurar Todo',
+      masterBall: 'una Master Ball',
+      bigNugget: 'una Maxipepita',
+      elevatorKey: 'la Llave Ascensor',
+      waterfall: 'la MO05 (Cascada)',
+      maxRevives: '2 Revivir Máximo',
+    },
+    places: {
+      prismTower: 'la Torre Prisma',
+      laverreGym: 'el gimnasio de Ciudad Romantis',
+      anistarGym: 'el gimnasio de Ciudad Fluxus',
+      snowbelleGym: 'el gimnasio de Ciudad Fractal',
+    },
+    tm: (number) => `MT${number}`,
   },
 };

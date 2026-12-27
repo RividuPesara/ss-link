@@ -42,7 +42,7 @@ export const BOSSES: readonly BossTable[] = [
     done: { flag: 192 },
     set: [192, 538],
     clear: [539],
-    bonus: { item: 155, quantity: 3, name: 'oranBerries' },
+    bonus: [{ item: 155, quantity: 3, name: 'oranBerries' }],
     awayFrom: [6, 15],
   },
   {
@@ -207,7 +207,7 @@ export const BOSSES: readonly BossTable[] = [
     key: 'bianca-route-8',
     done: { var: VAR.route8, min: 1 },
     vars: [[VAR.route8, 1]],
-    bonus: { item: 23, name: 'fullRestore' },
+    bonus: [{ item: 23, name: 'fullRestore' }],
     awayFrom: [345],
   },
   {
@@ -228,7 +228,7 @@ export const BOSSES: readonly BossTable[] = [
     done: { var: VAR.opelucid, min: 4 },
     set: [594],
     vars: [[VAR.opelucid, 4]],
-    bonus: { item: 29, quantity: 2, name: 'maxRevives' },
+    bonus: [{ item: 29, quantity: 2, name: 'maxRevives' }],
     awayFrom: [355],
   },
 ];

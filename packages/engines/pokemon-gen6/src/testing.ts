@@ -5,8 +5,7 @@ import { program, saveFile, streets, trashCans } from './game';
 import { type MapCharacter, readField } from './overworld/field';
 import { isOurs } from './overworld/overworld';
 import { bytes, follow, pokemon, started, teamSlots } from './readers';
-import { type Given } from './story/save-diff';
-import { readStory } from './story/story';
+import { BOSSES } from './story/bosses';
 import { texts } from './texts';
 import { loadVersions } from './versions';
 
@@ -48,35 +47,98 @@ export interface TeamMonEdit {
 }
 
 export { compareSaves, type Given, type SaveChange } from './story/save-diff';
-/** La historia de la partida, que el motor aún no ofrece (`story/story.ts`). `file`: lo último guardado. */
-export const storyXY = (memory: Memory, file: () => Uint8Array | null) => readStory(gameOf(memory), file);
+/** Los jefes de la historia, para saber qué deja y qué espera cada uno. */
+export { BOSSES as bossesXY };
 
-/** Pone eso en la partida en marcha: medalla, marcas, variables y, en el primer hueco libre de su bolsillo, objetos. False si no se puede. */
-export function giveXY(memory: Memory, given: Given & { pocket?: { at: number; slots: number; item: number; quantity: number }[] }): boolean {
+/** Lo que se le puede poner a la partida en marcha, para llevarla a un momento de la historia. */
+export interface Moment {
+  badges?: number[];
+  set?: number[];
+  clear?: number[];
+  vars?: [number, number][];
+}
+/** La partida en marcha, sin pasar por el motor: para ponerla en un momento de la historia y ver qué cambia el juego. */
+export function progressXY(memory: Memory) {
   const game = gameOf(memory);
+  const { blocks, badges, flags, vars } = program.story;
   const at = started(game);
   const data = typeof at === 'number' && follow(game, at + program.gameData);
-  if (!data) return false;
-  const { blocks, badges, flags, vars, trainerFlag } = program.story;
-  const change = (address: number, length: number, edit: (now: DataView) => void | false): boolean => {
-    const now = bytes(game, address, length)?.slice();
-    if (!now) return false;
-    return edit(new DataView(now.buffer)) !== false && memory.write(game.region, address, now);
+  if (!data) throw new Error('No hay una partida en marcha');
+  const [misc, events] = [blocks.misc, blocks.events].map((b) => data + b.memory);
+  const now = () => bytes(game, events, blocks.events.size)!;
+  const setBit = (address: number, bit: number, on: boolean) => {
+    const was = bytes(game, address, 1)![0];
+    memory.write(game.region, address, Uint8Array.of(on ? was | (1 << bit) : was & ~(1 << bit)));
   };
-  const [misc, events, bag] = [blocks.misc, blocks.events, blocks.bag].map((b) => data + b.memory);
-  const setBit = (address: number, bit: number) => change(address, 1, (v) => v.setUint8(0, v.getUint8(0) | (1 << bit)));
-  return [
-    ...(given.badge ? [setBit(misc + badges, given.badge.bit)] : []),
-    ...[...(given.set ?? []), ...(given.gym ?? []).map((t) => trainerFlag + t)].map((f) => setBit(events + flags + (f >> 3), f & 7)),
-    ...(given.vars ?? []).map(([id, value]) => change(events + 2 * (id - vars.first), 2, (v) => v.setUint16(0, value, true))),
-    ...(given.pocket ?? []).map(({ at: pocket, slots, item, quantity }) => change(bag + pocket, slots * 4, (v) => {
-      let slot = 0;
-      while (slot < v.byteLength && v.getUint16(slot, true)) slot += 4;
-      if (slot >= v.byteLength) return false;
-      v.setUint16(slot, item, true);
-      v.setUint16(slot + 2, quantity, true);
-    })),
-  ].every(Boolean);
+  return {
+    variable: (id: number) => now()[2 * (id - vars.first)] | (now()[2 * (id - vars.first) + 1] << 8),
+    put(moment: Moment) {
+      for (const bit of moment.badges ?? []) setBit(misc + badges, bit, true);
+      for (const [list, on] of [[moment.set, true], [moment.clear, false]] as const) for (const f of list ?? []) setBit(events + flags + (f >> 3), f & 7, on);
+      for (const [id, value] of moment.vars ?? []) memory.write(game.region, events + 2 * (id - vars.first), Uint8Array.of(value & 0xff, value >> 8));
+    },
+  };
+}
+
+/** Las puertas y las casillas de un mapa, uno detrás de otro: a qué mapa y a qué puerta suya lleva; y qué guion corre, con qué valor de qué variable, y dónde. */
+const EVENT_SIZE = 24;
+const TILE = { script: 0, value: 2, variable: 4, x: 12, y: 14, width: 16, depth: 18, height: 20 } as const;
+/** Dónde se busca lo que el juego usa de verdad: detrás del archivo del mapa, en la misma zona. */
+const LIVE = { from: 0x9500, size: 0x18000 } as const;
+
+/** El mapa en marcha, para probar sus escenas: el juego lleva una copia suya de las puertas y las casillas, y aquí se cambian. */
+export function scenesXY(memory: Memory) {
+  const game = gameOf(memory);
+  const live = (kind: 'doors' | 'tiles') => {
+    const at = started(game);
+    const zone = typeof at === 'number' ? follow(game, at + program.zone.at) : null;
+    const file = zone && follow(game, zone + program.zone.file);
+    const events = file && file + follow(game, file + 8)!;
+    const head = events && bytes(game, events, 12);
+    if (!zone || !events || !head) return null;
+    const doors = events + 12 + head[4] * 0x14 + head[5] * 0x30;
+    const [from, count] = kind === 'doors' ? [doors, head[6]] : [doors + head[6] * EVENT_SIZE, head[7]];
+    const [size, room] = [count * EVENT_SIZE, bytes(game, zone + LIVE.from, LIVE.size)];
+    const found = count && room ? Buffer.from(room).indexOf(bytes(game, from, size)!) : -1;
+    const copy = Uint8Array.from(bytes(game, from, size) ?? []);
+    return found < 0 ? null : {
+      count,
+      view: new DataView(copy.buffer),
+      // También en el archivo, para volver a encontrarla: se busca por lo que dice él.
+      write: () => [from, zone + LIVE.from + found].every((to) => memory.write(game.region, to, copy)),
+    };
+  };
+  return {
+    busy: () => readField(game)?.busy ?? true,
+    map: () => readField(game)?.map ?? null,
+    /** Los números de los personajes que hay. */
+    people: () => readField(game)?.characters.map((c) => c.id) ?? [],
+    /** Todas las puertas del mapa llevan ahí. */
+    doorsTo(map: number, door = 0): boolean {
+      const doors = live('doors');
+      for (let i = 0; doors && i < doors.count; i++) {
+        doors.view.setUint16(i * EVENT_SIZE, map, true);
+        doors.view.setUint16(i * EVENT_SIZE + 2, door, true);
+      }
+      return doors?.write() ?? false;
+    },
+    /** Las casillas de ese guion están ahora alrededor del jugador, con la condición de siempre. False si no hay ninguna. */
+    bringTile(script: number): boolean {
+      const [tiles, field] = [live('tiles'), readField(game)];
+      let any = false;
+      for (let i = 0; tiles && field && i < tiles.count; i++) {
+        const at = (part: number) => i * EVENT_SIZE + part;
+        const mine = tiles.view.getUint16(at(TILE.script), true) === script;
+        any ||= mine;
+        const [x, height, z] = field.player.position.map(Math.floor);
+        const AROUND = 5;
+        // Las demás, donde no se pisen.
+        const place = mine ? [Math.max(0, Math.floor(x / program.tile) - AROUND), Math.max(0, Math.floor(z / program.tile) - AROUND), 2 * AROUND + 1, 2 * AROUND + 1, height] : [0, 0, 1, 1, 0];
+        [TILE.x, TILE.y, TILE.width, TILE.depth, TILE.height].forEach((part, n) => tiles.view.setUint16(at(part), place[n], true));
+      }
+      return any && tiles!.write();
+    },
+  };
 }
 
 /** Para probar la reparación (ADR 0077): la calle del fallo que se conoce (#445) y el edificio en el que deja la partida. */
