@@ -58,6 +58,16 @@ describe('las pruebas que tocan', () => {
     }
   });
 
+  test('los combates en pareja de Kalos se comprueban en X y en Y, en partes que corren a la vez', () => {
+    const both = ['EK2A', 'EKJA'].flatMap((code) => ['pareja-xy', 'pareja-mas-xy', 'pareja-historia-xy'].map((name) => `${code}:${name}`));
+    for (const file of ['packages/engines/pokemon-gen6/src/duo-battle/duel.ts', 'tools/duo-battle/xy.ts', 'tools/duo-battle/xy-game.ts']) expect(tests(file), file).toEqual(both);
+    expect(tests('packages/systems/3ds/src/own-memory.ts')).toEqual(expect.arrayContaining(['EK2A:pareja-xy', 'EKJA:pareja-xy']));
+    for (const id of both) {
+      expect(systemOf(id)).toBe('3ds');
+      expect(exists(id)).toBe(true);
+    }
+  });
+
   test('las ayudas de Kalos se comprueban en X y en Y', () => {
     for (const id of ['EKJA:aids-xy', 'EK2A:aids-xy']) {
       for (const file of ['party-care', 'repel', 'instant-text', 'map-file', 'game', 'readers', 'overworld/field']) expect(tests(`packages/engines/pokemon-gen6/src/${file}.ts`), file).toContain(id);

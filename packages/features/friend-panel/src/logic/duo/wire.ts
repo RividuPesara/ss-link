@@ -126,8 +126,8 @@ export type BattleMsg =
   /** Paquetes del juego, en orden (`DataMsg`). */
   | { v: typeof BATTLE_VERSION; t: 'data'; battle: string; n: number; ack: number; p: WirePacket[] };
 
-/** Lo que cabe: un mensaje entero de la sala son 16 KiB (ADR 0014). */
-export const MAX_PACKET_BYTES = 1500;
+/** Lo que cabe: un mensaje entero de la sala son 16 KiB (ADR 0014). El paquete más grande es el equipo de un rival en X e Y, 1564 bytes; una app anterior admite 1500, y no tiene esos combates. */
+export const MAX_PACKET_BYTES = 1600;
 export const MAX_DATA_CHARS = 12 * 1024;
 export const MAX_PACKETS = 400;
 const BASE64 = /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/;

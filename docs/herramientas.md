@@ -154,6 +154,14 @@ pnpm --filter @ss-link/tools aids-xy -- "ruta/a/la.rom.3ds" copia-de-main salida
 pnpm --filter @ss-link/tools exp-xy -- "ruta/a/la.rom.3ds" copia-de-main salida [--casos=reparto|tope]
 ```
 
+## Comprobar los combates en pareja de X e Y
+
+`tools/duo-battle/xy.ts` abre dos juegos, cada uno en su proceso, con el motor de la app, y lleva los paquetes de uno a otro (ADR 0038). El primero es quien reta. Prepara los equipos en la memoria, crea el combate con la función del juego y comprueba el resultado, lo que cobra y gana cada uno, dónde acaba y que se puede guardar, con la lista de lo que cambia en la partida. Las partidas tienen que estar en la hierba de la Ruta 2, con el mapa libre. Con una sola ROM, los dos lados llevan el mismo juego. Cada caso tarda medio minuto, y se pueden correr varios a la vez en procesos distintos.
+
+```bash
+pnpm --filter @ss-link/tools duo-xy -- "rom X.3ds" copia-de-main ["rom Y.3ds" otra-copia] salida [--casos=ganar,perder,relevo,uno,uno-prestado,solo,se-va-a,se-va-b,acompanante,mega,escena]
+```
+
 ## Comprobar la partida guardada
 
 `tools/story/saves.ts` guarda tres veces con el juego real, un paso más allá cada vez, y comprueba que el motor lee el último guardado y que las dos copias del cartucho valen (ADR 0043). Sirve para HG/SS, Platino, Diamante, Perla, Blanco y Negro. `story` da jefes y, además, saca la lista de lo que cambia en la partida guardada frente a la misma sin dar nada: falla si hay algo que esos jefes no dan. En Blanco y Negro, lo que enseña la bolsa se mira en las capturas `1-mochila`.

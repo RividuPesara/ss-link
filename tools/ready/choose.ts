@@ -61,6 +61,8 @@ const RULES: Rule[] = [
   { files: /^(tools\/n3ds\/exp\.|packages\/engines\/pokemon-gen6\/src\/exp\/)/, tests: [...on(Y, 'reparto-xy', 'tope-xy'), ...on(X, 'reparto-xy', 'tope-xy')] },
   { files: /^(tools\/n3ds\/aids|packages\/engines\/pokemon-gen6\/src\/(party-care|repel|instant-text))\./, tests: [...on(Y, 'aids-xy'), ...on(X, 'aids-xy')] },
 
+  { files: /^(tools\/duo-battle\/xy|packages\/engines\/pokemon-gen6\/src\/duo-battle\/)/, tests: [...on(Y, 'pareja-xy', 'pareja-mas-xy', 'pareja-historia-xy'), ...on(X, 'pareja-xy', 'pareja-mas-xy', 'pareja-historia-xy')] },
+
   { files: /^tools\/story\/xy-scenes\./, look: LOOK.scenes },
   { files: /^(tools\/story\/xy|packages\/engines\/pokemon-gen6\/src\/story\/.*)\./, tests: [...on(Y, 'story-xy'), ...on(X, 'story-xy')], look: LOOK.scenes },
   { files: /^packages\/engines\/pokemon-gen6\/src\/save-file\./, tests: [...on(Y, 'n3ds', 'story-xy'), ...on(X, 'n3ds', 'story-xy')] },
@@ -147,7 +149,7 @@ const RULES: Rule[] = [
   { files: /^packages\/adapters\/ui-bridge-electron\//, look: LOOK.app },
   { files: /^packages\/adapters\/libretro-desktop\//, tests: [...WIDE, ...on(HG, 'states')] },
   // Lo que usa el mapa y además lo demás.
-  { files: /^packages\/(engines\/pokemon-gen6\/(versions\/|src\/(game|readers|rom-files)\.)|systems\/3ds\/src\/(game-call|code-hooks|own-memory|arm-asm|arm-finder|program)\.)/, tests: [...on(Y, 'n3ds', 'overworld-xy', 'aids-xy', 'story-xy', 'tope-xy'), ...on(X, 'n3ds', 'overworld-xy', 'aids-xy', 'story-xy', 'tope-xy')] },
+  { files: /^packages\/(engines\/pokemon-gen6\/(versions\/|src\/(game|readers|rom-files)\.)|systems\/3ds\/src\/(game-call|code-hooks|own-memory|arm-asm|arm-finder|program)\.)/, tests: [...on(Y, 'n3ds', 'overworld-xy', 'aids-xy', 'story-xy', 'tope-xy', 'pareja-xy'), ...on(X, 'n3ds', 'overworld-xy', 'aids-xy', 'story-xy', 'tope-xy', 'pareja-xy')] },
   { files: /^packages\/engines\/pokemon-gen6\/src\/(map-file|wild\/(special|table))\./, tests: [...on(Y, 'n3ds', 'aids-xy'), ...on(X, 'n3ds', 'aids-xy')] },
   { files: /^packages\/(systems\/3ds|engines\/pokemon-gen6|families\/pokemon\/src\/gen6)\//, tests: [...on(Y, 'n3ds'), ...on(X, 'n3ds')] },
   { files: /^apps\/desktop\/src\/engine\/sound/, look: LOOK.sound },

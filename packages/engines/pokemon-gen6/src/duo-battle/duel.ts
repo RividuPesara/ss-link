@@ -400,6 +400,7 @@ export class Duel implements DuoBattle {
 
   /** El combate retenido pasa a ser uno de dos consolas contra dos rivales, y sigue. */
   private *convert(): Script {
+    if (!this.held() || this.box('event') !== this.event) throw new GaveUp(); // se ha cargado un estado de antes
     const setup = this.event + EVENT.setup;
     const { trainers } = this.current!;
     const [first, second] = trainers;

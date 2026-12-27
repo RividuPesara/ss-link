@@ -74,7 +74,7 @@ export class FakeMap extends FakeGame {
   /** Cuántas veces ha rehecho una sombra. */
   shaded = 0;
 
-  private readonly calls = new Map<number, (r: Uint32Array) => number | void>([
+  protected readonly calls = new Map<number, (r: Uint32Array) => number | void>([
     [version.loopStep, () => 0],
     [FUNCTIONS.reserve[0], ([, at, , size]) => (this.put(at, new Uint8Array(size)), 0)],
     [FUNCTIONS.spawn[0], ([manager, header, zone]) => (manager === MANAGER ? this.spawn(header, zone) : 0)],
@@ -174,6 +174,8 @@ export class FakeMap extends FakeGame {
   }
   at = (x: number, height: number, z: number) => [x, height, z].forEach((v, i) => this.f32(SNAPSHOT + 0x38 + i * 4, v));
   event = (on: boolean) => (this.w32(SNAPSHOT + 0x0c, EVENTS), this.w32(EVENTS, on ? GAME_EVENT : 0), this.w32(EVENTS + 4, GAME), this.w32(EVENTS + 8, 0));
+  /** El juego pone en marcha un evento suyo. */
+  protected startEvent = (at: number) => (this.event(false), this.w32(EVENTS, at));
   /** El evento en marcha: el jugador no puede moverse mientras lo haya. */
   get currentEvent(): number {
     return this.r32(EVENTS);

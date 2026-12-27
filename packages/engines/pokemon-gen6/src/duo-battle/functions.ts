@@ -4,7 +4,7 @@ import type { MemoryPiece, MemoryView } from '@ss-link/core';
 import { ArmFinder, controlMemory, fingerprint } from '@ss-link/system-3ds';
 
 /** De las que se cambian durante el combate, las dos primeras instrucciones van libres: un estado guardado puede traer las nuestras. */
-const NET = {
+export const NET = {
   send: fingerprint('........ ........ e88d0006 e3a02000 e3a01001'),
   sendTo: fingerprint('........ ........ e59dc010 e88d0006 e3a01001'),
   receive: fingerprint('........ ........ e1a06000 e59f9... e59d804c e59da048 e5990008'),
@@ -32,7 +32,7 @@ export const NET_FUNCTIONS = Object.keys(NET) as NetFunction[];
 /** Lo que se cambia al principio de cada una. */
 export const PATCH_SIZE = 8;
 
-const GAME = {
+export const GAME = {
   /** `(gestor del juego, datos)`: crea el evento de un combate contra entrenadores y lo pone en marcha. */
   trainerEvent: fingerprint('e92d4070 e1a04000 e5900018 e1a05001 eb...... e1a06000'),
   /** Lo que hace ese evento en cada fotograma: `(evento, datos del juego)`. */
@@ -53,7 +53,7 @@ const GAME = {
   clearMon: fingerprint('e590000c e1a00000 e92d4010 e1a04000 e5900008'),
 };
 /** La que crea el objeto del evento. Lee dónde está la tabla de su clase, y en ella, lo que hace en cada fotograma. */
-const EVENT_CLASS = { print: fingerprint('e92d4070 e1a05000 eb...... e1a01000 e3a00f9b eb......'), table: 0x3c, step: 0x10 };
+export const EVENT_CLASS = { print: fingerprint('e92d4070 e1a05000 eb...... e1a01000 e3a00f9b eb......'), table: 0x3c, step: 0x10 };
 
 export interface DuoCode extends Record<keyof typeof GAME, number> {
   net: Record<NetFunction, number>;
@@ -81,7 +81,7 @@ const word = (value: number) => new Uint8Array(Uint32Array.of(value >>> 0).buffe
  * Contra un entrenador solo, en `DllBattle`: el cuarto sitio del campo es de quien lleva el segundo, y no de un cuarto
  * participante. Quien decide el combate, además, crea a ese rival para mover los dos y no crea a ningún otro.
  */
-const ONE_FOE = {
+export const ONE_FOE = {
   seats: { print: fingerprint('........ e5c417ee e5c437ef e5d0104a'), at: 0, ours: [0xe3a03001] }, // mov r3, #1
   /** De qué puesto es quien se crea en el segundo sitio, y cuántos mueve. */
   mover: { print: fingerprint('........ ........ e1a01008 e1a00004 eb...... e3500000 e5941000'), at: 0, ours: [0xe3a08002, 0xe3a0a002] },

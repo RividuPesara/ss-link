@@ -2,7 +2,7 @@ import { expect, test } from 'vitest';
 import { fromWire, parseWirePartyMon, parseWirePokemon, toWire, toWirePartyMon } from '../wire';
 import { rawPk6 } from '../testing';
 import { Party6 } from './party';
-import { decodePartyPk6, editPartyPk6, monCare6 } from './pk6';
+import { decodePartyPk6, editPartyPk6, emptyPk6, isEmptyPk6, monCare6 } from './pk6';
 
 const pk6 = (species = 653, plainBattle = false, item = 17, ability = 66, move = 52) => rawPk6({ species, plainBattle, item, ability, move });
 
@@ -82,4 +82,11 @@ test('cambiar datos sueltos deja lo demás igual, y se sigue pudiendo leer', () 
   expect(editPartyPk6(raw, () => {})).toEqual(raw);
   expect(decodePartyPk6(editPartyPk6(raw, (data) => data.setUint8(0xec, 40))!)).toEqual({ ...decodePartyPk6(raw)!, level: 40 });
   expect(editPartyPk6(raw.slice(1), () => {})).toBeNull();
+});
+
+test('un hueco vacío va cifrado, y no es un Pokémon ni todo ceros', () => {
+  const almost = emptyPk6();
+  almost[250] ^= 1;
+  expect([emptyPk6(), pk6(), almost, new Uint8Array(260), emptyPk6().slice(0, 232)].map(isEmptyPk6)).toEqual([true, false, false, false, false]);
+  expect(decodePartyPk6(emptyPk6())).toBeNull();
 });

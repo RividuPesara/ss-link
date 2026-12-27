@@ -1,7 +1,7 @@
 // Los combates en pareja de Pokémon X e Y (ADR 0038) con dos juegos de verdad, cada uno en su proceso, y el motor de la app. Aquí
 // se hace de jugadores y de sala: los paquetes de los dos llegan a los dos en el mismo orden.
-// Uso (desde la raíz): pnpm --filter @ss-link/tools duo-xy -- <rom> <copia del main> <otra rom> <su copia> <carpeta-salida> [--casos=ganar,perder…] [--cada=600]
-// La primera es quien reta. Las partidas: en la Ruta 2, sin nada delante. El equipo se prepara en la memoria.
+// Uso (desde la raíz): pnpm --filter @ss-link/tools duo-xy -- <rom> <copia del main> [<otra rom> <su copia>] <carpeta-salida> [--casos=ganar,perder…] [--cada=600]
+// La primera es quien reta. Sin la otra, los dos lados llevan el mismo juego. Las partidas: en la Ruta 2, sin nada delante. El equipo se prepara en la memoria.
 // Sin --casos, todos. Cada caso abre los dos juegos: por separado se pueden correr a la vez.
 // Las capturas llevan dibujos del juego: no las subas al repositorio.
 import type { DuoOutcome } from '@ss-link/family-pokemon';
@@ -12,7 +12,8 @@ import type { Order, State, Step, Team, WirePacket } from './xy-game';
 
 const from = process.env.INIT_CWD ?? process.cwd();
 const all = process.argv.slice(2).filter((a) => a !== '--');
-const [romA, savA, romB, savB, outDir] = all.filter((a) => !a.startsWith('--')).map((a) => resolve(from, a));
+const places = all.filter((a) => !a.startsWith('--')).map((a) => resolve(from, a));
+const [romA, savA, romB, savB, outDir] = places.length === 3 ? [places[0], places[1], places[0], places[1], places[2]] : places;
 const option = (name: string, or: string) => all.find((a) => a.startsWith(`--${name}=`))?.split('=')[1] ?? or;
 const EVERY = Number(option('cada', '600'));
 /** Fotogramas entre entregas, y los que se dan a un combate. */
@@ -59,7 +60,7 @@ const CASES: Record<string, Case> = {
 };
 const wanted = option('casos', Object.keys(CASES).join()).split(',');
 if (!outDir || wanted.some((c) => !CASES[c])) {
-  console.error(`Uso: pnpm --filter @ss-link/tools duo-xy -- <rom> <copia del main> <otra rom> <su copia> <carpeta-salida> [--casos=${Object.keys(CASES).join(',')}]`);
+  console.error(`Uso: pnpm --filter @ss-link/tools duo-xy -- <rom> <copia del main> [<otra rom> <su copia>] <carpeta-salida> [--casos=${Object.keys(CASES).join(',')}]`);
   process.exit(1);
 }
 mkdirSync(outDir, { recursive: true });

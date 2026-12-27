@@ -16,6 +16,10 @@ const TOOLS: Record<string, (rom: string, sav: string, out: string) => [cli: str
   // En dos partes, para que corran a la vez.
   'reparto-xy': (rom, sav, out) => ['n3ds/exp.ts', rom, sav, out, '--casos=reparto'],
   'tope-xy': (rom, sav, out) => ['n3ds/exp.ts', rom, sav, out, '--casos=tope'],
+  // Los combates en pareja, con el mismo juego en los dos lados. En tres partes, para que corran a la vez.
+  'pareja-xy': (rom, sav, out) => ['duo-battle/xy.ts', rom, sav, out, '--casos=ganar,perder,uno-prestado,se-va-b'],
+  'pareja-mas-xy': (rom, sav, out) => ['duo-battle/xy.ts', rom, sav, out, '--casos=relevo,uno,mega'],
+  'pareja-historia-xy': (rom, sav, out) => ['duo-battle/xy.ts', rom, sav, out, '--casos=solo,se-va-a,acompanante,escena'],
   names: (rom) => ['names/cli.ts', rom],
   overworld: (rom, sav) => ['overworld/cli.ts', rom, sav, '--dialogo', '--interaccion'],
   'overworld-xy': (rom, sav, out) => ['overworld/cli.ts', rom, sav, out],
@@ -36,7 +40,7 @@ export const codeOf = (id: string) => id.slice(0, id.indexOf(':'));
 const nameOf = (id: string) => id.slice(id.indexOf(':') + 1);
 
 /** La consola de esa prueba, como la llama su sistema. */
-export const systemOf = (id: string) => (['n3ds', 'aids-xy', 'battle-xy', 'overworld-xy', 'story-xy', 'reparto-xy', 'tope-xy'].includes(nameOf(id)) ? '3ds' : 'nds');
+export const systemOf = (id: string) => (nameOf(id) === 'n3ds' || nameOf(id).endsWith('-xy') ? '3ds' : 'nds');
 
 /** Si esa prueba existe: una de estas herramientas o un caso de `duo-battle`. */
 export const exists = (id: string): boolean => Object.hasOwn(TOOLS, nameOf(id)) || isCase(nameOf(id));

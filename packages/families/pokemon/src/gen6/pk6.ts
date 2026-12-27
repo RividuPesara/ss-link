@@ -72,13 +72,13 @@ function openPk6(raw: Uint8Array): { mon: PartyMon6; data: DataView } | null {
 export const decodePartyPk6 = (raw: Uint8Array): PartyMon6 | null => openPk6(raw)?.mon ?? null;
 
 /** Un hueco vacío del equipo: todo a cero, y cifrado con la clave 0, que no deja ceros. */
-const EMPTY = crypt0();
-function crypt0(): Uint8Array {
+export function emptyPk6(): Uint8Array {
   const buf = new Uint8Array(PK6_PARTY_SIZE);
   crypt(buf, 8, BOX_SIZE, 0);
   crypt(buf, BOX_SIZE, PK6_PARTY_SIZE, 0);
   return buf;
 }
+const EMPTY = emptyPk6();
 export const isEmptyPk6 = (raw: Uint8Array): boolean => raw.length === EMPTY.length && raw.every((b, i) => b === EMPTY[i]);
 
 /** Lo que necesita curarse de un Pokémon del equipo de la 6.ª generación, como `monCare`. */

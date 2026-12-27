@@ -12,7 +12,7 @@
 - **The guide is built in.** Which wild Pokémon and items are nearby, what each Pokémon will learn, and who you are up against.
 - **Plus what you expect from a good emulator:** speed from 0.5× to 5×, save states, controller support, widescreen and seven themes.
 
-It works with Pokémon HeartGold, SoulSilver, Platinum, Diamond and Pearl, and with the Spanish versions of Black and White. **Pokémon X and Y** (3DS) are just starting: you can play, save and share a room where you see each other on the map, with each other's team and location, play the story as partners, heal your team, keep wild Pokémon away and get instant text, and [the rest is on its way](docs/playing.md#pokemon-x-and-y). You need your own ROM: there are none here, and we won't tell you where to get one. This is a fan project, not affiliated with Nintendo, Game Freak or The Pokémon Company.
+It works with Pokémon HeartGold, SoulSilver, Platinum, Diamond and Pearl, and with the Spanish versions of Black and White. **Pokémon X and Y** (3DS) are just starting: you can play, save and share a room where you see each other on the map, with each other's team and location, play the story as partners, battle trainers together, heal your team, keep wild Pokémon away and get instant text, and [the rest is on its way](docs/playing.md#pokemon-x-and-y). You need your own ROM: there are none here, and we won't tell you where to get one. This is a fan project, not affiliated with Nintendo, Game Freak or The Pokémon Company.
 
 **The app and the website are only in Spanish for now.** We want to translate them, and [you can help](https://github.com/SamuelFriasNieto/ss-link/issues/354). Your game can be in another language.
 
@@ -68,7 +68,7 @@ packages/
   families/pokemon/          what all Pokémon games share: capabilities, Gen 4 codecs, network format
   engines/pokemon-gen4/      HeartGold/SoulSilver, Platinum and Diamond/Pearl: code + versions/*.json (data for each version)
   engines/pokemon-gen5/      Black/White: friends on the map, the shared story, battles with a partner and against each other, experience sharing and the level cap, and what the app reads: team, position, Pokédex, names, icons, level-up moves, the current battle, wild Pokémon and map items; widescreen and instant text
-  engines/pokemon-gen6/      X/Y: your live team and position, names, icons, wild Pokémon, map items, friends on the map, shared story, healing, Repel and instant text
+  engines/pokemon-gen6/      X/Y: your live team and position, names, icons, wild Pokémon, map items, friends on the map, shared story, trainer battles with a partner, healing, Repel and instant text
   features/status-panel/     your team, with the icons from your ROM (engine logic + React UI)
   features/friend-panel/     friends panel: the teams of the other players in the room, and your partner
   features/friends-on-map/   the other players in the room, walking around in your game

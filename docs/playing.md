@@ -133,10 +133,11 @@ What works:
 - Healing your team, the constant Repel and instant text, as in the DS games. With «Todos» nothing comes out as you walk: no hordes, nothing from the flowers, and nothing jumps out of rustling bushes, shadows or ceilings. «Débiles» works like the item, so Pokémon lying in wait still jump out.
 - Playing the story as partners, X and Y together (see «Playing the story as partners» below).
 - Experience for the rest of the team (see above) and the level cap: with all eight badges, up to Diantha's level.
+- Trainer battles with a partner, X and Y together (see «Battles with your partner» below).
 
 What doesn't yet:
 
-- Battling together or against each other.
+- Battling against each other, and wild Pokémon or the Pokémon League together.
 - Difficulty.
 - Music at its own pace: when you speed up the game, the sound speeds up too.
 
@@ -178,10 +179,11 @@ In Platinum, when you receive the victory over Maylene, Crasher Wake or Byron, t
 - If a Pokémon wants to learn a move and already knows four, the app asks you which one to forget. Evolutions happen as usual.
 - A trainer with a single Pokémon sends out another similar one, so there is one on each side.
 - **Unirme siempre sin preguntar** (always join without asking) is remembered with the partnership. You turn it off with **Preguntarme antes** (ask me first), below it.
-- In Black and White you each bring your whole team, a trainer on their own sends out two at a time from the same team, and experience is given out when the battle ends instead of after each Pokémon.
-- In Black and White, if either of you leaves halfway, you both go back to just before the battle, and the one who was challenged fights it alone.
+- In Black and White and in X and Y you each bring your whole team, and a trainer on their own sends out two at a time from the same team. In Black and White, experience is given out when the battle ends instead of after each Pokémon.
+- In X and Y, a Pokémon that wants to learn a move asks you in the battle itself, as always, and each of you can Mega Evolve one Pokémon.
+- In Black and White and in X and Y, if either of you leaves halfway, you both go back to just before the battle, and the one who was challenged fights it alone.
 - In Black and White, you can take on the Elite Four in any order: whoever arrives first waits for the other. N and Ghetsis, at the end of your first League, and Alder afterwards also count in both saves if you both stand before them.
-- In Black and White, when Cheren would fight at your side, your partner takes his place. Triple and rotation battles, and the first two at home, are the game's usual ones.
+- In Black and White, when Cheren would fight at your side, your partner takes his place. Triple and rotation battles, and the first two at home, are the game's usual ones. In X and Y it's the same with anyone who would fight at your side, and triple, rotation and Sky Battles are the game's usual ones.
 - If the connection drops for less than 20 seconds, just wait. If the player who joined leaves, the game chooses for their Pokémon until the end. If the player who was challenged leaves, the other returns to their map as they were.
 - You can't join the first battle against the rival, battles the game lets you lose, or battles where a story character already fights at your side, such as Lance.
 - In Platinum, Diamond and Pearl, while a story character is walking with you (as in Eterna Forest), your battles are the game's usual ones, and you can't join your partner's either: the panel tells you.

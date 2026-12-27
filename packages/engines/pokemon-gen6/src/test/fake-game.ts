@@ -24,7 +24,7 @@ export interface Place {
 
 /** La memoria de X e Y como se vio en el juego: zonas sueltas, y null si se pide algo que no está en uso. */
 export class FakeGame {
-  private readonly pages = new Map<number, Uint8Array>();
+  protected readonly pages = new Map<number, Uint8Array>();
   /** Cuántas veces se ha pedido la región entera: en la 3DS no la hay (ADR 0074). */
   whole = 0;
 
