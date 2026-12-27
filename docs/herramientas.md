@@ -113,10 +113,20 @@ pnpm ready --only IPGS:tope,CPUS:sala     # solo esas pruebas con el juego, sin 
 ```
 
 - **Qué se prueba con cada archivo** está en `tools/ready/choose.ts`. El código que ninguna regla conoce pasa las pruebas generales. Si añades una parte nueva al motor, o un caso que la cubra, pon ahí su regla. Una prueba solo entra si pasa en `main`.
-- **Las partidas son fijas**: `.pruebas/fijas/<código del juego>.sav`, en el clon principal, que no va al repositorio (`IPGS`, `CPUS`, `ADAS`, `IRBS`). No uses la que estás jugando: cambia cada día, y con ella el resultado. Vale cualquiera pasada la introducción con la que pasen las pruebas.
+- **Las partidas son fijas**: `.pruebas/fijas/<código del juego>.sav`, en el clon principal, que no va al repositorio (`IPGS`, `CPUS`, `ADAS`, `IRBS` y, de 3DS, `EK2A` y `EKJA`, que son su archivo `main`). No uses la que estás jugando: cambia cada día, y con ella el resultado. Vale cualquiera pasada la introducción con la que pasen las pruebas.
 - **Las ROMs** se buscan por el código de su cabecera en `.pruebas/roms`, en Descargas y en la carpeta que diga `SS_LINK_ROMS`.
 - Si a un juego le falta la ROM o la partida, lo dice como «SIN PROBAR» y sigue con lo demás.
 - Si fallan los tipos, los tests o el build, no prueba los juegos: el código va a cambiar.
+
+## Comprobar Pokémon X e Y
+
+`tools/n3ds` arranca el juego de 3DS sin ventana hasta el mapa y mira el equipo, la posición, los nombres y el sitio en el idioma de la partida; que haya icono para todas las especies y formas; que los de tu equipo sean, píxel a píxel, los que pinta el juego en la pantalla de guardar; que se pueda volver a un estado, y que tras guardar y arrancar otra vez se siga en el mismo sitio. Tarda unos 15 s. La partida tiene que estar en el mapa, sin nadie delante.
+
+```bash
+pnpm --filter @ss-link/tools n3ds -- "ruta/a/la.rom.3ds" copia-de-main salida
+```
+
+`names` y `sprites` son solo para DS: leen la ROM entera.
 
 ## Comprobar la partida guardada
 

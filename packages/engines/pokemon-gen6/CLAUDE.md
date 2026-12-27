@@ -1,6 +1,6 @@
 # @ss-link/engine-pokemon-gen6
 
-Motor Pokémon (6.ª generación): X e Y (capa `engine`: depende de `core`, `family-pokemon` y `system-3ds`). **Solo lee**: en la 3DS aún no se escribe (ADR 0074). La app todavía no lo registra (#413); lo añade `tools/headless`, desde `unreleased` (`tools/engines.ts`).
+Motor Pokémon (6.ª generación): X e Y (capa `engine`: depende de `core`, `family-pokemon` y `system-3ds`). **Solo lee**: en la 3DS aún no se escribe (ADR 0074).
 
 - **X e Y son un programa y dos juegos**: cómo son sus objetos por dentro está en `game.ts` (`program`), y las direcciones de cada ROM, en `versions/*.json`. En las dos ROMs europeas 1.0 son iguales. Nunca «si es X».
 - `identifyGen6`: huella → código completo («no verificada») → prefijo `EKJ`/`EK2`, y solo en 3DS. Con solo el prefijo no se lee nada: `scanParty` recorre la memoria entera, y en la 3DS no se puede.
@@ -12,5 +12,8 @@ Motor Pokémon (6.ª generación): X e Y (capa `engine`: depende de `core`, `fam
   - En los combates y en pantallas como la del equipo no está `DllField`: se da la última leída. Se olvida en el título (`DllTitle`, `DllStartMenu`) y al reiniciar. Al cargar un estado guardado hecho en un combate, es la de antes de cargarlo hasta volver al mapa.
   - Al volver de un combate y en algunas escenas la copia está a cero un rato. El mapa 0 existe (el pueblo del principio): lo que se descarta es la posición.
   - Los exteriores comparten coordenadas de un mapa a otro; cada interior tiene las suyas.
+- `GAME_TEXT` (`text.ts`): la ROM trae un paquete de textos por idioma, y el de la partida está en los datos de la partida (`program.language`), a 0 hasta que el juego la carga. `gameLanguage` lo mira cada 30 fotogramas, y solo mientras alguien espere un nombre. Dónde está cada lista, en `game.ts` (`archives`), igual en X y en Y.
+- `SPRITES` (`sprites.ts`): los iconos, de 40×30. El de cada especie, forma y hembra sale de una tabla del código del juego copiada en `icons.json`; el dibujo reflejado que también hay en ella no se usa.
+- Con el juego real, `pnpm --filter @ss-link/tools n3ds` comprueba todo esto, y `pnpm ready` lo pasa solo.
 - Lo demás está declarado como ausente (`NOT_YET`, en `index.ts`). Al hacer una capacidad, sácala de ahí.
 - Fuentes: [RE-DEX](https://github.com/Recoi1/RE-DEX) (MIT), `docs/re/x-field-move-models.md`, para el jugador. El equipo en vivo y las rutas desde direcciones fijas se encontraron con el juego (#412): andando, cruzando puertas, con combates, una captura y un reinicio en Y, y casi todo repetido en X.

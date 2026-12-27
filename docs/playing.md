@@ -4,7 +4,7 @@ Everything the app does, in detail. To install it, see the [README](../README.md
 
 The app is only in Spanish for now, so its buttons and menus appear here as you'll see them, with their meaning next to them.
 
-Click **Abrir archivo .nds** (open .nds file) and choose your ROM. Next time, the home screen shows where you saved and your team: **Seguir jugando** (keep playing) continues from there, **Cambiar de ROM** (change ROM) picks another file of the same game, and the covers below are your other games. At the top right you can create a room or join one with a code. The app only loads ROMs chosen this way (or with `--rom`): the window can't ask to open any other path.
+Click **Abrir una ROM** (open a ROM) and choose yours: `.nds` for the DS games, `.3ds` or `.cci` for Pokémon X and Y. Next time, the home screen shows where you saved and your team: **Seguir jugando** (keep playing) continues from there, **Cambiar de ROM** (change ROM) picks another file of the same game, and the covers below are your other games. At the top right you can create a room or join one with a code. The app only loads ROMs chosen this way (or with `--rom`): the window can't ask to open any other path.
 
 These are the default controls. You can change them in **Ajustes → Controles** (settings → controls), for both keyboard and controller:
 
@@ -116,6 +116,31 @@ If you hide your opponent's level or moves in the settings, the list doesn't app
 - You can challenge Diamond or Pearl players to a battle (not in the Underground), but not Platinum players.
 
 **Pokémon Black and White.** For now, in the Spanish versions, you can play with the room, the chat, your team and the teams of friends who also play Black or White, save states, speed, music at its own pace, widescreen, instant text, trainer battles with a partner, experience for the rest of the team, the level cap (with all eight badges, up to Ghetsis's level), healing, the constant Repel and the console clock. Black and White players see each other on the map, with emotes and the follow arrow, can talk to each other with A, and can challenge each other to a battle, Black against White included: single or double, with a wager and experience if you both want them. They can also play the story as partners and battle trainers together, the Pokémon League included (see below), and fight wild Pokémon together: if your partner is nearby when one appears, they join automatically and you fight two. Either of you can catch one, and catching it ends the battle for both. In dark grass, with a Repel active, or with roaming, mass outbreak and story Pokémon, each of you stays on your own. You can choose the difficulty and the level of your opponents, with a partner or alone; Gym Leaders, Ghetsis, Alder and Cynthia don't get extra Pokémon at any difficulty, because they only have one team. In a battle you see the wild Pokémon's card or, if you turn it on in **Ajustes → Partida**, the Trainer's team; not in battles against other people or in the Battle Subway. A Pokémon's card also shows the moves it learns by level. The side column shows the wild Pokémon of the place you're in, for the season you're playing in and with today's mass outbreak, and its items, with the ones you already have crossed out; the search covers the whole game. You can share a room with friends who play the other games, but only to chat: from each other you just see the name, the game and a note saying so.
+
+<a id="pokemon-x-and-y"></a>
+
+**Pokémon X and Y.** These are the first 3DS games, and support is just starting. It's been tested with the European cartridges, in version 1.0 and without updates, and works in whichever language you chose when you started your save.
+
+What works:
+
+- Playing and saving, with save states, speed from 0.5× to 5× if your PC keeps up, and 2× or 3× resolution. The left stick of your controller is the circle pad; on the keyboard, it's `I`, `J`, `K` and `L`.
+- «Tu equipo» (your team), with each Pokémon's icon, moves, ability, nature and stats, named as in your game. During a battle, the HP shown is what it was before it started.
+- The room, the chat, and the teams and locations of friends who also play X or Y. You can share a room with friends who play the DS games, but only to chat.
+
+What doesn't yet:
+
+- Seeing each other on the map, battling together or against each other, and sharing the story.
+- Your opponent in battle, wild Pokémon, items on the map and the moves a Pokémon will learn.
+- Difficulty, experience for the rest of the team, the level cap, healing, the constant Repel, instant text and widescreen.
+- Music at its own pace: when you speed up the game, the sound speeds up too.
+
+What you need:
+
+- A graphics card, or integrated graphics, with **Vulkan 1.1** and up-to-date drivers. Without it, the app tells you when you open the game; the DS games work anyway.
+- About 1.5 GB of free memory while you play.
+- A **decrypted** ROM of your cartridge. If it's encrypted, the app says so, because it can't read it.
+
+The first time you see each place or battle, the game may slow down for a moment while your graphics card gets ready. After saving inside the game, wait a second before closing the app. If you open a 3DS game that ss-link doesn't know, you can play it, but without the features that need to understand it.
 
 **Friends on the map.** In HeartGold, SoulSilver, Platinum, Diamond or Pearl, in any language the app recognizes, and in the Spanish Black and White, the other players in the room who are in your region walk around in your game like any other character. In HeartGold and SoulSilver their Pokémon follows them, Shiny ones included. You see them if they are on your map or, outdoors, up to 20 tiles away. You can walk through them. Everyone in the room is always visible: the only way into a room is with its code.
 
