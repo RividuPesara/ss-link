@@ -1,4 +1,5 @@
-import type { RomHeader, RomReader, SystemPlugin } from '@ss-link/core';
+import type { Locale, RomHeader, RomReader, SystemPlugin } from '@ss-link/core';
+import { texts } from './texts';
 
 /** Las cabeceras miden sus posiciones en bloques de este tamaño. */
 const UNIT = 0x200;
@@ -52,11 +53,11 @@ async function nameOf(rom: RomReader, { at, header }: Game): Promise<string | nu
 }
 
 /** El código es el de 4 letras del cartucho: el final de «CTR-P-EK2A». */
-async function readHeader(rom: RomReader): Promise<RomHeader | null> {
+async function readHeader(rom: RomReader, locale: Locale): Promise<RomHeader | null> {
   const game = await openGame(rom);
   const gameCode = game && PRODUCT_CODE.exec(ascii(game.header, GAME.productCode, 16))?.[1];
   if (!gameCode) return null;
-  if (isEncrypted(game)) throw new Error('Esta ROM de 3DS está cifrada y ss-link no puede leerla. Hace falta una copia sin cifrar de tu cartucho.');
+  if (isEncrypted(game)) throw new Error(texts[locale].encrypted);
   return { title: (await nameOf(rom, game)) ?? gameCode, gameCode };
 }
 

@@ -10,6 +10,7 @@ import type { LocateBlock } from '../save-block';
 import type { Changes } from './bosses';
 import { lastSaved } from './cartridge';
 import type { StoryTables } from './tables';
+import { texts } from '../texts';
 
 /** Las medallas, todas seguidas: cada región tiene su byte en el perfil. */
 export const readBadges = ({ badges }: Pick<StoryProgram, 'badges'>, read: (offset: number) => number) =>
@@ -227,7 +228,8 @@ class Save implements StorySave {
 /**
  * `watch`: el mapa en marcha, compartido con los amigos del mapa; sin él (no hay memoria donde escribir) nunca se da nada.
  */
-export function createStory(ctx: Pick<SessionContext, 'ports' | 'memory'>, locate: LocateBlock, program: StoryProgram, tables: StoryTables, watch: FieldWatch | null): Story {
+export function createStory(ctx: Pick<SessionContext, 'ports' | 'memory' | 'locale'>, locate: LocateBlock, program: StoryProgram, tables: StoryTables, watch: FieldWatch | null): Story {
+  const t = texts[ctx.locale];
   const layout = layoutOf(program, tables);
   const memory = ctx.ports.get(MEMORY);
   const region = memory?.regions()[0]?.name;
@@ -239,18 +241,18 @@ export function createStory(ctx: Pick<SessionContext, 'ports' | 'memory'>, locat
       // El vigilante solo sabe lo que ha mirado: sin pareja ni amigos en el mapa, nadie más lo haría, y no se sabría nunca
       // si esta versión se reconoce, o se quedaría con la duda de un mapa a medio cargar.
       watch?.read();
-      if (!watch || watch.unknown()) return unavailable('En esta versión del juego no se puede escribir en la partida');
+      if (!watch || watch.unknown()) return unavailable(t.cannotWriteSave);
       const view = ctx.memory();
-      if (!view) return unavailable('No hay memoria del juego');
+      if (!view) return unavailable(t.noMemory);
       const block = locate(view);
       if (typeof block !== 'number') return block;
       const save = new Save(view, block, layout, write);
-      if (!save.fits() || !save.run()) return unavailable('La partida aún no ha empezado o no es de este juego');
+      if (!save.fits() || !save.run()) return unavailable(t.notStartedOrOther);
       return { save, map: view.u32(block + program.saveLayout.location) };
     },
     saved() {
       const sram = ctx.ports.get(EMULATOR)?.saveRam();
-      if (!sram) return unavailable('No se puede leer la partida guardada');
+      if (!sram) return unavailable(t.unreadableSavedGame);
       const view = lastSaved(sram, program);
       return view && new Save(view, 0, layout);
     },

@@ -109,9 +109,9 @@ export interface SystemPlugin {
   stick?: boolean;
   /**
    * Null si no es una ROM de esta consola. Si lo es pero no se puede jugar (está cifrada), falla con un mensaje para el
-   * jugador (ADR 0074). Lee solo los bytes de la cabecera: el archivo puede ocupar 2 GB (ADR 0072).
+   * jugador, en el idioma `locale`: aún no hay sesión de la que leerlo (ADR 0074 y 0075). Lee solo los bytes de la cabecera: el archivo puede ocupar 2 GB (ADR 0072).
    */
-  readHeader(rom: RomReader): Promise<RomHeader | null>;
+  readHeader(rom: RomReader, locale: Locale): Promise<RomHeader | null>;
   /**
    * Null si no se reconoce cómo genera el sonido este juego. Sin este método, la consola no lo permite, y la app no lee
    * la ROM entera: solo hace falta para aplicar estos cambios (ADR 0072).

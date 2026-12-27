@@ -17,7 +17,7 @@ separateCoreThreads(); // antes de cargar el núcleo, que crea el hilo que dibuj
 
 runEngineProcess(process.parentPort as unknown as ParentLike, (config, post, romPath) => {
   const system = consoleFor(romPath, plugins, config.cores, { release: __PRODUCT__ !== null, locale: config.locale, exists: existsSync });
-  const emulator = openEmulator(system, config.cores, { system: config.system, save: config.saves }, { resolution: config.resolution });
+  const emulator = openEmulator(system, config.cores, { system: config.system, save: config.saves }, { resolution: config.resolution, locale: config.locale });
   return new EngineHost({
     emulator,
     coreVersion: emulator.coreVersion(),

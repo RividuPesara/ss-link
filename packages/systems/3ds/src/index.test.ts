@@ -1,9 +1,9 @@
-import { romBytes } from '@ss-link/core';
+import { type Locale, romBytes } from '@ss-link/core';
 import { describe, expect, test } from 'vitest';
 import { n3dsSystem } from './index';
 import { cartridge } from './testing';
 
-const header = (rom: Uint8Array) => n3dsSystem.readHeader(romBytes(rom));
+const header = (rom: Uint8Array, locale: Locale = 'es') => n3dsSystem.readHeader(romBytes(rom), locale);
 
 describe('n3dsSystem', () => {
   test('es un sistema de 3DS, con todas las direcciones del juego en una región', () => {
@@ -30,6 +30,7 @@ describe('n3dsSystem', () => {
 
   test('una ROM cifrada dice por qué no sirve', async () => {
     await expect(header(cartridge({ encrypted: 'yes' }))).rejects.toThrow(/cifrada/);
+    await expect(header(cartridge({ encrypted: 'yes' }), 'en')).rejects.toThrow(/encrypted/);
   });
 
   test('una que se dice cifrada pero ya no lo está vale: el emulador también la abre', async () => {

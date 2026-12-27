@@ -85,16 +85,16 @@ export function WildPanel({ channel, locale, shows }: { channel: UiChannel<WildP
   const itemsText = (items: WildMon['items']) => items.map((it) => `${names.item(it.item) ?? `#${it.item}`}, ${percent(locale, it.chance)}`).join(' · ');
   /** Lo que dice la Pokédex de una especie (ADR 0061): capturada, solo vista o, si ni eso o no se puede leer, nada. */
   const mark = (species: number) =>
-    dex?.caught.includes(species) ? <PokeBallMark dex="caught" /> : dex?.seen.includes(species) ? <PokeBallMark dex="seen" /> : null;
+    dex?.caught.includes(species) ? <PokeBallMark locale={locale} dex="caught" /> : dex?.seen.includes(species) ? <PokeBallMark locale={locale} dex="seen" /> : null;
   /** Lo que lleva una fila que se puede pulsar. */
   const pressable = (key: string) => ({ tabIndex: 0, title: pin.at === key ? undefined : t.press, ...pin.rowProps(key, key) });
   /** Lo que se abre debajo de ella. */
   const more = (key: string, species: number, from: number, items = '') =>
     pin.at === key && (
       <div className="mon-more">
-        <Facts of={[[t.mayHold, items], ...(evYields ? [evFact(species)] : [])]} />
+        <Facts of={[[t.mayHold, items], ...(evYields ? [evFact(locale, species)] : [])]} />
         <Fold title={t.learns}>
-          <MoveList channel={channel} species={species} form={0} level={from} names={names} whole />
+          <MoveList locale={locale} channel={channel} species={species} form={0} level={from} names={names} whole />
         </Fold>
       </div>
     );
@@ -107,7 +107,7 @@ export function WildPanel({ channel, locale, shows }: { channel: UiChannel<WildP
             <MonSprite sprite={spriteOf(lookOf(m.species))} />
             <span className="mon-name">{speciesName(m.species)}</span>
             {mark(m.species)}
-            <TypeTags types={speciesTypes(m.species)} />
+            <TypeTags locale={locale} types={speciesTypes(m.species)} />
             <span className="mon-level">{levels(t, m)}</span>
             <span className="wild-chance">{percent(locale, m.chance)}</span>
             {more(key, m.species, m.min, itemsText(m.items))}
@@ -158,7 +158,7 @@ export function WildPanel({ channel, locale, shows }: { channel: UiChannel<WildP
                     <MonSprite sprite={spriteOf(lookOf(species))} />
                     <h2 className="mon-name">{speciesName(species)}</h2>
                     {mark(species)}
-                    <TypeTags types={speciesTypes(species)} />
+                    <TypeTags locale={locale} types={speciesTypes(species)} />
                     <small>{t.search.places(sites)}</small>
                     {more(key, species, min)}
                   </div>

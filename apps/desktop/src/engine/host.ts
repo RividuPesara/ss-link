@@ -256,7 +256,7 @@ export class EngineHost {
     this.loadRequested = true;
     try {
       const file = this.deps.romFile(romPath);
-      const id = await identifyRom(file, romPath, plugins);
+      const id = await identifyRom(file, romPath, plugins, this.deps.locale);
       if (!id) return post({ t: 'error', message: this.t.unknownRom });
 
       if (this.stopped) return;

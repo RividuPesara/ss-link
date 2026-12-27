@@ -21,6 +21,7 @@ import { LOADED, TABLE } from '../wild/table';
 import { spareFor, type TrainerTeam } from './trainers';
 import { secondWild } from './wild';
 import { caughtPacket, type End, endPacket, fitsVersus, type Gain, type Hello, helloPacket, isOrder, isSafe, OURS, PARTY_SIZE, prizePacket, readEnd, readHello, readOut, readPrize, readScore, readSpent, readSync, scorePacket, spentPacket, sumGains, syncPacket, takeIn, targetOf } from './wire';
+import type { Texts } from '../texts';
 
 /** Cuánto espera el compañero a que su mapa quede libre. */
 const JOIN_MS = 60_000;
@@ -53,7 +54,6 @@ const VERSUS = { draw: 2, theyFled: 4 };
 const VERSUS_MUSIC = Uint8Array.of(0x6b, 0x04, 0x7d, 0x04);
 /** Lo que se puede apostar: lo que admite el canal de los retos (ADR 0059). Y lo que cabe en la cartera del juego. */
 const MONEY = { wager: 999_999, most: 9_999_999 };
-const BUSY = 'No se puede combatir ahora';
 /** Un evento: el que lo ha abierto, su función, su paso y sus datos; y en los de un combate, si al perder decide el guion. */
 const EVENT = { parent: 0x00, func: 0x04, step: 0x08, data: 0x0c };
 const EVENT_DATA = { setup: 0x08, scripted: 0x14, staysOnLoss: 0x18, keepsSetup: 0x20 };
@@ -88,6 +88,7 @@ const LOSS = [8, 16, 24, 36, 48, 64, 80, 100, 120];
 export interface DuelDeps {
   memory: Memory;
   region: string;
+  texts: Texts;
   /** El puntero a los datos del juego en marcha. */
   gamePointer: number;
   field(): MapField | null;
@@ -207,7 +208,7 @@ export class Duel implements DuoBattle {
       const never = this.rom === 'none' || this.deps.exp.missing();
       const free = save !== null && fighters > 0 && this.program !== null && this.started && !this.contest && !this.script && this.phase() === 'idle'
         && this.box('phase') === PHASE.idle && this.deps.field()?.busy === false;
-      return { rules: game.story.id, format: 'pk5', money: Math.min(this.money(), MONEY.wager), fighters, busy: never ? 'Esta versión del juego no permite combatir entre jugadores' : free ? null : BUSY };
+      return { rules: game.story.id, format: 'pk5', money: Math.min(this.money(), MONEY.wager), fighters, busy: never ? this.deps.texts.noVersus : free ? null : this.deps.texts.battleBusy };
     },
     reserve: () => {
       const save = this.deps.save();
@@ -263,9 +264,9 @@ export class Duel implements DuoBattle {
   // ---- Lo que ve la aplicación
 
   available(): true | Unavailable {
-    if (this.rom === 'none' || this.deps.exp.missing()) return unavailable('Esta versión del juego no permite los combates en pareja');
-    if (this.deps.save() === null) return unavailable('Todavía no hay partida');
-    if (!this.team().some((m) => m && !m.egg && m.hp > 0)) return unavailable('No te queda ningún Pokémon que pueda luchar');
+    if (this.rom === 'none' || this.deps.exp.missing()) return unavailable(this.deps.texts.noDuo);
+    if (this.deps.save() === null) return unavailable(this.deps.texts.noSave);
+    if (!this.team().some((m) => m && !m.egg && m.hp > 0)) return unavailable(this.deps.texts.noneAble);
     return true;
   }
 

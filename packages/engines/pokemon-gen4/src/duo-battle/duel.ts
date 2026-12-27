@@ -23,6 +23,7 @@ import { aheadOf, seatOf } from './league';
 import type { DuoTables } from './tables';
 import { flagsAt } from '../story/story';
 import { type GamePacket, isSafe, PACKET, readOut, takeIn } from './wire';
+import type { Texts } from '../texts';
 
 const PARTY_SIZE = PARTY.mons + PARTY.max * PARTY.mon;
 /** El monte de memoria que el juego usa para la conexión, dentro de cuál y su tamaño; y el del mapa. */
@@ -74,6 +75,7 @@ export interface DuelDeps {
   /** Los números de su programa y sus tablas. */
   program: DuoProgram;
   tables: DuoTables;
+  texts: Texts;
   memory: Memory;
   region: string;
   watch: FieldWatch;
@@ -232,7 +234,7 @@ export class Duel implements DuoBattle {
       const free = this.screens && this.started && save && fighters && !this.script && this.phase() === 'idle'
         && field?.busy === false && this.box('phase') === PHASE.idle;
       return { rules: this.deps.program.rules, format: 'pk4', money: save ? this.u32(save.profile + this.deps.program.profile.money) : 0,
-        fighters, busy: underground ? 'No se puede combatir en el Subsuelo' : free ? null : 'No se puede combatir ahora' };
+        fighters, busy: underground ? this.deps.texts.underground : free ? null : this.deps.texts.battleBusy };
     },
     reserve: () => {
       if (this.player.status().busy) return null;
@@ -433,11 +435,11 @@ export class Duel implements DuoBattle {
   }
 
   available(): true | Unavailable {
-    if (this.missing) return unavailable('Esta versión del juego no permite los combates en pareja');
-    if (this.yields === 'none') return unavailable('No se pueden leer los datos de combate de la ROM');
-    if (!this.deps.save()) return unavailable('Todavía no hay partida');
-    if (this.accompanied()) return unavailable('No se puede combatir en pareja mientras alguien te acompaña');
-    if (this.able().length === 0) return unavailable('No te queda ningún Pokémon que pueda luchar');
+    if (this.missing) return unavailable(this.deps.texts.noDuo);
+    if (this.yields === 'none') return unavailable(this.deps.texts.noBattleData);
+    if (!this.deps.save()) return unavailable(this.deps.texts.noSave);
+    if (this.accompanied()) return unavailable(this.deps.texts.accompanied);
+    if (this.able().length === 0) return unavailable(this.deps.texts.noneAble);
     return true;
   }
 

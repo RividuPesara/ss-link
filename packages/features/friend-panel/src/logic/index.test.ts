@@ -7,6 +7,7 @@ import {
   unavailable,
   type CoreEvents,
   type Disposable,
+  type Locale,
   type Network,
   type PeerHello,
   type RoomPeer,
@@ -97,7 +98,7 @@ const fakeStory = (game: { started: boolean; waits?: string }): Story => ({
   catchUp: () => [],
 });
 
-function setup({ gameId = null as string | null, engineId = 'pokemon-gen4', talk = null as FriendInteraction | null, player = null as PlayerBattle | null, noPlayer = '', story = false, sprites = false, names = false, places = null as Record<number, string> | null, duel = null as DuoBattle | null } = {}) {
+function setup({ locale = 'es' as Locale, gameId = null as string | null, engineId = 'pokemon-gen4', talk = null as FriendInteraction | null, player = null as PlayerBattle | null, noPlayer = '', story = false, sprites = false, names = false, places = null as Record<number, string> | null, duel = null as DuoBattle | null } = {}) {
   const posted: FriendPanelMsg[] = [];
   let fromUi: (m: unknown) => void = () => {};
   const bridge: UiBridge = {
@@ -109,7 +110,7 @@ function setup({ gameId = null as string | null, engineId = 'pokemon-gen4', talk
   ports.set(NETWORK, room.net);
   const events = new EventBus<CoreEvents>();
   const ctx: SessionContext = {
-    locale: 'es',
+    locale,
     rom: engineId === 'pokemon-gen6' ? { sha1: 'x', header: { title: 'X', gameCode: 'EKJA' }, systemId: '3ds' } : { sha1: 'x', header: { title: 'T', gameCode: engineId === 'pokemon-gen5' ? 'IRBS' : 'IPGS' }, systemId: 'nds' },
     match: gameId === null ? null : { gameId, engineId, level: 'exact', versionId: null, label: 'El mío' },
     capabilities: new CapabilityRegistry(),
@@ -854,6 +855,16 @@ function readyRoom(talk: FriendInteraction | null = null, gameId: string | null 
   s.frames(10);
   return { ...s, hello };
 }
+
+test('los motivos salen en el idioma de la sesión', () => {
+  const s = setup({ locale: 'en' });
+  const why = (peer: RoomPeer) => (s.setPeers([peer]), s.last().friends[0].party);
+  expect(why({ ...pablo, game: null })).toEqual({ reason: 'No game loaded' });
+  expect(why({ ...pablo, game: { ...game, familyWire: 9 } })).toEqual({ reason: 'Their app uses another Pokémon data format (version 9)' });
+  expect(why(pablo)).toEqual({ reason: "They haven't sent any data yet" });
+  s.receive('p1', 'raro');
+  expect(s.last().friends[0].party).toEqual({ reason: "They sent data the app can't understand" });
+});
 
 test('Retar sin interacción respeta el saldo menor y el bloqueo posterior', () => {
   const s = readyRoom();

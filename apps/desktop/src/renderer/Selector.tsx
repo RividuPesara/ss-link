@@ -77,7 +77,7 @@ const Team = ({ team, locale }: { team: LastMon[]; locale: Locale }) => (
     {team.map((mon, i) => (
       <span key={i} className={`mini-mon${!mon.egg && mon.hp === 0 ? ' fainted' : ''}`} title={mon.egg ? texts[locale].home.egg : mon.name}>
         <MonSprite sprite={mon.sprite} />
-        {!mon.egg && <Hp hp={mon.hp} maxHp={mon.maxHp} />}
+        {!mon.egg && <Hp locale={locale} hp={mon.hp} maxHp={mon.maxHp} />}
       </span>
     ))}
   </div>

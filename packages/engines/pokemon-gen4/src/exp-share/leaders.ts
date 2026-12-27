@@ -7,8 +7,13 @@ import hgssData from '../games/hgss/game.json';
 import ptData from '../games/pt/game.json';
 import * as pt from '../games/pt/leaders';
 import * as hgss from '../tables';
+import type { Texts } from '../texts';
 
-const leaders = new Map<string, Leaders>([[hgssData.storyId, hgss.LEADERS], [ptData.storyId, pt.LEADERS], [dpData.storyId, dp.LEADERS]]);
+/** Cada líder, con la clave de su nombre en `texts` (ADR 0075). */
+export type LeaderTable = readonly (readonly [key: keyof Texts['leaders'], level: number])[];
 
-/** Los de ese programa, o null si aún no se han hecho. */
-export const leadersOf = ({ storyId }: Pick<Program, 'storyId'>): Leaders | null => leaders.get(storyId) ?? null;
+const leaders = new Map<string, LeaderTable>([[hgssData.storyId, hgss.LEADERS], [ptData.storyId, pt.LEADERS], [dpData.storyId, dp.LEADERS]]);
+
+/** Los de ese programa, con sus nombres en ese idioma, o null si aún no se han hecho. */
+export const leadersOf = ({ storyId }: Pick<Program, 'storyId'>, texts: Texts): Leaders | null =>
+  leaders.get(storyId)?.map(([key, level]) => [texts.leaders[key], level] as const) ?? null;

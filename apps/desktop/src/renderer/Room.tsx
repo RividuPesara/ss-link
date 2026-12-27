@@ -122,8 +122,8 @@ export function RoomPanel({ room, locale, appVersion, store, game, you, friends,
         {room && !outside && <button onClick={() => room.leave()}>{t.leave}</button>}
       </header>
       <div className="people">
-        {you ? you(compact) : inside && <Person name={t.you} where={game ?? t.noGame} compact={compact} />}
-        {friends ? friends(people, compact) : people.map((p) => <Person key={p.id} name={p.name} where={p.game ?? t.noGame} note={p.note} compact={compact} />)}
+        {you ? you(compact) : inside && <Person locale={locale} name={t.you} where={game ?? t.noGame} compact={compact} />}
+        {friends ? friends(people, compact) : people.map((p) => <Person locale={locale} key={p.id} name={p.name} where={p.game ?? t.noGame} note={p.note} compact={compact} />)}
       </div>
       {!room && <p className="muted">{t.noServer}</p>}
       {room && outside && form && (

@@ -104,7 +104,7 @@ export function desktopLibrary(root: string, ask: LibraryStore['ask'], locale: L
       return { ...entry, game: game ?? null, code, verified: match?.level === 'exact' };
     },
     async inspect(path) {
-      const id = await identifyRom(romFile(path), path, plugins);
+      const id = await identifyRom(romFile(path), path, plugins, locale);
       if (!id) throw Error(texts[locale].engine.unknownRom);
       return {
         path,

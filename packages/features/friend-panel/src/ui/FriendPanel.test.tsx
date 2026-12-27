@@ -23,17 +23,17 @@ function InRoom({ channel: ch, ...more }: Partial<FriendPanelProps> & Pick<Frien
     const sub = ch.on((m) => 'friends' in m && setPeople(m.friends.map(({ id, name, game }) => ({ id, name, game }))));
     return () => sub.dispose();
   }, [ch]);
-  return <FriendPanel channel={ch} people={people} {...more} />;
+  return <FriendPanel locale="es" channel={ch} people={people} {...more} />;
 }
 const open = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
 
 const fuego = { pid: 8, species: 155, nickname: 'Brasita', level: 7, hp: 22, maxHp: 24 };
 
 describe('FriendPanel', () => {
-  test('al montarse, pide el estado a la lógica (su primer mensaje puede haber llegado antes)', () => {
+  test('al montarse, pide el estado y los nombres de la ROM a la lógica (su primer mensaje puede haber llegado antes)', () => {
     const { ch, asked } = channel();
     render(<InRoom channel={ch} />);
-    expect(asked).toEqual([{ t: 'ready' }]);
+    expect(asked).toEqual([{ t: 'ready' }, { t: 'names' }]);
   });
 
   test('un equipo vacío lo dice', () => {
@@ -63,7 +63,7 @@ describe('FriendPanel', () => {
 
   test('a quien la lógica aún no conoce se le ve igual, con su juego y el aviso de la app', () => {
     const { ch } = channel();
-    render(<FriendPanel channel={ch} people={[{ id: 'p1', name: 'Pablo', game: null, note: 'Otra versión de la app (0.1.0)' }]} />);
+    render(<FriendPanel locale="es" channel={ch} people={[{ id: 'p1', name: 'Pablo', game: null, note: 'Otra versión de la app (0.1.0)' }]} />);
     expect(screen.getByText('Pablo')).toBeTruthy();
     expect(screen.getByText('Sin juego')).toBeTruthy();
     expect(screen.getByText('Otra versión de la app (0.1.0)')).toBeTruthy();
@@ -409,7 +409,7 @@ describe('FriendPanel: los combates en pareja (ADR 0038)', () => {
 
 test('solo ofrece ajustes con soporte y envía el cambio de la pareja', () => {
   const { ch, asked, send } = channel();
-  render(<BattleSettings channel={ch} />);
+  render(<BattleSettings locale="es" channel={ch} />);
   expect(asked).toEqual([{ t: 'ready' }]);
   expect(screen.queryByLabelText('Dificultad')).toBeNull();
   const settings = { difficulty: 'Normal', trainers: -2, bosses: -2 } as const;
@@ -422,7 +422,7 @@ test('solo ofrece ajustes con soporte y envía el cambio de la pareja', () => {
 
 test('las flechas permiten recorrer varios niveles sin perder el foco', () => {
   const { ch, send } = channel();
-  render(<BattleSettings channel={ch} />);
+  render(<BattleSettings locale="es" channel={ch} />);
   const settings = { difficulty: 'Normal', trainers: -2, bosses: -2 } as const;
   send({ friends: [], duo: { asked: null, partner: { name: 'Ana', here: true, settings } } });
   const control = screen.getByLabelText('Entrenadores');
@@ -437,7 +437,7 @@ describe('BattleSettings: los combates a solas (ADR 0047)', () => {
 
   test('sin pareja, «Combates a solas» con sus valores de fábrica, y cada cambio pide solo-settings', () => {
     const { ch, asked, send } = channel();
-    render(<BattleSettings channel={ch} />);
+    render(<BattleSettings locale="es" channel={ch} />);
     send({ friends: [], solo: NORMAL });
     expect(screen.getByRole('heading', { name: 'Combates a solas' })).toBeTruthy();
     expect(screen.queryByRole('heading', { name: 'Combates en pareja' })).toBeNull();
@@ -455,7 +455,7 @@ describe('BattleSettings: los combates a solas (ADR 0047)', () => {
 
   test('con pareja, solo el apartado compartido, que también vale a solas', () => {
     const { ch, send } = channel();
-    render(<BattleSettings channel={ch} />);
+    render(<BattleSettings locale="es" channel={ch} />);
     const settings = { difficulty: 'Hard', trainers: 0, bosses: 0 } as const;
     send({ friends: [], duo: { asked: null, partner: { name: 'Ana', here: true, settings } } });
     expect(screen.getByRole('heading', { name: 'Combates en pareja' })).toBeTruthy();
@@ -577,7 +577,7 @@ describe('con alguien de otra generación (#364)', () => {
 
   test('no tapa el aviso de la app', () => {
     const { ch, send } = channel();
-    render(<FriendPanel channel={ch} people={[{ id: 'p1', name: 'Pablo', game: 'Blanco', note: 'Otra versión de la app (0.1.0)' }]} />);
+    render(<FriendPanel locale="es" channel={ch} people={[{ id: 'p1', name: 'Pablo', game: 'Blanco', note: 'Otra versión de la app (0.1.0)' }]} />);
     send({ friends: [white] });
     expect(screen.getByText(`Otra versión de la app (0.1.0). ${NOTE}`)).toBeTruthy();
   });

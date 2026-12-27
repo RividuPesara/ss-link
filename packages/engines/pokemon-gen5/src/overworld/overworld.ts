@@ -11,6 +11,7 @@ import { watchField } from './field-watch';
 import { readMounts, riderAddress } from './mounts';
 import { Room } from './room';
 import { Talk } from './talk';
+import { texts } from '../texts';
 
 const FACINGS: Facing[] = ['up', 'down', 'left', 'right'];
 const LOOKS: ActorLook[] = ['boy', 'girl'];
@@ -118,12 +119,13 @@ export interface LiveMap {
 }
 
 /** `outdoors`: si ese mapa es de los exteriores, donde las coordenadas siguen de una zona a la de al lado. */
-export function createOverworld(ctx: Pick<SessionContext, 'ports'>, version: GameVersion, outdoors: (map: number) => boolean): Overworld & OnScreen & { talk: FriendInteraction; live: LiveMap | null } {
+export function createOverworld(ctx: Pick<SessionContext, 'ports' | 'locale'>, version: GameVersion, outdoors: (map: number) => boolean): Overworld & OnScreen & { talk: FriendInteraction; live: LiveMap | null } {
+  const t = texts[ctx.locale];
   const memory = ctx.ports.get(MEMORY);
   const region = memory?.regions()[0]?.name;
   if (!memory || region === undefined) {
     const talk = { listen: () => false, peer: null, cancel: () => {} };
-    return { self: () => unavailable('No hay memoria del juego'), show: () => [], where: () => ({ self: null, friends: new Map() }), talk, live: null };
+    return { self: () => unavailable(t.noMemory), show: () => [], where: () => ({ self: null, friends: new Map() }), talk, live: null };
   }
 
   const caller = new GameCaller(memory, region, program.map);
@@ -200,7 +202,7 @@ export function createOverworld(ctx: Pick<SessionContext, 'ports'>, version: Gam
 
     self() {
       const f = watch.read();
-      if (watch.unknown()) return unavailable('Esta versión del juego no se reconoce');
+      if (watch.unknown()) return unavailable(t.unknownVersion);
       if (!f) {
         landing ||= hiddenLast;
         return 'away';

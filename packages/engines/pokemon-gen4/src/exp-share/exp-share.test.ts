@@ -6,6 +6,7 @@ import { BATTLE_BASE, fakeBattle } from '../test/fake-battle';
 import { game } from '../game';
 import { BLOCK_SIZE, buildHooks, DATA_AT, findSites } from './code';
 import { GameExpShare } from './exp-share';
+import { texts } from '../texts';
 
 const RAM = { name: 'main', base: 0x02000000, size: 0x400000 };
 const PARTY = 0x022b00a0;
@@ -44,7 +45,7 @@ const block = () => 0x023e0000 - 0x100 - 0x7000 - BLOCK_SIZE;
 const data = () => [u32(block() + DATA_AT), u32(block() + DATA_AT + 4)];
 
 const open = async (over: Partial<ConstructorParameters<typeof GameExpShare>[0]> = {}) => {
-  const share = new GameExpShare({ program: game, memory, region: 'main', battleCode: async () => overlay, party: () => PARTY, ...over });
+  const share = new GameExpShare({ texts: texts.es, program: game, memory, region: 'main', battleCode: async () => overlay, party: () => PARTY, ...over });
   await Promise.resolve();
   await Promise.resolve();
   await Promise.resolve();

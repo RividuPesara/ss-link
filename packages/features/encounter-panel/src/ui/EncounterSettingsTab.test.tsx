@@ -50,7 +50,7 @@ describe('pestaña de qué se ve del rival', () => {
     const trainer = group('Entrenadores');
     fireEvent.click(box(trainer, 'Verlos'));
     fireEvent.click(within(trainer).getByRole('button', { name: 'Desmarcar todo' }));
-    expect(settings().current[0].trainer).toEqual({ show: true, hidden: MON_FIELDS.map((f) => f.id), hideUnseen: true });
+    expect(settings().current[0].trainer).toEqual({ show: true, hidden: [...MON_FIELDS], hideUnseen: true });
     fireEvent.click(within(trainer).getByRole('button', { name: 'Marcar todo' }));
     expect(settings().current[0].trainer).toEqual({ show: true, hidden: [], hideUnseen: true });
   });

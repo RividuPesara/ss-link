@@ -6,6 +6,7 @@ import { fakeBattle } from '../test/fake-exp';
 import { FakeMemory } from '../test/fake-memory';
 import { BLOCK_SIZE, buildHooks, DATA_AT, dataOf, findSites } from './code';
 import { GameExp } from './exp';
+import { texts } from '../texts';
 
 const battle = fakeBattle();
 const code = findSites(battle)!;
@@ -21,8 +22,8 @@ const hooked = () => code.sites.every((s, i) => fake.bytes(s.at, 4).join() === b
 const pristine = () => code.sites.every((s) => fake.bytes(s.at, 4).join() === s.game.join());
 const data = () => fake.bytes(BLOCK + DATA_AT, 8);
 
-const open = async (battleCode: () => Promise<typeof battle | null> = async () => battle) => {
-  const exp = new GameExp({ memory: fake.memory, region: 'main', battleCode, badges: () => badges });
+const open = async (battleCode: () => Promise<typeof battle | null> = async () => battle, locale: 'es' | 'en' = 'es') => {
+  const exp = new GameExp({ texts: texts[locale], memory: fake.memory, region: 'main', battleCode, badges: () => badges });
   for (let i = 0; i < 4; i++) await Promise.resolve();
   return exp;
 };
@@ -104,6 +105,13 @@ test('el tope sigue a las medallas, y sin partida no se aplica', async () => {
   expect([0, 1, 3, 7, 15, 31, 63, 127, 255].map((bits) => (cap(bits) as { limit: number }).limit)).toEqual([14, 20, 23, 27, 31, 35, 39, 43, 54]);
   expect(cap(255)).toMatchObject({ leader: 'Ghechis' });
   expect(cap(null)).toMatchObject({ limit: null });
+});
+
+test('el siguiente líder, en el idioma de la sesión (ADR 0075)', async () => {
+  const exp = await open(undefined, 'en');
+  expect(exp.apply(0)).toMatchObject({ leader: 'Cilan, Chili or Cress' });
+  badges = 255;
+  expect(exp.apply(0)).toMatchObject({ leader: 'Ghetsis' });
 });
 
 describe('en un combate en pareja', () => {

@@ -8,18 +8,23 @@ import * as dpTrainers from '../games/dp/trainers';
 import * as pt from '../games/pt/bosses';
 import * as ptTrainers from '../games/pt/trainers';
 import * as hgss from '../tables';
-import { type BossTables, numbersIn } from '@ss-link/family-pokemon';
+import { type BossTables, nameBosses, numbersIn } from '@ss-link/family-pokemon';
+import type { Texts } from '../texts';
+import type { BossTable } from './bosses';
 
 export interface StoryTables extends BossTables {
   /** Hubo versiones de la app que dejaron objetos fuera de su bolsillo en las partidas de este programa: hay que recolocarlos. */
   repairBag?: true;
 }
 
-const stories = new Map<string, StoryTables>([
+const stories = new Map<string, Omit<StoryTables, 'bosses'> & { bosses: readonly BossTable[] }>([
   [hgssData.storyId, { bosses: hgss.BOSSES, trainers: numbersIn(hgss.RANGES), repairBag: true }],
   [ptData.storyId, { bosses: pt.BOSSES, trainers: numbersIn(ptTrainers.RANGES) }],
   [dpData.storyId, { bosses: dp.BOSSES, trainers: numbersIn(dpTrainers.RANGES) }],
 ]);
 
-/** Las tablas de la historia de ese programa, o null si aún no se han hecho. */
-export const storyTables = ({ storyId }: Pick<Program, 'storyId'>): StoryTables | null => stories.get(storyId) ?? null;
+/** Las tablas de la historia de ese programa, con los nombres en el idioma de `texts`, o null si aún no se han hecho. */
+export function storyTables({ storyId }: Pick<Program, 'storyId'>, texts: Pick<Texts, 'story'>): StoryTables | null {
+  const story = stories.get(storyId);
+  return story ? { ...story, bosses: nameBosses(story.bosses, texts.story) } : null;
+}

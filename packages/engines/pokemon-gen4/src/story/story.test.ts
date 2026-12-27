@@ -9,8 +9,9 @@ import { SAVE_LAYOUT } from '../versions';
 import type { Changes } from './bosses';
 import { createStory } from './story';
 import { storyTables } from './tables';
+import { texts } from '../texts';
 
-const tables = storyTables(hgss)!;
+const tables = storyTables(hgss, texts.es)!;
 const { bosses: BOSSES, trainers: ORDINARY_TRAINERS } = tables;
 
 const POINTER = 0x021118c0;
@@ -78,7 +79,7 @@ function start({ map = NEW_BARK, name = 'LIRA', version = 8 } = {}) {
     [++count, SAVED_SIZE, 0x20060623, 0].forEach((v, i) => footer.setUint32(i * 4, v, true));
     footer.setUint16(14, crc16(sram.subarray(at, at + SAVED_SIZE - 16)), true);
   };
-  const story: Story = createStory({ ports, memory: () => game.memory.read('main') }, blockAt(POINTER), hgss, tables, watchField(game.memory, 'main', hgss));
+  const story: Story = createStory({ locale: 'es', ports, memory: () => game.memory.read('main') }, blockAt(POINTER, texts.es), hgss, tables, watchField(game.memory, 'main', hgss));
   const putKeyItem = (slot: number, item: number) => game.w(KEY_ITEMS + 4 * slot, item | (1 << 16));
   const goTo = (to: number) => game.w(BLOCK + SAVE_LAYOUT.location, to);
   const items = () => pocket(ITEMS, 165).map(([item]) => item);

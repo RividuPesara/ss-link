@@ -1,14 +1,15 @@
 // La historia de una partida de Blanco o Negro (ADR 0030): dónde está cada dato y cómo se escribe. Cuándo se da un jefe y qué
 // cambia lo decide `gameStory`, de la familia.
 import { EMULATOR, MEMORY, type SessionContext, unavailable } from '@ss-link/core';
-import { decodeText5, gameStory, type Story, type StoryRun, type StorySave } from '@ss-link/family-pokemon';
+import { decodeText5, gameStory, nameBosses, type Story, type StoryRun, type StorySave } from '@ss-link/family-pokemon';
 import { program } from '../game';
 import type { LiveMap } from '../overworld/overworld';
-import { memoryReader, NO_MEMORY, saveIn } from '../readers';
+import { memoryReader, saveIn } from '../readers';
 import type { GameVersion } from '../versions';
 import { BOSSES } from './bosses';
 import { lastSaved } from './cartridge';
 import { TRAINERS } from './trainers';
+import { texts } from '../texts';
 
 const { profile, badges, card, vars, bag, editions, id: storyId } = program.story;
 const { flags } = program.save;
@@ -147,29 +148,30 @@ class Save implements StorySave {
 }
 
 /** `watch`: el mapa en marcha, el mismo que vigilan los amigos. */
-export function createStory(ctx: Pick<SessionContext, 'ports'>, version: GameVersion, watch: { read: LiveMap['field']; unknown: LiveMap['unknown'] }): Story {
+export function createStory(ctx: Pick<SessionContext, 'ports' | 'locale'>, version: GameVersion, watch: { read: LiveMap['field']; unknown: LiveMap['unknown'] }): Story {
+  const t = texts[ctx.locale];
   const memory = ctx.ports.get(MEMORY);
   const region = memory?.regions()[0]?.name;
-  if (!memory || region === undefined) throw new Error('No hay memoria del juego');
+  if (!memory || region === undefined) throw new Error(t.noMemory);
   const { bytes, u32 } = memoryReader(memory, region);
 
-  return gameStory({ bosses: BOSSES, trainers: TRAINERS }, {
+  return gameStory({ bosses: nameBosses(BOSSES, t.story), trainers: TRAINERS }, {
     // Si no se podrá escribir en la partida, no se ofrece: emparejarse no serviría.
     open() {
       // El vigilante solo sabe lo que ha mirado, y sin amigos en el mapa nadie más lo haría.
       watch.read();
-      if (watch.unknown()) return unavailable('En esta versión del juego no se puede escribir en la partida');
+      if (watch.unknown()) return unavailable(t.cannotWriteSave);
       const at = saveIn(u32, version);
-      if (at === null) return unavailable(NO_MEMORY);
+      if (at === null) return unavailable(t.noMemory);
       const now = bytes(at + FROM, SIZE);
       const save = now && new Save(now, (offset, data) => void memory.write(region, at + offset, data));
-      if (!save?.run()) return unavailable('La partida aún no ha empezado o no es de este juego');
+      if (!save?.run()) return unavailable(t.notStartedOrOther);
       const game = u32(version.gamePointer);
       return { save, map: game === null ? null : u32(game + program.location) };
     },
     saved() {
       const sram = ctx.ports.get(EMULATOR)?.saveRam();
-      if (!sram) return unavailable('No se puede leer la partida guardada');
+      if (!sram) return unavailable(t.unreadableSavedGame);
       const last = lastSaved(sram);
       return last && new Save(last.slice(FROM, FROM + SIZE));
     },

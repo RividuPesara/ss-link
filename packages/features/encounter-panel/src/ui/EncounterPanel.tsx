@@ -44,17 +44,17 @@ function Wild({ locale, foes, hidden, names, channel }: { locale: Locale; foes: 
     <>
       {mons.map((mon, i) => (
         <div key={`${mon.pid}-${i}`} className="encounter">
-          <MonBanner types={hidden.includes('types') ? [] : speciesTypes(mon.species, mon.form, mon.generation)} sprite={spriteOf(lookOf(mon))}>
+          <MonBanner locale={locale} types={hidden.includes('types') ? [] : speciesTypes(mon.species, mon.form, mon.generation)} sprite={spriteOf(lookOf(mon))}>
             <h2>{t.wildMon(speciesName(mon.species))}</h2>
             {!hidden.includes('level') && <small>{t.level(mon.level)}</small>}
           </MonBanner>
           {!hidden.includes('hp') && (
             <p className="mon-life">
-              <Hp hp={mon.hp} maxHp={mon.maxHp} />
+              <Hp locale={locale} hp={mon.hp} maxHp={mon.maxHp} />
               <span className="mon-hp">{`${mon.hp}/${mon.maxHp}`}</span>
             </p>
           )}
-          <MonSheet mon={mon} level={mon.level} learnsets={channel} hidden={hidden} names={names} evYield={evYields} />
+          <MonSheet locale={locale} mon={mon} level={mon.level} learnsets={channel} hidden={hidden} names={names} evYield={evYields} />
         </div>
       ))}
     </>
@@ -73,6 +73,7 @@ function Trainers({ locale, foes, settings, channel }: { locale: Locale; foes: E
         <div key={i} className="encounter-trainer">
           <h2>{side.trainer ?? texts[locale].trainer}</h2>
           <PartyList
+            locale={locale}
             mons={side.mons}
             channel={channel}
             hidden={settings.hidden}

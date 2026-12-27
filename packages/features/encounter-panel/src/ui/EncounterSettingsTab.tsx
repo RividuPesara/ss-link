@@ -2,16 +2,17 @@ import type { Locale } from '@ss-link/core';
 import { MON_FIELDS, type MonField } from '@ss-link/family-pokemon';
 import { MonFieldsPicker, useEvYields } from '@ss-link/family-pokemon/ui';
 import type { ReactNode } from 'react';
-import { type Texts, texts } from '../texts';
+import { texts } from '../texts';
 import { type EncounterSettings, useEncounterSettings } from './settings';
 
-const ALL: MonField[] = MON_FIELDS.map((f) => f.id);
+const ALL: MonField[] = [...MON_FIELDS];
 
 /** Lo que tienen en común los dos grupos. */
 type Group = EncounterSettings['wild'];
 
 /** `name`: cuál de los dos grupos es, en los textos. */
-function GroupFields({ t, name, group, onChange, children }: { t: Texts['settings']; name: 'wild' | 'trainers'; group: Group; onChange(patch: Partial<Group>): void; children?: ReactNode }) {
+function GroupFields({ locale, name, group, onChange, children }: { locale: Locale; name: 'wild' | 'trainers'; group: Group; onChange(patch: Partial<Group>): void; children?: ReactNode }) {
+  const t = texts[locale].settings;
   return (
     <fieldset className="encounter-settings-group">
       <legend>{t[name].title}</legend>
@@ -19,7 +20,7 @@ function GroupFields({ t, name, group, onChange, children }: { t: Texts['setting
         <input type="checkbox" checked={group.show} onChange={() => onChange({ show: !group.show })} />
         {t.show}
       </label>
-      <MonFieldsPicker hidden={group.hidden} disabled={!group.show} label={t[name].fields} onChange={(hidden) => onChange({ hidden })} />
+      <MonFieldsPicker locale={locale} hidden={group.hidden} disabled={!group.show} label={t[name].fields} onChange={(hidden) => onChange({ hidden })} />
       <div className="encounter-settings-all">
         <button type="button" disabled={!group.show} onClick={() => onChange({ hidden: [] })}>
           {t.all}
@@ -47,8 +48,8 @@ export function EncounterSettingsTab({ locale }: { locale: Locale }) {
     <section className="encounter-settings">
       <h3>{t.title}</h3>
       <p className="muted">{t.help}</p>
-      <GroupFields t={t} name="wild" group={wild} onChange={(patch) => setSettings({ ...settings, wild: { ...wild, ...patch } })} />
-      <GroupFields t={t} name="trainers" group={trainer} onChange={(patch) => setSettings({ ...settings, trainer: { ...trainer, ...patch } })}>
+      <GroupFields locale={locale} name="wild" group={wild} onChange={(patch) => setSettings({ ...settings, wild: { ...wild, ...patch } })} />
+      <GroupFields locale={locale} name="trainers" group={trainer} onChange={(patch) => setSettings({ ...settings, trainer: { ...trainer, ...patch } })}>
         <label>
           <input
             type="checkbox"
