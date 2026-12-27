@@ -19,13 +19,13 @@ pnpm --filter @ss-link/tools headless -- "ruta/a/la.rom.nds" copia.sav salida to
 pnpm --filter @ss-link/tools scan -- salida 16 runA-a sube runA-b sube runA-c igual runA-d
 ```
 
-Con una ROM de **3DS**, la partida es el archivo `main` de su carpeta, `touch` va de 0 a 319 y de 0 a 239, y cada `dump` son varios archivos, uno por zona de memoria en uso, con su dirección en el nombre. Usa `{"until":"position","press":"A"}` para cargar la partida. El motor de X e Y recuerda la última posición incluso en menús y combates. Todavía no sabe cuándo se puede andar (`map`) ni cuándo hay un combate (`battle`). Tras guardar en el juego, espera 50 fotogramas antes de un paso `save`: hasta entonces da la partida anterior. Para comprobar una dirección, `--leer=<dirección>:<bytes>` la enseña en cada captura (también en DS). Con `plan-xy.json`, Pokémon Y entra al mapa y anda un poco:
+Con una ROM de **3DS**, la partida es el archivo `main` de su carpeta, `touch` va de 0 a 319 y de 0 a 239, y cada `dump` son varios archivos, uno por zona de memoria en uso, con su dirección en el nombre. Usa `{"until":"position","press":"A"}` para cargar la partida. El motor de X e Y recuerda la última posición incluso en menús y combates. Todavía no sabe cuándo se puede andar (`map`). Para el combate admite `battle` y `battle-end`. Tras guardar en el juego, espera 50 fotogramas antes de un paso `save`: hasta entonces da la partida anterior. Para comprobar una dirección, `--leer=<dirección>:<bytes>` la enseña en cada captura (también en DS). Con `plan-xy.json`, Pokémon Y entra al mapa y anda un poco:
 
 ```bash
 pnpm --filter @ss-link/tools headless -- "ruta/a/la.rom.3ds" copia-de-main salida tools/headless/plan-xy.json --leer=0x005E9E90:4
 ```
 
-Para comprobar las copias de la Ruta 2 (`EKJA.sav` y `EK2A.sav`), usa `tools/headless/plan-ruta2-xy.json` en la misma orden. Las capturas muestran al personaje en la hierba, la Pokédex de Kalos Centro con dos capturados y la mochila con nueve Poké Balls. El plan cierra el aviso de amigos del primer arranque. Para preparar partidas más avanzadas, sigue jugando sobre la copia y guarda desde el menú antes de usar `save`. La herramienta `battle` identifica ambas ROMs y explica que aún falta leer el combate.
+Para comprobar las copias de la Ruta 2 (`EKJA.sav` y `EK2A.sav`), usa `tools/headless/plan-ruta2-xy.json` en la misma orden. Las capturas muestran al personaje en la hierba, la Pokédex de Kalos Centro con dos capturados y la mochila con nueve Poké Balls. El plan cierra el aviso de amigos del primer arranque. Para preparar partidas más avanzadas, sigue jugando sobre la copia y guarda desde el menú antes de usar `save`. Para leer el combate usa `battle` como se indica más abajo.
 
 Si quedan muchos candidatos, añade más pasos al plan o di el valor que esperas.
 
@@ -36,6 +36,18 @@ python tools/chains.py salida runA-a:0x0227D51C runB-a:0x0227D46C
 ```
 
 ### Quién está en el campo en un combate
+
+En **X e Y** se juega hasta que se descarga el módulo de combate. La prueba imprime los cambios de PS y marca entre corchetes a los combatientes activos. Se usa una copia de la partida fuera del repositorio. La herramienta solo pulsa botones y toca la pantalla.
+
+```bash
+pnpm --filter @ss-link/tools battle -- juego.3ds copia.sav --caso salvaje --capturas salida
+```
+
+- `salvaje` (por defecto, también en `pnpm ready` para el lector de combate) parte de la hierba de la Ruta 2, alterna derecha e izquierda y huye.
+- `horda` parte de la primera visita a la Ruta 5, en (703,475), con Miel en el segundo hueco de Objetos. La escena de Lucario termina en las flores. Usa Miel, comprueba los cinco activos y huye.
+- `entrenador` parte justo al sur de un entrenador con dos Pokémon, mirando hacia él o con paso libre al norte. El primer ataque debe bastar para derrotarlos. Se comprueba el nombre, el relevo y que el derrotado conserve su hueco con cero PS. En las pruebas se usó el entrenador 55 en una copia de la Ruta 2 ([investigación de los equipos](https://github.com/SamuelFriasNieto/ss-link/blob/7602601d/docs/combate-xy.md)).
+
+En **DS** se usan las opciones siguientes.
 
 `BATTLE` dice qué Pokémon de cada bando está en el campo. En HG/SS es un byte por combatiente en el contexto del combate (`battleContext.selected` en el `game.json` de su programa, `+0x219C`, igual en Platino, Diamante y Perla: jugador, rival, jugador 2, rival 2). Otro juego de la 4.ª generación tiene el mismo campo en otro sitio, y se encuentra igual:
 

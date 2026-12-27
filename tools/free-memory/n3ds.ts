@@ -7,7 +7,7 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { inputState } from '../headless/input';
-import { close3ds, play } from '../n3ds/play';
+import { closeGame, play } from '../n3ds/play';
 
 /** El `bl` del bucle principal de X e Y al que se engancha `GameCaller`, a dónde va, y la lista de piezas del programa. */
 const LOOP = { site: 0x106730, to: 0x15f860 };
@@ -139,7 +139,7 @@ export async function freeMemory3ds(romPath: string, savPath: string, shots: str
     intact('en otro mapa');
     check(!strangers.size, `el juego no pone nada suyo entre ${hex(BETWEEN.from)} y ${hex(BETWEEN.to)}${strangers.size ? `: ${[...strangers].slice(0, 5).join(', ')}` : ''}`);
   } finally {
-    close3ds();
+    closeGame();
     rmSync(work, { recursive: true, force: true, maxRetries: 5 });
   }
 }

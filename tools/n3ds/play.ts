@@ -14,26 +14,45 @@ import { png } from '../headless/png';
 const TO_TITLE = 300;
 const TO_MAP = 1500;
 
-/** Cierra el juego abierto, si lo hay: con uno abierto, el núcleo no deja que el proceso acabe. */
-export let close3ds = () => {};
+/** Lo que hay que cerrar para que el proceso acabe: con un juego abierto, el núcleo no lo deja. */
+let close = () => {};
+export const closeGame = () => close();
 const plain = { ...plugins, features: [] };
 
 /** El juego en marcha con esa partida, ya en el mapa. */
 export async function play(romPath: string, saved: Uint8Array, outDir: string) {
-  const work = mkdtempSync(join(outDir, 'core-'));
   const rom = romFile(romPath);
   // Sin la huella, que obliga a leer la ROM entera: la versión se conoce igual por su código.
   const id = await identifyRom(rom, romPath, plain);
   if (!id?.match) throw new Error('Ningún motor reconoce la ROM');
+  const work = mkdtempSync(join(outDir, 'core-'));
+  close = () => rmSync(work, { recursive: true, force: true, maxRetries: 5 });
   const emu = openEmulator(n3dsSystem, resolve(__dirname, '..', '..', 'cores'), { system: work, save: work });
   let frame: VideoFrame | null = null;
   emu.onVideo((f) => (frame = { ...f, rgba: f.rgba.slice() }));
   emu.load(null, romPath);
+  const cleanup = close;
+  close = () => {
+    close = () => {};
+    try {
+      emu.unload();
+    } finally {
+      cleanup();
+    }
+  };
   if (!emu.writeSaveRam(saved)) throw new Error('El emulador no aceptó la partida');
   const ports = new PortRegistry();
   ports.set(MEMORY, emu);
   ports.set(ROM, rom);
   const session = startSession(id, plain, ports);
+  const unload = close;
+  close = () => {
+    try {
+      session.dispose();
+    } finally {
+      unload();
+    }
+  };
   const cap = session.ctx.capabilities;
   let frames = 0;
   const listeners = new Set<() => void>();
@@ -46,9 +65,9 @@ export async function play(romPath: string, saved: Uint8Array, outDir: string) {
     }
     await new Promise((r) => setImmediate(r));
   };
-  const press = async (button: string, after: number) => {
+  const press = async (button: string, after: number, held = 6) => {
     emu.setInput(inputState([button]));
-    await run(6);
+    await run(held);
     emu.setInput(inputState([]));
     await run(after);
   };
@@ -69,15 +88,6 @@ export async function play(romPath: string, saved: Uint8Array, outDir: string) {
     return isUnavailable(now) ? [] : now.mons;
   };
   const shot = (name: string) => void (frame && png(join(outDir, `${name}.png`), frame));
-  const close = () => {
-    close3ds = () => {};
-    session.dispose();
-    emu.unload();
-    rmSync(work, { recursive: true, force: true, maxRetries: 5 });
-  };
-
-  close3ds = close;
-
   await run(TO_TITLE);
   while (!position() && frames < TO_TITLE + TO_MAP) await press('A', 30);
   if (!position()) {
@@ -87,7 +97,7 @@ export async function play(romPath: string, saved: Uint8Array, outDir: string) {
   // Avisa de que la partida viene de otra consola, y hasta que se cierra el aviso el menú no se abre.
   await run(200);
   for (let i = 0; i < 4; i++) await press('A', 60);
-  return { cap, close, emu, onFrame, party, position, press, rom, run, shot, touch, image: () => frame };
+  return { cap, emu, onFrame, party, position, press, rom, run, shot, touch, image: () => frame };
 }
 
 export type Game3ds = Awaited<ReturnType<typeof play>>;

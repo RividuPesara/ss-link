@@ -1,5 +1,5 @@
 import { CapabilityRegistry, type CoreEvents, EventBus, isUnavailable, type Locale, MEMORY, PortRegistry, type SessionContext, WIDE_VIEW } from '@ss-link/core';
-import { BATTLE, OVERWORLD, PARTY, POSITION, STORY } from '@ss-link/family-pokemon';
+import { BATTLE, type BattleReader, OVERWORLD, PARTY, POKEDEX, type Pokedex, POSITION, STORY } from '@ss-link/family-pokemon';
 import { rawPk6 } from '@ss-link/family-pokemon/testing';
 import { describe, expect, test } from 'vitest';
 import { gen6Engine } from './index';
@@ -169,7 +169,7 @@ describe('la posición', () => {
 
 describe('lo que aún no hay', () => {
   test('se dice, en el idioma de la app', () => {
-    for (const key of [BATTLE, OVERWORLD, STORY, WIDE_VIEW]) {
+    for (const key of [OVERWORLD, STORY, WIDE_VIEW]) {
       expect(open().capabilities.get<unknown>(key), key.id).toEqual(absent('Pokémon X e Y'));
       expect(open(undefined, undefined, 'en').capabilities.get<unknown>(key), key.id).toEqual(absent('Pokémon X and Y'));
     }
@@ -186,5 +186,121 @@ describe('lo que aún no hay', () => {
     const session = open();
     session.dispose();
     expect(session.party()).toMatchObject({ unavailable: true });
+  });
+});
+
+describe('Pokédex', () => {
+  const at = 0x08c7a8d0;
+  test.each(GAMES)('%s reúne las cuatro marcas de visto y los obtenidos en otras generaciones', (_, code, sha1) => {
+    const game = new FakeGame();
+    const dex = open(game, rom(sha1, code)).capabilities.get(POKEDEX) as Pokedex;
+    game.put(at, new Uint8Array(0x6a0));
+    expect(dex.seen()).toEqual(absent('versión'));
+    game.w32(at, 0x2f120f17);
+    game.put(at + 8, [1]);
+    expect(dex.caught()).toEqual(absent('versión'));
+    game.put(at + 0x68, [1]);
+    game.put(at + 0xc8, [2]);
+    game.put(at + 0x128, [4]);
+    game.put(at + 0x188 + 90, [1]);
+    game.put(at + 0x64c, [2]);
+    expect(dex.caught()).toEqual(new Set([1, 2]));
+    expect(dex.seen()).toEqual(new Set([1, 2, 3, 721]));
+    game.put(at + 8 + 90, [1]);
+    expect(dex.caught()).toEqual(new Set([1, 2, 721]));
+    game.reset();
+    expect(dex.seen()).toEqual(absent('título'));
+    expect(game.whole).toBe(0);
+  });
+});
+
+describe('combate en curso', () => {
+  const context = 0x081fb210;
+  const setup = 0x08803c2c;
+  const fighter = (slot: number) => 0x08203000 + slot * 0x300;
+
+  function fight(format: number, count: number, trainer = false) {
+    const game = new FakeGame();
+    game.modules('DllBattle');
+    game.w32(0x081820f0 + 0x472c, context);
+    game.w32(context + 0x70, context - 0x18);
+    game.w32(context - 8, setup);
+    game.put(setup, [Number(trainer), format]);
+    if (trainer) {
+      game.w32(setup + 0x70, setup + 0x200);
+      game.w32(setup + 0x228, setup + 0x300);
+      game.w32(setup + 0x304, setup + 0x400);
+      game.put(setup + 0x400, [77, 0, 97, 0, 114, 0, 99, 0, 0, 0]);
+    }
+    game.w32(context + 0x8c, 1);
+    game.w32(context + 0xa8, count);
+    for (let i = 0; i <= count; i++) {
+      const row = fighter(i);
+      game.w32(context + (i ? 0x90 + 4 * (i - 1) : 0x74), row);
+      game.w32(context + (i ? 0x124 + 4 * (i - 1) : 0xf4), row);
+      game.w32(row, 0x08ce1ca8);
+      game.w32(row + 12, 653 + (20 << 16));
+      game.w32(row + 16, 15);
+      game.put(row + 24, [5, i ? 11 + i : 0]);
+      game.put(row + 0xf6, [10, 0, 9, 0, 12, 0, 10, 0, 13, 0]);
+      game.put(row + 0x116, [10, 0, 27]);
+      game.put(row + 0x14e, [66]);
+    }
+    const reader = open(game).capabilities.get(BATTLE) as BattleReader;
+    return { game, read: () => reader.read() };
+  }
+
+  test.each([[0, 1], [1, 2], [2, 3], [3, 3], [4, 5]])('formato %i con %i activos', (format, count) => {
+    const { game, read } = fight(format, count);
+    expect(read()).toMatchObject({ kind: 'wild', foes: [{ trainer: null, active: Array.from({ length: count }, (_, i) => i) }] });
+    game.modules('DllField');
+    expect(read()).toMatchObject({ unavailable: true });
+  });
+
+  test.each([[false, false], [true, false], [false, true], [true, true]])(
+    'en dobles solo ocupa un puesto quien tiene compañero (propio %s, rival %s)',
+    (ally, partner) => {
+      const { game, read } = fight(1, 5, true);
+      // Dos Pokémon sanos por entrenador principal y uno por cada compañero.
+      game.w32(context + 0x8c, 2);
+      game.w32(context + 0x78, fighter(3));
+      game.w32(context + 0xf8, fighter(3));
+      game.w32(context + 0xa8, 2);
+      if (ally) {
+        game.w32(context + 0xc4, 1);
+        game.w32(context + 0xac, fighter(4));
+        game.w32(context + 0x10c, fighter(4));
+      }
+      if (partner) {
+        game.w32(context + 0xe0, 1);
+        game.w32(context + 0xc8, fighter(5));
+        game.w32(context + 0x13c, fighter(5));
+      }
+      expect(read()).toMatchObject({
+        player: { active: ally ? [0] : [0, 1] },
+        foes: partner ? [{ active: [0] }, { active: [0] }] : [{ active: [0, 1] }],
+      });
+    },
+  );
+
+  test('el orden del equipo se conserva al sustituir al derrotado, aunque se repita la especie', () => {
+    const { game, read } = fight(0, 2, true);
+    expect(read()).toMatchObject({ kind: 'trainer', foes: [{ trainer: 'Marc', active: [0] }], player: { active: [0], mons: [{ hp: 15, moves: [{ id: 10, pp: 27 }] }] } });
+    game.w32(fighter(1) + 16, 0);
+    game.w32(context + 0x90, fighter(2));
+    game.w32(context + 0x94, fighter(1));
+    game.put(fighter(2) + 0x153, [1]);
+    game.put(fighter(2) + 0x14e, [91]);
+    game.put(fighter(2) + 0xf6, [103]);
+    expect(read()).toMatchObject({ foes: [{ active: [1], mons: [{ hp: 0 }, { hp: 15, form: 1, ability: 91, stats: { atk: 103 } }] }] });
+    game.w32(context + 0xa8, 7);
+    expect(read()).toMatchObject({ unavailable: true });
+  });
+
+  test('no acepta un contexto viejo ni un formato desconocido', () => {
+    const { game, read } = fight(0, 1);
+    game.w32(context + 0x70, 0);
+    expect(read()).toMatchObject({ unavailable: true });
+    expect(fight(9, 1).read()).toMatchObject({ unavailable: true });
   });
 });

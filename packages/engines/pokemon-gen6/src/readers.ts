@@ -1,7 +1,7 @@
 // Lo que se lee de la memoria del juego, siempre a trozos: en la 3DS son zonas sueltas (ADR 0074). Un objeto solo vale si es
 // de la clase que se espera: con otro programa (la actualización 1.5) no se enseñan datos de otra cosa.
 import { type Memory, unavailable, type Unavailable } from '@ss-link/core';
-import { Party6, type PartyReader, type PositionReader } from '@ss-link/family-pokemon';
+import { MAX_SPECIES_GEN6, Party6, type Pokedex, type PartyReader, type PositionReader } from '@ss-link/family-pokemon';
 import { loadedModules, moduleSegment } from '@ss-link/system-3ds';
 import { archives, program } from './game';
 import type { Texts } from './texts';
@@ -14,13 +14,13 @@ export interface Game {
   texts: Texts;
 }
 
-const bytes = ({ memory, region }: Game, address: number, length: number) => memory.read(region, { address, length })?.bytes(address, length) ?? null;
+export const bytes = ({ memory, region }: Game, address: number, length: number) => memory.read(region, { address, length })?.bytes(address, length) ?? null;
 const u32 = ({ memory, region }: Game, address: number) => memory.read(region, { address, length: 4 })?.u32(address) ?? null;
 /** Lo que señala el puntero de `address`, o null si aún no señala nada. */
-const follow = (game: Game, address: number) => u32(game, address) || null;
+export const follow = (game: Game, address: number) => u32(game, address) || null;
 
 /** El juego en marcha, o por qué no se puede leer. */
-function running(game: Game): number | Unavailable {
+export function running(game: Game): number | Unavailable {
   const holder = follow(game, game.version.gamePointer);
   const at = holder && follow(game, holder + program.running);
   if (!at) return unavailable(game.texts.notStarted);
@@ -36,8 +36,30 @@ export function readLanguage(game: Game): number | null {
   return language && language in archives.messages ? language : null;
 }
 
+// Zukan6XY de PKHeX. El juego distingue los traídos de generaciones anteriores.
+export function pokedex(game: Game): Pokedex {
+  const read = (what: 'caught' | 'seen') => {
+    const context = running(game);
+    if (typeof context !== 'number') return context;
+    const data = follow(game, context + program.gameData);
+    const { at, size, magic, caught, stride, foreign, lastForeign } = program.dex;
+    const raw = data && bytes(game, data + at, size);
+    if (!raw || new DataView(raw.buffer, raw.byteOffset, raw.length).getUint32(0, true) !== magic) return unavailable(game.texts.cannotRead);
+    const result = new Set<number>();
+    for (let bit = 0; bit < MAX_SPECIES_GEN6; bit++) {
+      const has = (base: number) => (raw[base + (bit >> 3)] & (1 << (bit & 7))) !== 0;
+      const owned = has(caught) || (bit < lastForeign && has(foreign));
+      const seen = has(caught + stride) || has(caught + 2 * stride) || has(caught + 3 * stride) || has(caught + 4 * stride);
+      if (owned && !seen) return unavailable(game.texts.cannotRead);
+      if (what === 'caught' ? owned : seen) result.add(bit + 1);
+    }
+    return result;
+  };
+  return { caught: () => read('caught'), seen: () => read('seen') };
+}
+
 /** Los 260 bytes de un Pokémon del equipo, o null. */
-function pokemon(game: Game, slot: number): Uint8Array | null {
+export function pokemon(game: Game, slot: number): Uint8Array | null {
   const { data, battle, dataSize, battleSize } = program.pokemon;
   const at = follow(game, slot);
   if (!at || u32(game, at) !== game.version.pokemonClass) return null;
@@ -65,6 +87,9 @@ export function partyReader(game: Game): PartyReader {
     },
   };
 }
+
+/** Las piezas del programa que hay cargadas, por su nombre, y dónde están. Cambian con lo que hay en la pantalla. */
+export const modules = (game: Game) => loadedModules(game.memory, game.region, game.version.modulesPointer);
 
 /** Lo más que admite la posición que viaja a los amigos (`parseWirePosition`). */
 const MAX_TILE = 0xffff;
@@ -103,7 +128,7 @@ export function positionReader(game: Game): PositionReader {
         last = null;
         return at;
       }
-      const loaded = loadedModules(game.memory, game.region, game.version.modulesPointer);
+      const loaded = modules(game);
       if (program.titleModules.some((m) => loaded.has(m))) {
         last = null;
         return unavailable(game.texts.notStarted);
