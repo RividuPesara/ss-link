@@ -1,7 +1,7 @@
 import type { MemoryRegion } from '@ss-link/core';
 import { azaharMemory } from './azahar-memory';
 import { AzaharSave } from './azahar-save';
-import { CoreClock, msvcrtZone, SYNCED_CLOCK } from './core-clock';
+import { AzaharClock, type ConsoleClock, CoreClock, msvcrtZone, SYNCED_CLOCK } from './core-clock';
 import { BlockMemory, type GameMemory, MappedMemory } from './game-memory';
 import { CartridgeSave, type GameSave } from './game-save';
 import type { LibretroCore } from './libretro';
@@ -12,10 +12,10 @@ export interface CoreProfile {
   file: string;
   /** Las opciones que no van con su valor de serie. `resolution`: la que se va a dibujar de verdad. */
   options(resolution: number): Record<string, string>;
-  /** Para dibujar a más resolución necesita que le abramos OpenGL (ADR 0070). */
+  /** Para dibujar a más resolución necesita que le abramos OpenGL (ADR 0070). Si no, la que se pida la dibuja él solo. */
   hiddenGl: boolean;
-  /** Cómo se le pone la hora (ADR 0026), o null si aún no se sabe: va con la del PC. */
-  clock(): CoreClock | null;
+  /** Cómo se le pone la hora (ADR 0026). */
+  clock(core: LibretroCore): ConsoleClock;
   memory(core: LibretroCore, region: MemoryRegion): GameMemory;
   /** Dónde está la partida guardada. `saveDir`: la carpeta de partidas que se le da al núcleo. */
   save(core: LibretroCore, saveDir: string): GameSave;
@@ -33,9 +33,9 @@ export const MELONDS: CoreProfile = {
 /** Abre Vulkan por su cuenta, sin ventana (ADR 0073). */
 export const AZAHAR: CoreProfile = {
   file: 'azahar_libretro.dll',
-  options: () => ({ citra_graphics_api: 'Vulkan' }),
+  options: (resolution) => ({ citra_graphics_api: 'Vulkan', citra_resolution_factor: String(resolution) }),
   hiddenGl: false,
-  clock: () => null,
+  clock: (core) => new AzaharClock(core.func('bool sslink_set_clock(uint64_t milliseconds)')),
   memory: (core, region) => new MappedMemory(azaharMemory(core), region),
   save: (_core, saveDir) => new AzaharSave(saveDir),
 };

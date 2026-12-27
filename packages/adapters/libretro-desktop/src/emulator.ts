@@ -1,6 +1,6 @@
 import type { AvInfo, Emulator, InputState, Memory, MemoryPart, MemoryPiece, MemoryRegion, VideoFrame } from '@ss-link/core';
 import type { MemoryView } from '@ss-link/core';
-import type { CoreClock } from './core-clock';
+import type { ConsoleClock } from './core-clock';
 import { CoreOptions } from './core-options';
 import { type CoreProfile, MELONDS } from './core-profiles';
 import type { GameMemory } from './game-memory';
@@ -52,7 +52,7 @@ function hardwareFor({ hiddenGl }: CoreProfile, { resolution = 1, openGl = () =>
 export class LibretroEmulator implements Emulator, Memory {
   private readonly core: LibretroCore;
   private readonly hardware: HardwareRender | null;
-  private readonly clock: CoreClock | null;
+  private readonly clock: ConsoleClock;
   private readonly memory: GameMemory | null;
   private readonly save: GameSave;
   private input: InputState = { buttons: 0, pointer: { x: 0, y: 0, pressed: false } };
@@ -66,22 +66,22 @@ export class LibretroEmulator implements Emulator, Memory {
     dirs: { system: string; save: string },
     private readonly memoryMap: MemoryRegion[],
     private readonly video: VideoOptions = {},
-    profile: CoreProfile = MELONDS,
+    private readonly profile: CoreProfile = MELONDS,
   ) {
-    this.clock = profile.clock();
     this.hardware = hardwareFor(profile, video); // antes que el núcleo (ver hidden-gl.ts)
     this.core = new LibretroCore(dllPath, dirs, {
       video: (rgba, width, height) => this.videoCb({ rgba, width, height }),
       audio: (samples) => this.audioCb(samples),
       input: (port, device, index, id) => inputValue(this.input, port, device, index, id),
-    }, new CoreOptions(profile.options(this.hardware ? (video.resolution ?? 1) : 1)), this.hardware);
+    }, new CoreOptions(profile.options(this.hardware || !profile.hiddenGl ? (video.resolution ?? 1) : 1)), this.hardware);
+    this.clock = profile.clock(this.core);
     this.memory = memoryMap[0] ? profile.memory(this.core, memoryMap[0]) : null;
     this.save = profile.save(this.core, dirs.save);
   }
 
   /** Cuántas veces la resolución de la consola tiene la imagen de verdad: 1 si este equipo no puede con la pedida. Vale con el juego cargado. */
   get resolution(): number {
-    return this.hardware?.active ? (this.video.resolution ?? 1) : 1;
+    return this.hardware?.active || !this.profile.hiddenGl ? (this.video.resolution ?? 1) : 1;
   }
 
   /** Nombre y versión del núcleo («melonDS DS 1.4.0»): va en cada estado de guardado, para diagnosticar. */
@@ -100,7 +100,7 @@ export class LibretroEmulator implements Emulator, Memory {
 
   runFrame(draw = true): void {
     if (!this.loaded) return;
-    this.clock?.update();
+    this.clock.update();
     this.core.runFrame(draw);
     this.save.advanced();
     this.memory?.changed();
@@ -141,11 +141,11 @@ export class LibretroEmulator implements Emulator, Memory {
   }
 
   setClockHour(hour: number | null): void {
-    this.clock?.setHour(hour);
+    this.clock.setHour(hour);
   }
 
   clockHour(): number {
-    return this.clock?.currentHour() ?? new Date().getHours();
+    return this.clock.currentHour();
   }
 
   regions(): MemoryRegion[] {
@@ -184,6 +184,6 @@ export class LibretroEmulator implements Emulator, Memory {
     this.loaded = false;
     this.memory?.changed();
     this.core.unload();
-    this.clock?.release();
+    this.clock.release();
   }
 }

@@ -329,14 +329,14 @@ export class LibretroCore {
     const src = readNative(data, pitch * height);
     const out = this.frame;
     if (this.pixelFormat === PIXEL_FORMAT.XRGB8888) {
+      // De cuatro en cuatro bytes: a triple resolución son 1,7 millones de píxeles por imagen.
+      const from = new Uint32Array(src.buffer, src.byteOffset, (pitch * height) >> 2);
+      const to = new Uint32Array(out.buffer);
+      const stride = pitch >> 2;
       for (let y = 0; y < height; y++) {
-        let s = y * pitch;
-        let o = y * width * 4;
-        for (let x = 0; x < width; x++, s += 4, o += 4) {
-          out[o] = src[s + 2];
-          out[o + 1] = src[s + 1];
-          out[o + 2] = src[s];
-          out[o + 3] = 255;
+        for (let s = y * stride, o = y * width, end = o + width; o < end; s++, o++) {
+          const c = from[s];
+          to[o] = 0xff000000 | (c & 0xff00) | ((c & 0xff) << 16) | ((c >>> 16) & 0xff);
         }
       }
     } else {
