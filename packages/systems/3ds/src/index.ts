@@ -64,4 +64,7 @@ export const n3dsSystem: SystemPlugin = {
 export { ArmFinder, type Fingerprint, fingerprint } from './arm-finder';
 export { assemble, type Assembled, callTo, jumpTo } from './arm-asm';
 export { CodeHooks, type Hooks, type HookSite } from './code-hooks';
+export { CALLER_SIZE, type CallPlace, type GameCall, GameCaller } from './game-call';
+export { controlMemory, OwnMemory } from './own-memory';
+export { programTails, type Tail } from './program';
 export { loadedModules, moduleSegment } from './modules';

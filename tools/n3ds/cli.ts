@@ -2,22 +2,18 @@
 // el equipo, la posición y los nombres y el sitio en el idioma de esa partida; saca de la ROM los iconos de todas las
 // especies y formas, y busca los de tu equipo, píxel a píxel, en la pantalla de guardar; vuelve a un estado; escribe
 // datos y código en el juego y vuelve atrás; mantiene un salto en la pieza del mapa mientras el juego la quita y la vuelve
-// a poner; y guarda desde el menú, apaga y sigue con lo guardado.
+// a poner; pide al juego funciones suyas, y memoria a la consola; y guarda desde el menú, apaga y sigue con lo guardado.
 // Uso (desde la raíz): pnpm --filter @ss-link/tools n3ds -- <rom> <copia del archivo main> <carpeta-salida>
 // La partida: en el mapa, y donde no haya nadie ni nada delante (se pulsa A de más).
 // Las capturas llevan dibujos del juego: no las subas al repositorio.
-import { openEmulator } from '@ss-link/adapter-libretro-desktop';
-import { identifyRom, isUnavailable, MEMORY, PortRegistry, ROM, startSession, type VideoFrame } from '@ss-link/core';
-import { abilityName, GAME_TEXT, lookOf, moveName, type NameKind, PARTY, POSITION, speciesName, SPRITES } from '@ss-link/family-pokemon';
-import { ArmFinder, assemble, callTo, CodeHooks, fingerprint, type Hooks, loadedModules, moduleSegment, n3dsSystem } from '@ss-link/system-3ds';
+import { isUnavailable, type VideoFrame } from '@ss-link/core';
+import { abilityName, GAME_TEXT, lookOf, moveName, type NameKind, speciesName, SPRITES } from '@ss-link/family-pokemon';
+import { ArmFinder, assemble, callTo, CodeHooks, controlMemory, fingerprint, type GameCall, GameCaller, type Hooks, loadedModules, moduleSegment, OwnMemory, programTails } from '@ss-link/system-3ds';
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { plugins } from '../../apps/desktop/src/plugins';
-import { romFile } from '../../apps/desktop/src/engine/rom-file';
-import { inputState } from '../headless/input';
-import { png } from '../headless/png';
 import { findSprite } from '../sprites/compare';
+import { close3ds, type Game3ds, play } from './play';
 
 const from = process.env.INIT_CWD ?? process.cwd();
 const [romPath, savPath, outDir] = process.argv.slice(2).filter((a) => !a.startsWith('--')).map((a) => resolve(from, a));
@@ -31,18 +27,19 @@ mkdirSync(outDir, { recursive: true });
 const SPECIES = 721;
 /** Más formas de las que tiene ninguna: de la que no existe sale el icono normal. */
 const FORMS = 30;
-/** Fotogramas hasta el título, y los que se dan para llegar de él al mapa. */
-const TO_TITLE = 300;
-const TO_MAP = 1500;
 /** «Guardar» en el menú: dónde se toca, en la pantalla de abajo. */
 const SAVE = [60, 180] as const;
 /** Dónde está tu equipo en la pantalla de guardar, en la imagen entera. Los iconos caben justos. */
 const TEAM = { x: 40, y: 345, width: 320, height: 55 };
 /**
  * Para comprobar que se escribe código: el salto del bucle principal que el juego da una vez por fotograma, a dónde va, y
- * dónde se ponen el código de prueba y su contador. Que ese sitio esté libre no está demostrado: se vuelve atrás enseguida.
+ * dónde se ponen el código de prueba y su contador, en lo que sobra del programa (`programTails`).
  */
-const LOOP = { site: 0x106730, to: 0x15f860, code: 0x53bf00, counter: 0x661f00 };
+const LOOP = { site: 0x106730, to: 0x15f860, code: 0x53bf00, counter: 0x660f00 };
+/** Una función del programa que suma dos números: es fácil saber lo que tiene que contestar. */
+const SUM = { at: 0x12f76c, print: fingerprint('e0800001 e12fff1e') };
+/** Dónde y cuánta memoria se le pide a la consola en la prueba. */
+const OWN = { at: 0x0f000000, size: 0x100000 };
 /**
  * El mapa: la lista de piezas del programa, el nombre de la suya y, en ella, una función que el juego llama varias veces
  * por segundo y el sitio desde donde la llama (el `bl`). Iguales en X y en Y.
@@ -66,80 +63,6 @@ function check(ok: boolean, what: string): void {
   console.log(`${ok ? 'bien' : 'MAL '} ${what}`);
 }
 
-/** Lo que hay que cerrar para que el proceso acabe: con un juego abierto, el núcleo no lo deja. */
-let closeGame = () => {};
-const plain = { ...plugins, features: [] };
-
-/** El juego en marcha con esa partida, ya en el mapa. */
-async function play(saved: Uint8Array) {
-  const work = mkdtempSync(join(outDir, 'core-'));
-  const rom = romFile(romPath);
-  // Sin la huella, que obliga a leer la ROM entera: la versión se conoce igual por su código.
-  const id = await identifyRom(rom, romPath, plain);
-  if (!id?.match) throw new Error('Ningún motor reconoce la ROM');
-  const emu = openEmulator(n3dsSystem, resolve(__dirname, '..', '..', 'cores'), { system: work, save: work });
-  let frame: VideoFrame | null = null;
-  emu.onVideo((f) => (frame = { ...f, rgba: f.rgba.slice() }));
-  emu.load(null, romPath);
-  if (!emu.writeSaveRam(saved)) throw new Error('El emulador no aceptó la partida');
-  const ports = new PortRegistry();
-  ports.set(MEMORY, emu);
-  ports.set(ROM, rom);
-  const session = startSession(id, plain, ports);
-  const cap = session.ctx.capabilities;
-  let frames = 0;
-  const listeners = new Set<() => void>();
-  const onFrame = (listener: () => void) => (listeners.add(listener), () => void listeners.delete(listener));
-  const run = async (n: number) => {
-    for (let i = 0; i < n; i++) {
-      emu.runFrame(i === n - 1);
-      session.ctx.events.emit('frame', ++frames);
-      for (const listener of listeners) listener();
-    }
-    await new Promise((r) => setImmediate(r));
-  };
-  const press = async (button: string, after: number) => {
-    emu.setInput(inputState([button]));
-    await run(6);
-    emu.setInput(inputState([]));
-    await run(after);
-  };
-  const touch = async (point: readonly [number, number], after: number) => {
-    emu.setInput(inputState([], point, n3dsSystem.screens));
-    await run(6);
-    emu.setInput(inputState([]));
-    await run(after);
-  };
-  const position = () => {
-    const reader = cap.get(POSITION);
-    const now = isUnavailable(reader) ? reader : reader.read();
-    return isUnavailable(now) ? null : now;
-  };
-  const party = () => {
-    const reader = cap.get(PARTY);
-    const now = isUnavailable(reader) ? reader : reader.read();
-    return isUnavailable(now) ? [] : now.mons;
-  };
-  const shot = (name: string) => void (frame && png(join(outDir, `${name}.png`), frame));
-  closeGame = () => {
-    closeGame = () => {};
-    session.dispose();
-    emu.unload();
-    rmSync(work, { recursive: true, force: true, maxRetries: 5 });
-  };
-
-  await run(TO_TITLE);
-  while (!position() && frames < TO_TITLE + TO_MAP) await press('A', 30);
-  if (!position()) {
-    shot('parado');
-    throw new Error('No ha llegado al mapa: mira parado.png');
-  }
-  // Avisa de que la partida viene de otra consola, y hasta que se cierra el aviso el menú no se abre.
-  await run(200);
-  for (let i = 0; i < 4; i++) await press('A', 60);
-  return { cap, emu, onFrame, party, position, press, run, shot, touch, image: () => frame };
-}
-
 function part({ rgba, width }: VideoFrame, area: typeof TEAM) {
   const rows = Array.from({ length: area.height }, (_, y) => rgba.subarray(((area.y + y) * width + area.x) * 4, ((area.y + y) * width + area.x + area.width) * 4));
   const out = new Uint8ClampedArray(area.width * area.height * 4);
@@ -154,7 +77,7 @@ const counting = (at: number, step: number, counter: number, next: number) =>
 const inLoop = (step: number) => counting(LOOP.code, step, LOOP.counter, LOOP.to);
 
 /** Escribe datos y código en el juego, mira que lo ejecuta y vuelve atrás. */
-async function writing({ emu, run }: Awaited<ReturnType<typeof play>>): Promise<void> {
+async function writing({ emu, run }: Game3ds): Promise<void> {
   const read = (address: number, length = 4) => emu.read('main', { address, length });
   const count = () => read(LOOP.counter)?.u32(LOOP.counter) ?? NaN;
   const [site, block, counter] = [read(LOOP.site), read(LOOP.code, inLoop(1).length), read(LOOP.counter)];
@@ -203,7 +126,7 @@ function fieldHooks(finder: ArmFinder): Hooks | null {
 const FIELD_DATA = { mark: 0x4b4c5353, at: 4, size: 4, code: 8 };
 
 /** Mantiene un salto en la pieza del mapa mientras el juego la quita y la vuelve a poner, y vuelve atrás. */
-async function hooking({ emu, onFrame, press, run, touch }: Awaited<ReturnType<typeof play>>): Promise<void> {
+async function hooking({ emu, onFrame, press, run, touch }: Game3ds): Promise<void> {
   const moment = emu.checkpoint();
   if (!moment) return check(false, 'guardar el momento');
   const hooks = new CodeHooks(emu, 'main', FIELD_DATA);
@@ -237,10 +160,57 @@ async function hooking({ emu, onFrame, press, run, touch }: Awaited<ReturnType<t
   await run(60);
 }
 
+/** Pide al juego funciones suyas, memoria a la consola, y vuelve a estados con lo nuestro dentro y sin ello. */
+async function calling({ emu, rom, run }: Game3ds): Promise<void> {
+  const moment = emu.checkpoint();
+  const tails = await programTails(rom);
+  if (!moment || !tails) return check(false, 'guardar el momento y ver lo que sobra del programa');
+  const from = 0x100000;
+  const program = emu.read('main', { address: from, length: tails.code.from - from })!;
+  const func = controlMemory(new ArmFinder(program));
+  const known = func !== null && program.u32(SUM.at) === SUM.print[0].value && program.u32(SUM.at + 4) === SUM.print[1].value;
+  check(known, 'las funciones que se van a llamar, como se esperaba');
+  if (!known) return;
+  const place = { site: LOOP.site, to: LOOP.to, block: tails.code.from };
+  let caller = new GameCaller(emu, 'main', place);
+  const own = () => new OwnMemory(emu, 'main', caller, { ...OWN, func });
+  let memory = own();
+  const ask = async (call: GameCall) => {
+    if (!caller.start(call)) return null;
+    for (let i = 0; i < 30 && caller.running(); i++) await run(1);
+    return caller.result();
+  };
+  const sum = (a: number, b: number) => ask({ func: SUM.at, args: [a, b] });
+  const ready = async () => {
+    for (let i = 0; i < 90 && !memory.ready(); i++) await run(1);
+    return memory.ready();
+  };
+  const clean = emu.saveState();
+  check((await sum(40, 2)) === 42, 'el juego ejecuta una función suya y contesta lo que debe');
+  let right = 0;
+  for (let i = 0; i < 100; i++) if ((await sum(i, 1000)) === i + 1000) right++;
+  check(right === 100, `y ${right} de otras 100 seguidas`);
+  check((await ask({ func: SUM.at, args: [1, 2], onlyIf: { address: SUM.at, value: 1 } })) === 0, 'si no se cumple la condición, no la llama');
+  check(await ready(), `la consola da ${OWN.size / 1024} KB solo nuestros`);
+  const code = OWN.at + 0x100;
+  emu.writeCode('main', [{ address: code, bytes: assemble('add r0, r0, r1\nadd r0, r0, r2\nadd r0, r0, r3\nldr r1, [sp]\nadd r0, r0, r1\nldr r1, [sp, #12]\nadd r0, r0, r1\nbx lr', code).bytes }]);
+  const mine = () => ask({ func: code, args: [1, 10, 100, 1000, 10000, 0, 0, 100000] });
+  check((await mine()) === 111111, 'el juego ejecuta código nuestro en ella, con ocho datos');
+  const full = emu.saveState();
+  check(!!clean && emu.loadState(clean) && !emu.read('main', { address: OWN.at, length: 4 }), 'volver a un estado de antes la quita');
+  check((await sum(3, 4)) === 7 && (await ready()), 'y se puede volver a llamar y a pedirla');
+  check(!!full && emu.loadState(full), 'volver a un estado con lo nuestro dentro');
+  caller = new GameCaller(emu, 'main', place); // como con la app recién abierta
+  memory = own();
+  check(memory.ready() && (await mine()) === 111111 && (await sum(5, 6)) === 11, 'y sigue valiendo');
+  check(moment.back(), 'volver atrás lo quita todo');
+  await run(60);
+}
+
 const where = (p: { mapId: number; x: number; y: number } | null) => (p ? `mapa ${p.mapId} (${p.x},${p.y})` : 'fuera del mapa');
 
 async function main(): Promise<void> {
-  const game = await play(readFileSync(savPath));
+  const game = await play(romPath, readFileSync(savPath), outDir);
   const start = game.position();
   const team = game.party();
   game.shot('mapa');
@@ -274,6 +244,7 @@ async function main(): Promise<void> {
   check(where(game.position()) === where(start) && game.party().length === team.length, `tras volver: ${where(game.position())}, ${game.party().length} en el equipo`);
   await writing(game);
   await hooking(game);
+  await calling(game);
 
   await game.press('X', 120);
   await game.touch(SAVE, 200);
@@ -291,7 +262,7 @@ async function main(): Promise<void> {
   const after = game.emu.saveRam();
   const saved = !!after && Buffer.compare(after, readFileSync(savPath)) !== 0;
   check(saved, 'guardar desde el menú del juego');
-  closeGame();
+  game.close();
   if (!saved) return;
 
   // Cada arranque necesita su proceso, como en la app.
@@ -304,10 +275,10 @@ async function main(): Promise<void> {
 
 /** El segundo arranque, con lo que se acaba de guardar. */
 async function goOn(expected: string): Promise<void> {
-  const game = await play(readFileSync(savPath));
+  const game = await play(romPath, readFileSync(savPath), outDir);
   game.shot('otra-vez');
   check(where(game.position()) === expected && game.party().length > 0, `con lo guardado sigue en ${where(game.position())}, con ${game.party().map((m) => speciesName(m.species)).join(', ')}`);
-  closeGame();
+  game.close();
 }
 
 const same = process.argv.find((a) => a.startsWith(SAME));
@@ -318,6 +289,6 @@ const same = process.argv.find((a) => a.startsWith(SAME));
   })
   .catch((err: Error) => {
     console.error(err);
-    closeGame();
+    close3ds();
     process.exit(1);
   });

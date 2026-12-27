@@ -122,7 +122,7 @@ pnpm ready --only IPGS:tope,CPUS:sala     # solo esas pruebas con el juego, sin 
 
 ## Comprobar Pokémon X e Y
 
-`tools/n3ds` arranca el juego de 3DS sin ventana hasta el mapa y mira el equipo, la posición, los nombres y el sitio en el idioma de la partida; que haya icono para todas las especies y formas; que los de tu equipo sean, píxel a píxel, los que pinta el juego en la pantalla de guardar; que se pueda volver a un estado; que se escriban datos y código, que el juego ejecute ese código y que al volver atrás no quede nada; que un salto en la pieza del mapa se reponga cuando el juego la quita y la vuelve a poner; y que tras guardar y arrancar otra vez se siga en el mismo sitio. Tarda unos 15 s. La partida tiene que estar en el mapa, sin nadie delante.
+`tools/n3ds` arranca el juego de 3DS sin ventana hasta el mapa y mira el equipo, la posición, los nombres y el sitio en el idioma de la partida; que haya icono para todas las especies y formas; que los de tu equipo sean, píxel a píxel, los que pinta el juego en la pantalla de guardar; que se pueda volver a un estado; que se escriban datos y código, que el juego ejecute ese código y que al volver atrás no quede nada; que un salto en la pieza del mapa se reponga cuando el juego la quita y la vuelve a poner; que el juego ejecute las funciones que se le piden y consiga memoria para lo nuestro, también tras cargar un estado con ello dentro y otro sin ello; y que tras guardar y arrancar otra vez se siga en el mismo sitio. Tarda unos 15 s. La partida tiene que estar en el mapa, sin nadie delante.
 
 ```bash
 pnpm --filter @ss-link/tools n3ds -- "ruta/a/la.rom.3ds" copia-de-main salida
@@ -146,6 +146,8 @@ El código de ss-link va en la memoria que el juego declara libre (ADR 0028). An
 ```bash
 pnpm --filter @ss-link/tools free-memory -- "ruta/a/la.rom.nds" copia.sav [--casos menus,guardar,combate] [--capturas carpeta]
 ```
+
+Con una ROM de 3DS y su archivo `main` hace lo mismo con la memoria de la 3DS (ADR 0074): llena de marcas lo que sobra del programa y 4 MB pedidos a la consola, y mira si siguen tras abrir los menús, guardar, un combate salvaje, un estado y un cambio de mapa. También busca esas marcas en la partida guardada. La partida tiene que estar en la hierba, con un camino hacia arriba que lleve a otro mapa, como las fijas. Tarda medio minuto con el equipo libre.
 
 ## Comprobar los amigos en el mapa
 
