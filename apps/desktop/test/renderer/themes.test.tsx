@@ -3,17 +3,18 @@ import { readFileSync } from 'node:fs';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { THEMES } from '../../src/renderer/themes';
+import { texts } from '../../src/texts';
 import { ThemeTab } from '../../src/renderer/ThemeTab';
 
 afterEach(cleanup);
 
 test('hay siete temas, claros y oscuros, y el primero es el de fábrica', () => {
-  expect(THEMES.map((t) => t.label)).toEqual(['Noche', 'Plata', 'Carbón', 'Bosque', 'Uva', 'Papel', 'Cielo']);
+  expect(THEMES.map((id) => texts.es.look.themes[id])).toEqual(['Noche', 'Plata', 'Carbón', 'Bosque', 'Uva', 'Papel', 'Cielo']);
 });
 
 test('se ve cuál está puesto, y pulsar otro lo elige', () => {
   const onPick = vi.fn();
-  render(<ThemeTab theme="night" onPick={onPick} />);
+  render(<ThemeTab locale="es" theme="night" onPick={onPick} />);
   expect(screen.getByRole('button', { pressed: true }).textContent).toBe('Noche');
   fireEvent.click(screen.getByRole('button', { name: 'Papel' }));
   expect(onPick).toHaveBeenCalledWith('paper');
@@ -38,12 +39,12 @@ describe('los colores (style.css)', () => {
     return (x + 0.05) / (y + 0.05);
   };
 
-  test.each(THEMES.map((t) => t.id))('%s define los mismos colores que el de fábrica', (id) => {
+  test.each(THEMES)('%s define los mismos colores que el de fábrica', (id) => {
     expect(Object.keys(colors('night')).length).toBeGreaterThan(8);
     expect(Object.keys(colors(id)).sort()).toEqual(Object.keys(colors('night')).sort());
   });
 
-  test.each(THEMES.map((t) => t.id))('%s: los textos se leen sobre todos los fondos', (id) => {
+  test.each(THEMES)('%s: los textos se leen sobre todos los fondos', (id) => {
     const c = colors(id);
     const mode = c['color-scheme'] as 'light' | 'dark';
     const texts = { text: c['--text'], muted: c['--muted'], ...Object.fromEntries(['--warn', '--up', '--down', '--error-text', '--me'].map((n) => [n, shared[n][mode]])) };

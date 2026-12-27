@@ -153,7 +153,7 @@ describe('dos pantallas de distinto tamaño (3DS)', () => {
     expect(touch).toEqual({ left: 800, top: 210, width: 640, height: 480 });
   });
 
-  test.each(PRESETS)('$label: ninguna se deforma, se sale ni pisa a la otra', (p) => {
+  test.each(PRESETS)('$id: ninguna se deforma, se sale ni pisa a la otra', (p) => {
     for (const [width, height] of [[1000, 800], [400, 1200], [1800, 300]]) {
       for (const split of [25, p.split, 75]) {
         const boxes = on3ds({ ...p, split }, width, height);

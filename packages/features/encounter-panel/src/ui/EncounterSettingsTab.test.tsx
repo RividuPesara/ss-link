@@ -89,3 +89,21 @@ describe('los puntos de esfuerzo', () => {
     expect(evBox().disabled).toBe(false);
   });
 });
+
+test('los grupos de casillas dicen de quién son', () => {
+  render(<EncounterSettingsTab locale="es" />);
+  expect(group('Datos de salvajes')).toBeTruthy();
+  expect(group('Datos de entrenadores')).toBeTruthy();
+});
+
+test('en inglés, los títulos, las casillas y los botones salen en inglés', () => {
+  render(<EncounterSettingsTab locale="en" />);
+  expect(screen.getByRole('heading').textContent).toBe('Opponent in battle');
+  for (const [name, fields] of [['Wild Pokémon', 'Wild Pokémon details'], ['Trainers', 'Trainer details']]) {
+    expect(box(group(name), 'Show them')).toBeTruthy();
+    expect(within(group(name)).getByRole('group', { name: fields })).toBeTruthy();
+    expect(within(group(name)).getAllByRole('button').map((b) => b.textContent)).toEqual(['Select all', 'Clear all']);
+  }
+  expect(box(group('Trainers'), "Hide the ones that haven't appeared yet")).toBeTruthy();
+  expect(screen.getByRole('checkbox', { name: 'Show the EVs you get for defeating it (for wild Pokémon too)' })).toBeTruthy();
+});

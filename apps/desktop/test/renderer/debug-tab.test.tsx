@@ -10,13 +10,13 @@ afterEach(() => {
   delete (navigator as { clipboard?: unknown }).clipboard;
 });
 
-const nothing = { version: '0.3.0', session: null, speed: 1, realSpeed: null, padName: null };
+const nothing = { locale: 'es' as const, version: '0.3.0', session: null, speed: 1, realSpeed: null, padName: null };
 const game = sessionOf({
   level: 'code',
   features: [
     { id: 'status-panel', name: 'Tu equipo', available: true },
     { id: 'friends-on-map', name: 'Amigos en el mapa', available: false, reason: 'No hay mapa' },
-    { id: 'friend-panel', name: 'Amigos', available: false },
+    { id: 'friend-panel', name: 'Panel de amigos', available: false },
   ],
   hello: { systemId: 'nds', familyId: 'pokemon', engineId: 'pokemon-gen4', versionId: 'soulsilver-es', label: 'SoulSilver', familyWire: 1, features: [] },
 });
@@ -44,7 +44,7 @@ describe('debugInfo', () => {
       ['Resolución', '1×'],
       ['Tu equipo', 'Funciona'],
       ['Amigos en el mapa', 'No disponible: No hay mapa'],
-      ['Amigos', 'No disponible'],
+      ['Panel de amigos', 'No disponible'],
       ['Mando', 'Xbox Controller'],
     ]);
   });
@@ -75,7 +75,7 @@ describe('pestaña Diagnóstico', () => {
   test('enseña la información y la copia como texto, una línea por dato', async () => {
     const writeText = vi.fn(async () => {});
     clipboard(writeText);
-    render(<DebugTab info={debugInfo(nothing)} />);
+    render(<DebugTab locale="es" info={debugInfo(nothing)} />);
     expect(screen.getByText('Versión de la app').nextSibling!.textContent).toBe('0.3.0');
     await copy();
     expect(writeText).toHaveBeenCalledWith('Versión de la app: 0.3.0\nJuego: Ninguno\nMando: Ninguno');
@@ -84,7 +84,7 @@ describe('pestaña Diagnóstico', () => {
 
   test('si no se puede copiar, lo dice', async () => {
     clipboard(async () => Promise.reject(new Error('no')));
-    render(<DebugTab info={debugInfo(nothing)} />);
+    render(<DebugTab locale="es" info={debugInfo(nothing)} />);
     await copy();
     expect(screen.getByRole('status').textContent).toBe('No se ha podido copiar');
   });

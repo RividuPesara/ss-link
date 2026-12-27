@@ -16,7 +16,7 @@ declare const __PRODUCT__: object | null;
 separateCoreThreads(); // antes de cargar el núcleo, que crea el hilo que dibuja
 
 runEngineProcess(process.parentPort as unknown as ParentLike, (config, post, romPath) => {
-  const system = consoleFor(romPath, plugins, config.cores, { release: __PRODUCT__ !== null, exists: existsSync });
+  const system = consoleFor(romPath, plugins, config.cores, { release: __PRODUCT__ !== null, locale: config.locale, exists: existsSync });
   const emulator = openEmulator(system, config.cores, { system: config.system, save: config.saves }, { resolution: config.resolution });
   return new EngineHost({
     emulator,

@@ -334,3 +334,61 @@ describe('lo que aprende cada especie', () => {
     expect(moves()).toBeTruthy();
   });
 });
+
+describe('en inglés', () => {
+  const open = () => {
+    const c = channel();
+    render(<WildPanel locale="en" channel={c.ch} shows={() => undefined} />);
+    return c;
+  };
+
+  test('los métodos, la franja, los niveles y las probabilidades salen en inglés', () => {
+    const { send } = open();
+    const mons = [{ species: 16, min: 2, max: 3, chance: 12.5, items: [{ item: 155, chance: 5 }] }];
+    send({
+      ...ROUTE,
+      place: null,
+      groups: [
+        { method: 'grass', mons },
+        { method: 'old-rod', mons },
+        { method: 'grass', variant: 'swarm', active: true, mons },
+        { method: 'grass', variant: 'poke-radar', active: false, mons },
+        { method: 'honey-tree' as never, mons },
+      ],
+    });
+    expect(screen.getByRole('heading', { level: 2 }).textContent).toBe('Wild Pokémon');
+    expect(screen.getByText('Morning')).toBeTruthy();
+    expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['Old Rod', 'Grass · Swarm (today)', 'Grass · Poké Radar (not today)', 'Other']);
+    expect([row('Pidgey').querySelector('.mon-level')!.textContent, row('Pidgey').querySelector('.wild-chance')!.textContent]).toEqual(['Lv. 2–3', '12.5%']);
+    expect(row('Pidgey').title).toBe('Click to see its details');
+    click(row('Pidgey'));
+    expect(document.querySelector('.mon-more .fact')!.textContent).toMatch(/^May hold.*, 5%$/);
+    expect(screen.getByRole('button', { name: 'Moves it learns' })).toBeTruthy();
+    send({ ...ROUTE, groups: [] });
+    expect(screen.getByText('No wild Pokémon appear here.')).toBeTruthy();
+  });
+
+  test('el buscador sale en inglés', () => {
+    const { send } = open();
+    send({ ...ROUTE, search: true });
+    const box = screen.getByRole<HTMLInputElement>('searchbox', { name: 'Search every map' });
+    expect([box.placeholder, box.title]).toEqual(['Search for a Pokémon or item', 'Searches every map in the game']);
+    const type = (value: string) => fireEvent.change(box, { target: { value } });
+    type('p');
+    expect(screen.getByText('Type at least two letters.')).toBeTruthy();
+    type('pidgey');
+    expect(screen.getByText('Reading the maps…')).toBeTruthy();
+    const area = (place: string | null, chance: number) => ({ place, groups: [{ method: 'surf' as const, mons: [{ species: 16, min: 2, max: 2, chance, items: [] }] }] });
+    send({ t: 'areas', areas: [area('Ruta 29', 5), area(null, 5), area(null, 7.5)] });
+    expect(screen.getByText('In 2 places')).toBeTruthy();
+    expect(within(screen.getByRole('list', { name: 'Pidgey' })).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['Ruta 29You are hereSurfLv. 25%', 'Unnamed placeSurfLv. 25–7.5%']);
+    send({ t: 'areas', areas: [area('Ruta 29', 5)] });
+    expect(screen.getByText('In 1 place')).toBeTruthy();
+    send({ t: 'areas', areas: Array.from({ length: 42 }, (_, i) => area(`Route ${i}`, 5)) });
+    expect(screen.getByText('And 2 more places: type more to narrow it down.')).toBeTruthy();
+    type('mewtwo');
+    expect(screen.getByText(/^Not in any encounter table/)).toBeTruthy();
+    send({ t: 'areas', areas: null });
+    expect(screen.getByText("Can't read the wild Pokémon from the ROM.")).toBeTruthy();
+  });
+});

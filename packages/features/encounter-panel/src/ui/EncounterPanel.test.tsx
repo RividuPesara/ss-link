@@ -353,3 +353,14 @@ describe('lo que aprende por nivel', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 });
+
+test('en inglés, el salvaje y el entrenador sin nombre salen en inglés', () => {
+  chosen({ trainer: { show: true } });
+  const { ch, send } = channel();
+  render(<EncounterPanel locale="en" channel={ch} shows={() => undefined} />);
+  send(wild(hoothoot));
+  expect(screen.getByRole('heading', { name: 'Wild Hoothoot' })).toBeTruthy();
+  expect(screen.getByText('Lv. 2')).toBeTruthy();
+  send({ kind: 'trainer', foes: [{ trainer: null, mons: [hoothoot], active: [0], seen: [0] }] });
+  expect(screen.getByRole('heading', { name: 'Trainer' })).toBeTruthy();
+});

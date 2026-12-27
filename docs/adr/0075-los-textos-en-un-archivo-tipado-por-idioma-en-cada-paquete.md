@@ -18,7 +18,7 @@ La app solo está en español, con los textos dentro del código, y queremos tra
 - **El núcleo define `Locale`**, la lista de idiomas, y tiene sus propios textos como un paquete más. No conoce los de los demás.
 - **Lo que se escribe en el motor sale ya traducido**, con `ctx.locale` (`SessionContext`). La app se lo da al proceso del motor al arrancarlo (`EngineConfig.locale`) y no cambia durante la sesión.
   - `startSession` usa el español si no se le dice otra cosa, para las herramientas y los tests. Quien aloja una partida no puede olvidarlo: `EngineHostDeps.locale` es obligatorio.
-- **El `name` de un plugin no se traduce**: es para los registros. Cómo se llama cada funcionalidad para el jugador lo dice la ventana, por su id, con sus propios textos.
+- **El `name` de un plugin no se traduce**: es para los registros. Cómo se llama cada funcionalidad para el jugador lo dice la ventana, por su id, con sus propios textos (`featureName`, en `apps/desktop/src/texts`).
 - **Las interfaces reciben `locale` como propiedad**, y se la pasan a sus componentes.
 - Los mensajes para quien programa (`console.error`) y los de las herramientas siguen en español.
 - **Hasta que todos los textos estén en su sitio, la app va fija en español** (`apps/desktop/src/locale.ts`) y no enseña ningún selector: no se ve una app a medio traducir.
@@ -37,6 +37,5 @@ La app solo está en español, con los textos dentro del código, y queremos tra
 - Quien traduce edita TypeScript, aunque sea un archivo con solo textos.
 - Cambiar de idioma con un juego abierto cambia la ventana, pero los avisos del motor siguen en el de antes hasta abrir otro juego.
 - Falta por decidir cómo se traducen los errores de `SystemPlugin.readHeader` (ADR 0074), que se escriben antes de que haya sesión. Toca al pasar los textos de las consolas (#429).
-- Mientras no se pasen los textos de la ventana (#426), el aviso de una funcionalidad que falla y la pestaña de diagnóstico enseñan el `name` del plugin.
 - Un texto escrito por el motor no debe viajar por la sala: el amigo lo leería en el idioma de quien lo manda. Los dos que ya viajaban, el motivo por el que alguien no puede combatir (`busy` en los retos y `why` en los combates en pareja), llevan al lado su idioma, `lang`, opcional: si es el del lector, se enseña; si no, un motivo general en el suyo. Sin `lang` (una app anterior) cuenta como español.
   - Mandar un código en vez del texto daría todo el detalle a todos, pero muchos de esos motivos los escriben los motores (`Unavailable.reason`): habría que cambiar las capacidades y todos los motores.

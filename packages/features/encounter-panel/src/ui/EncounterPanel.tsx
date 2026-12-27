@@ -3,6 +3,7 @@ import { type GameNames, lookOf, speciesName, speciesTypes } from '@ss-link/fami
 import { Hp, MonBanner, MonSheet, PartyList, type Shows, useEvYields, useGameNames, useShows, useSprites } from '@ss-link/family-pokemon/ui';
 import { useEffect, useState } from 'react';
 import type { EncounterMsg, EncounterPanelMessage, EncounterSide } from '../messages';
+import { texts } from '../texts';
 import { type EncounterSettings, useEncounterSettings } from './settings';
 
 /**
@@ -36,6 +37,7 @@ export function EncounterPanel({ channel, locale, shows }: { channel: UiChannel<
 /** Los salvajes, cada uno con su ficha abierta (`MonSheet`), sin lo que se ha ocultado. */
 function Wild({ locale, foes, hidden, names, channel }: { locale: Locale; foes: EncounterSide[]; hidden: EncounterSettings['wild']['hidden']; names: GameNames; channel: UiChannel<EncounterPanelMessage> }) {
   const [evYields] = useEvYields();
+  const t = texts[locale];
   const mons = foes.flatMap((side) => side.mons);
   const spriteOf = useSprites(channel, mons.map(lookOf));
   return (
@@ -43,8 +45,8 @@ function Wild({ locale, foes, hidden, names, channel }: { locale: Locale; foes: 
       {mons.map((mon, i) => (
         <div key={`${mon.pid}-${i}`} className="encounter">
           <MonBanner locale={locale} types={hidden.includes('types') ? [] : speciesTypes(mon.species, mon.form, mon.generation)} sprite={spriteOf(lookOf(mon))}>
-            <h2>{speciesName(mon.species)} salvaje</h2>
-            {!hidden.includes('level') && <small>{`Nv. ${mon.level}`}</small>}
+            <h2>{t.wildMon(speciesName(mon.species))}</h2>
+            {!hidden.includes('level') && <small>{t.level(mon.level)}</small>}
           </MonBanner>
           {!hidden.includes('hp') && (
             <p className="mon-life">
@@ -69,7 +71,7 @@ function Trainers({ locale, foes, settings, channel }: { locale: Locale; foes: E
     <>
       {foes.map((side, i) => (
         <div key={i} className="encounter-trainer">
-          <h2>{side.trainer ?? 'Entrenador'}</h2>
+          <h2>{side.trainer ?? texts[locale].trainer}</h2>
           <PartyList
             locale={locale}
             mons={side.mons}
