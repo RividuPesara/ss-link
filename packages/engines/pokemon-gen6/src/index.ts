@@ -1,4 +1,4 @@
-import { type EnginePlugin, MEMORY, ROM, SAVE_REPAIR, unavailable, WIDE_VIEW } from '@ss-link/core';
+import { type EnginePlugin, isUnavailable, MEMORY, ROM, SAVE_REPAIR, unavailable, WIDE_VIEW } from '@ss-link/core';
 import {
   BATTLE, DUO_BATTLE, EXP_SHARE, FRIEND_INTERACTION, GAME_TEXT, INSTANT_TEXT, LEARNSETS, LEVEL_CAP, MAP_ITEMS, ON_SCREEN, OVERWORLD, PARTY, PARTY_CARE,
   PLAYER_BATTLE, POKEDEX, POSITION, REMATCH, REPEL, SPRITES, STORY, WILD_ENCOUNTERS,
@@ -7,10 +7,13 @@ import { battleReader } from './battle';
 import { games } from './game';
 import { ENGINE_ID, identifyGen6 } from './identify';
 import { mapItems } from './items/map-items';
+import { instantText } from './instant-text';
 import { learnsets } from './learnsets';
 import { gameLanguage } from './language';
 import { createOverworld, type MapSupport, readMapSupport } from './overworld/overworld';
+import { partyCare } from './party-care';
 import { partyReader, pokedex, positionReader, readLanguage, whereIs } from './readers';
+import { gameRepel } from './repel';
 import { repairSave, stuckWatch } from './save-repair';
 import { spriteReader } from './sprites';
 import { gameText } from './text';
@@ -25,11 +28,10 @@ const versions = loadVersions();
 
 /** Lo que aún no hace este motor. */
 const NOT_YET = [
-  DUO_BATTLE, EXP_SHARE, INSTANT_TEXT, LEVEL_CAP, PARTY_CARE,
-  PLAYER_BATTLE, REMATCH, REPEL, STORY, WIDE_VIEW,
+  DUO_BATTLE, EXP_SHARE, LEVEL_CAP, PLAYER_BATTLE, REMATCH, STORY,
 ];
 
-/** Motor Pokémon (6.ª generación): X e Y. Solo lee el juego y su ROM, menos los amigos en el mapa, que ejecutan código en él. */
+/** Motor Pokémon (6.ª generación): X e Y. Cambian el juego los amigos en el mapa y, si se piden, la cura, el repelente y el texto instantáneo. */
 export const gen6Engine: EnginePlugin = {
   kind: 'engine',
   games,
@@ -51,8 +53,10 @@ export const gen6Engine: EnginePlugin = {
     let map: MapSupport | null | undefined;
     if (!('unavailable' in rom)) void readMapSupport(rom).then((read) => (map = read));
     const overworld = 'unavailable' in rom ? rom : 'version' in game ? createOverworld(game, () => map) : game;
+    const battle = 'version' in game ? battleReader(game) : game;
+    const fighting = () => !isUnavailable(battle) && !isUnavailable(battle.read());
     const provided = [
-      ctx.capabilities.provide(BATTLE, 'version' in game ? battleReader(game) : game, 'engine'),
+      ctx.capabilities.provide(BATTLE, battle, 'engine'),
       ctx.capabilities.provide(FRIEND_INTERACTION, 'talk' in overworld ? overworld.talk : overworld, 'engine'),
       ctx.capabilities.provide(ON_SCREEN, overworld, 'engine'),
       ctx.capabilities.provide(OVERWORLD, overworld, 'engine'),
@@ -65,6 +69,11 @@ export const gen6Engine: EnginePlugin = {
       ctx.capabilities.provide(MAP_ITEMS, 'unavailable' in rom ? rom : 'version' in game ? mapItems(game, rom) : game, 'engine'),
       ctx.capabilities.provide(SPRITES, 'unavailable' in rom ? rom : spriteReader(rom), 'engine'),
       ctx.capabilities.provide(SAVE_REPAIR, 'version' in game ? { about: t.lumioseStuck, stuck: watch.stuck, repair: repairSave } : game, 'engine'),
+      ctx.capabilities.provide(PARTY_CARE, 'unavailable' in rom ? rom : 'version' in game ? partyCare(game, () => map, rom, fighting) : game, 'engine'),
+      ctx.capabilities.provide(REPEL, 'unavailable' in rom ? rom : 'version' in game ? gameRepel(game, ctx.locale, rom) : game, 'engine'),
+      ctx.capabilities.provide(INSTANT_TEXT, 'unavailable' in rom ? rom : 'version' in game ? instantText(game, () => map && map.block) : game, 'engine'),
+      // Su pantalla ya es de 5:3: en 16:9 solo se vería un 7 % más a lo ancho (ADR 0064).
+      ctx.capabilities.provide(WIDE_VIEW, unavailable(t.alreadyWide), 'engine'),
       ctx.events.on('frame', watch.look),
       language,
       ...NOT_YET.map((key) => ctx.capabilities.provide<unknown>(key, unavailable(t.notYet), 'engine')),

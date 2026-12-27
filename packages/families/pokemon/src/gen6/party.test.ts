@@ -2,7 +2,7 @@ import { expect, test } from 'vitest';
 import { fromWire, parseWirePartyMon, parseWirePokemon, toWire, toWirePartyMon } from '../wire';
 import { rawPk6 } from '../testing';
 import { Party6 } from './party';
-import { decodePartyPk6 } from './pk6';
+import { decodePartyPk6, monCare6 } from './pk6';
 
 const pk6 = (species = 653, plainBattle = false, item = 17, ability = 66, move = 52) => rawPk6({ species, plainBattle, item, ability, move });
 
@@ -67,4 +67,12 @@ test('el resumen de Kalos valida por separado el objeto y la habilidad', () => {
   expect(parseWirePartyMon({ ...wire, species: 722 })).toBeNull();
   expect(parseWirePartyMon({ ...wire, item: 718 })?.item).toBeUndefined();
   expect(parseWirePartyMon({ ...wire, details: { ...wire.details, ability: 189 } })?.details?.ability).toBeUndefined();
+});
+
+test('lo que necesita curarse: los PS, el estado y los PP, con sus Más PP', () => {
+  expect(monCare6(rawPk6({ egg: false, hp: 3, status: 8, pp: [33, 0, 20], ppUps: [0, 0, 2] }))).toEqual({
+    egg: false, hp: 3, maxHp: 20, status: 8, moves: [{ id: 10, pp: 33, ppUps: 0 }, { id: 52, pp: 20, ppUps: 2 }],
+  });
+  expect(monCare6(rawPk6())?.egg).toBe(true);
+  expect(monCare6(rawPk6({ plainBattle: true }))).toBeNull();
 });

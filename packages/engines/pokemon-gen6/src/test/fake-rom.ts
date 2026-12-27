@@ -28,7 +28,7 @@ type Slot = readonly [species: number, min: number, max?: number, form?: number]
 const GROUPS = { grass: [0, 0], yellow: [12, 1], purple: [24, 2], red: [36, 3], rough: [48, 4], surf: [60, 5], rock: [65, 6], oldRod: [70, 7], goodRod: [73, 8], superRod: [76, 9], horde: [79, 10] } as const;
 
 /** Un personaje del mapa: su modelo, cómo se mueve, su dato (de una emboscada, el número de su lista), la marca que lo esconde y su guion. */
-export type Character = { model: number; movement?: number; param?: number; flag?: number; script?: number; x?: number; y?: number };
+export type Character = { id?: number; range?: number; model: number; movement?: number; param?: number; flag?: number; script?: number; x?: number; y?: number };
 export type Sign = { script: number; x: number; y: number };
 
 /** El archivo de un mapa, comprimido: lleva algo en el apartado de los salvajes y en el de los personajes. Sin grupos, no tiene tabla. */
@@ -48,9 +48,9 @@ export function mapFile(groups: Partial<Record<keyof typeof GROUPS, { kind: numb
   file.set([board.length, characters.length], events + 4);
   file.set(script, scripts);
   board.forEach((sign, i) => [sign.script, 0, 0, 0, sign.x, sign.y].forEach((v, j) => view.setUint16(events + 12 + i * 0x14 + j * 2, v, true)));
-  characters.forEach(({ model, movement = 0, param = 0, flag = 0, script = 0, x = 0, y = 0 }, i) => {
+  characters.forEach(({ id = 0, range = 0, model, movement = 0, param = 0, flag = 0, script = 0, x = 0, y = 0 }, i) => {
     const character = events + people + i * 0x30;
-    for (const [field, value] of [[0x08, flag], [0x0a, script], [0x28, x], [0x2a, y]]) view.setUint16(character + field, value, true);
+    for (const [field, value] of [[0x00, id], [0x10, range], [0x08, flag], [0x0a, script], [0x28, x], [0x2a, y]]) view.setUint16(character + field, value, true);
     view.setUint16(character + 0x02, model, true);
     view.setUint16(character + 0x06, movement, true);
     view.setUint16(character + 0x12, param, true);

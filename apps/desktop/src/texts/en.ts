@@ -195,6 +195,7 @@ export const en: Texts = {
     noWide: 'No',
     wideHint: 'On the map, the top screen shows more of the world on both sides. Its text looks wider. Battles and menus stay in 4:3, with black on the sides.',
     cannotWiden: "This game doesn't support it.",
+    alreadyWide: "This game is already in widescreen, so there's no need.",
   },
   controls: {
     pad: (name) => `Controller: ${name}`,

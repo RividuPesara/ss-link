@@ -12,6 +12,8 @@ export interface Texts {
   noItems: string;
   readingItems: string;
   notYet: string;
+  noInstantText: string;
+  alreadyWide: string;
   lumioseStuck: string;
 }
 
@@ -28,6 +30,8 @@ export const es: Texts = {
   noItems: 'No se pueden leer los objetos de este mapa',
   readingItems: 'Leyendo los objetos del mapa',
   notYet: 'Todavía no se puede en Pokémon X e Y',
+  noInstantText: 'Esta versión del juego no permite el texto instantáneo',
+  alreadyWide: 'Pokémon X e Y ya se ven en panorámica',
   lumioseStuck:
     'Es un fallo conocido de Pokémon X e Y 1.0 al guardar en las calles de Ciudad Luminalia. Tu partida no se ha perdido: puedes seguir dentro de un edificio de esa misma calle, con tu equipo y todo lo demás como estaba.',
 };

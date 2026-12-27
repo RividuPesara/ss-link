@@ -1,13 +1,16 @@
 // Ajustes → Vídeo: cómo se ve el juego.
-import type { Locale } from '@ss-link/core';
+import type { Locale, ScreenArea } from '@ss-link/core';
 import { useMemo } from 'react';
-import { RESOLUTIONS, type WideRatio } from '../engine/protocol';
+import { RESOLUTIONS, WIDE_RATIOS, type WideRatio } from '../engine/protocol';
 import { texts } from '../texts';
 import { canFilter, isShader, type ImageFilter } from './image-filter';
 
 const FILTERS: (ImageFilter | null)[] = [null, 'smooth', 'xbrz', 'lcd'];
 const SCALES = RESOLUTIONS.map((n): [number, string] => [n, `${n}×`]);
 const WIDE: (WideRatio | null)[] = [null, '16:10', '16:9'];
+
+/** La pantalla principal de la consola ya es ancha, como la de la 3DS (5:3): ensancharla casi no enseñaría nada más (ADR 0064). */
+const isWide = (screen: ScreenArea | undefined) => screen !== undefined && screen.width / screen.height >= WIDE_RATIOS['16:10'];
 
 /** `canWiden`: si el juego cargado puede; null si no hay ninguno. */
 export interface VideoTabProps {
@@ -17,11 +20,12 @@ export interface VideoTabProps {
   filter: ImageFilter | null;
   wide: WideRatio | null;
   canWiden: boolean | null;
+  screens: readonly ScreenArea[];
   locale: Locale;
   onChange(patch: { resolution: number } | { filter: ImageFilter | null } | { wide: WideRatio | null }): void;
 }
 
-export function VideoTab({ resolution, opened, filter, wide, canWiden, locale, onChange }: VideoTabProps) {
+export function VideoTab({ resolution, opened, filter, wide, canWiden, screens, locale, onChange }: VideoTabProps) {
   const t = texts[locale].video;
   const needsGpu = isShader(filter);
   const missing = useMemo(() => needsGpu && !canFilter(), [needsGpu]);
@@ -50,7 +54,7 @@ export function VideoTab({ resolution, opened, filter, wide, canWiden, locale, o
         <p className="muted">
           {t.wideHint}
         </p>
-        {canWiden === false && wide !== null && <p>{t.cannotWiden}</p>}
+        {canWiden === false && wide !== null && <p>{isWide(screens[0]) ? t.alreadyWide : t.cannotWiden}</p>}
       </fieldset>
     </>
   );

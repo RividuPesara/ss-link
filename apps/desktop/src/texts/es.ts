@@ -206,6 +206,7 @@ export const es = {
     wideHint:
       'En el mapa, la pantalla de arriba enseña más mundo a los lados. Sus textos salen más anchos. Los combates y los menús se quedan en 4:3, con negro a los lados.',
     cannotWiden: 'Este juego no la admite.',
+    alreadyWide: 'Este juego ya se ve en panorámica: no hace falta.',
   },
   controls: {
     pad: (name: string) => `Mando: ${name}`,

@@ -554,7 +554,7 @@ export function App({ locale }: { locale: Locale }) {
                 </>
               ),
             },
-            { id: 'video', label: t.settings.tabs.video, content: <VideoTab locale={locale} resolution={settings.resolution} opened={session && session.resolution} filter={settings.filter} wide={settings.wide} canWiden={session && session.canWiden} onChange={change} /> },
+            { id: 'video', label: t.settings.tabs.video, content: <VideoTab locale={locale} resolution={settings.resolution} opened={session && session.resolution} filter={settings.filter} wide={settings.wide} canWiden={session && session.canWiden} screens={session?.screens ?? []} onChange={change} /> },
             {
               id: 'controls',
               label: t.settings.tabs.controls,

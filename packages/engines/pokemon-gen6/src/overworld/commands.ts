@@ -7,8 +7,6 @@ import type { MapCharacter } from './field';
 
 const { character: C, slots: SLOTS } = program.map;
 
-/** Donde empieza el programa, en todos los juegos de 3DS. */
-const PROGRAM = 0x0010_0000;
 /**
  * Las funciones, por sus primeras instrucciones: la que crea un personaje y carga su modelo si no lo está, como hace el
  * juego en sus escenas (la otra, `0x3D41D8`, se para si falta); la que lo quita, y el juego suelta su modelo poco después
@@ -215,7 +213,7 @@ export class MapCommands {
 
   /** Con las funciones del juego en marcha, o null si falta alguna. `place.block` es donde acaba su programa. */
   static find(memory: Memory, region: string, place: CallPlace): MapCommands | null {
-    const view = memory.read(region, { address: PROGRAM, length: place.block - PROGRAM });
+    const view = memory.read(region, { address: program.start, length: place.block - program.start });
     if (!view) return null;
     const finder = new ArmFinder(view);
     const found = { ...Object.fromEntries(Object.entries(PRINTS).map(([name, print]) => [name, finder.only(print)])), reserve: controlMemory(finder) } as Record<keyof Functions, number | null>;

@@ -13,6 +13,9 @@ export interface MapCharacter {
   /** El número y la zona, juntos: con ello se sabe si ese hueco sigue siendo el mismo personaje. */
   tag: number;
   model: number;
+  /** Cómo se mueve, y lo lejos que ve al jugador. */
+  movement: number;
+  sight: number;
   /** Ya está montado: antes no se le puede mover. */
   ready: boolean;
   unsaved: boolean;
@@ -105,6 +108,8 @@ export function readField(game: Game): Field | null {
       id: pool.getUint16(o + C.id, true),
       tag: pool.getUint32(o + C.id, true),
       model,
+      movement: pool.getUint16(o + C.movement, true),
+      sight: pool.getUint16(o + C.sight, true),
       ready: (status & C.ready) !== 0,
       unsaved: (more & C.unsaved) !== 0,
       bare: pool.getUint32(o + C.drawing, true) === 0,

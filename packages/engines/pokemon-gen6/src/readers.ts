@@ -87,6 +87,15 @@ export function pokemon(game: Game, slot: number): Uint8Array | null {
   return raw;
 }
 
+/** Dónde está el puntero a cada Pokémon del equipo de `team`, o null si no cuadra. */
+export function teamSlots(game: Game, team: number): number[] | null {
+  const count = u32(game, team + program.partyCount);
+  return count === null || count > program.partySize ? null : Array.from({ length: count }, (_, i) => team + i * 4);
+}
+
+/** El código del programa, que acaba en `end`. Son cuatro megas: solo para buscar en él. */
+export const readProgram = ({ memory, region }: Game, end: number) => memory.read(region, { address: program.start, length: end - program.start });
+
 /** El equipo en vivo. En combate, el juego lucha con una copia suya y solo la vuelca aquí al acabar. */
 export function partyReader(game: Game): PartyReader {
   const party = new Party6();
@@ -95,9 +104,9 @@ export function partyReader(game: Game): PartyReader {
       const at = running(game);
       if (typeof at !== 'number') return at;
       const team = follow(game, at + program.party);
-      const count = team && u32(game, team + program.partyCount);
-      if (!team || count === null || count > program.partySize) return unavailable(game.texts.cannotRead);
-      const mons = party.read(Array.from({ length: count }, (_, i) => pokemon(game, team + i * 4)));
+      const slots = team && teamSlots(game, team);
+      if (!slots) return unavailable(game.texts.cannotRead);
+      const mons = party.read(slots.map((slot) => pokemon(game, slot)));
       return mons.length ? { mons, source: 'engine' } : unavailable(game.texts.noParty);
     },
   };

@@ -712,6 +712,14 @@ describe('panorámica (ADR 0064)', () => {
     expect(box(canvases()[0])).toEqual(['244px', '0px', '512px', '384px']);
     expect(screen.getByText('Este juego no la admite.')).toBeTruthy();
   });
+
+  test('en una consola que ya tiene la pantalla ancha, se dice que no hace falta', async () => {
+    await playing(sessionOf({ screens: [{ x: 0, y: 0, width: 400, height: 240, touch: false }, { x: 40, y: 240, width: 320, height: 240, touch: true }] }));
+    pickWide('16:9');
+    expect(sides()).toBeNull();
+    expect(screen.queryByText('Este juego no la admite.')).toBeNull();
+    expect(screen.getByText('Este juego ya se ve en panorámica: no hace falta.')).toBeTruthy();
+  });
 });
 
 describe('resolución (ADR 0070)', () => {

@@ -9,6 +9,8 @@ export const games: readonly EngineGame[] = [
 
 /** Cómo son por dentro los objetos del programa de X e Y. Dónde empiezan, en `versions/*.json`. */
 export const program = {
+  /** Donde empieza, en todos los juegos de 3DS. */
+  start: 0x0010_0000,
   world: 'kalos',
   /** En lo que señala `gamePointer`, el puntero al juego en marcha. */
   running: 0x1c,
@@ -18,6 +20,8 @@ export const program = {
   /** El equipo: seis punteros a Pokémon y cuántos hay. */
   partyCount: 0x18,
   partySize: 6,
+  /** En el juego en marcha, el puntero a la zona cargada; en ella, su mapa y el puntero a su archivo (`map-file.ts`), ya descomprimido. */
+  zone: { at: 0x28, map: 0x0c, file: 0x94c0 },
   /** Un Pokémon (de clase `pokemonClass`): los punteros a sus datos y a los de combate, que van aparte. Juntos son un PK6. */
   pokemon: { data: 0x04, battle: 0x08, dataSize: 232, battleSize: 28 },
   /** La pieza del programa (CRO) que lleva el mapa. No está en los combates ni en las pantallas que lo tapan. */
@@ -88,6 +92,9 @@ export const program = {
       /** Su número y, en la misma palabra, su zona. */
       id: 0x0c,
       model: 0x10,
+      /** Cómo se mueve, y lo lejos que ve al jugador: con 0, nunca. */
+      movement: 0x14,
+      sight: 0x4e,
       /** La casilla en la que el juego cree que está: X y Z, las dos `float`. */
       tileX: 0xc0,
       tileZ: 0xc8,
@@ -120,6 +127,8 @@ export const program = {
     /** Huecos que se le dejan siempre al juego: al entrar en una zona crea a los suyos, y sin sitio se para. */
     spare: 6,
   },
+  /** En los datos de la partida, los pasos que le quedan al Repelente. */
+  repel: 0x15fae,
   /** En los datos de la partida, el idioma en que se juega: el que se eligió al empezarla. */
   language: 0x129dd,
   /** Pokédex en vivo. Tras lo capturado van cuatro mapas de vistos (sexo y variocolor). */

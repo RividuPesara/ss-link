@@ -12,6 +12,8 @@ const STACK = 0x0fff_0000;
 const [MANAGER, POOL, CAMERA] = [0x08d0_1000, 0x08d1_0000, 0x08c0_0000];
 const [SLOTS, SIZE] = [32, 0xaa8];
 const EVENTS = 0x0848_0000;
+/** El juego en marcha, y la zona que tiene cargada. */
+const [GAME_OBJECT, ZONE, ZONE_FILE] = [0x08c6_705c, 0x08e0_0000, 0x08e1_0000];
 /** Un evento del juego, y lo que recibe todo evento. */
 const [GAME_EVENT, GAME] = [0x0849_0000, 0x08c6_1a78];
 /** Lo que la consola cuenta del mando. */
@@ -30,6 +32,9 @@ const FUNCTIONS = {
   tread: [0x003d_1c9c, 0xe92d40f0, 0xe1a04000, 0xe3e00000, 0xed2d8b02, 0xe24dd084],
   shade: [0x003d_8604, 0xe52d4004, 0xe59018ac, 0xe2802b02],
   shadow: [0x003d_8aa8, 0xe92d4010, 0xe1a04000, 0xe59f3080, 0xe59418ac],
+  heal: [0x0039_e0ec, 0xe92d4070, 0xe1a06000, 0xe5d05018, 0xe3a04000, 0xe3550000, 0x9a00000d, 0xe3540006, 0x37960104, 0x3a000004],
+  letter: [0x0038_e758, 0xe5d41024, 0xe5d40023, 0xe2811001, 0xe20110ff, 0xe1510000, 0xe5c41024, 0x9a00002f],
+  letters: [0x0038_f07c, 0x1a000003, 0xe5d4102a, 0xe2855001, 0xe1550001, 0xbafffff0, 0xe5d41094],
 } as const;
 
 export interface FakeCharacter {
@@ -61,6 +66,11 @@ export class FakeMap extends FakeGame {
   animated: [number, number][] = [];
 
   private readonly grounds = new Map<number, number[]>();
+  /** El equipo que ha curado, cada vez. */
+  healed: number[] = [];
+  /** Cuántas veces se le ha cambiado el código; en falso, el emulador no puede. */
+  codeWrites = 0;
+  canWriteCode = true;
   /** Cuántas veces ha rehecho una sombra. */
   shaded = 0;
 
@@ -71,6 +81,7 @@ export class FakeMap extends FakeGame {
     [FUNCTIONS.remove[0], ([at]) => this.w32(at + 4, 0)],
     [FUNCTIONS.place[0], ([at, from]) => (this.placed++, this.put(at + 0xe8, this.bytes(from, 0x2c)))],
     [FUNCTIONS.tread[0], ([at]) => void this.grounds.set(at, this.tileOf(at))],
+    [FUNCTIONS.heal[0], ([team]) => void this.healed.push(team)],
     [FUNCTIONS.shade[0], () => void this.shaded++],
     [FUNCTIONS.shadow[0], () => 0],
     [FUNCTIONS.turn[0], ([at, facing]) => this.w16(at + 0x8fe, facing)],
@@ -81,9 +92,10 @@ export class FakeMap extends FakeGame {
     super();
     Object.assign(this.memory, {
       write: (_: string, address: number, bytes: Uint8Array) => this.used(address, bytes.length) && (this.put(address, bytes), true),
-      writeCode: (_: string, pieces: readonly MemoryPiece[]) => pieces.every((p) => this.used(p.address, p.bytes.length)) && (pieces.forEach((p) => this.put(p.address, p.bytes)), true),
+      writeCode: (_: string, pieces: readonly MemoryPiece[]) => (this.codeWrites++, this.canWriteCode) && pieces.every((p) => this.used(p.address, p.bytes.length)) && (pieces.forEach((p) => this.put(p.address, p.bytes)), true),
     });
     this.put(0x0010_0000, new Uint8Array(BLOCK - 0x0010_0000));
+    this.w32(0x0010_0000, 0xea00_0000); // el programa empieza por un salto
     for (const [at, ...words] of Object.values(FUNCTIONS)) words.forEach((w, i) => this.w32(at + i * 4, w));
     this.put(version.loopSite - 8, assemble('push {r4, lr}\nmov r0, #7\nbl step\npop {r4, pc}', version.loopSite - 8, { step: version.loopStep }).bytes);
     this.put(BLOCK, new Uint8Array(0x53_c000 - BLOCK));
@@ -104,7 +116,7 @@ export class FakeMap extends FakeGame {
   r32 = (address: number) => new DataView(this.bytes(address, 4).buffer).getUint32(0, true);
   private rf = (address: number) => new DataView(this.bytes(address, 4).buffer).getFloat32(0, true);
   private tileOf = (at: number) => [this.rf(at + 0xc0), this.rf(at + 0xc8)];
-  private r16 = (address: number) => this.r32(address & ~3) >>> ((address & 2) * 8) & 0xffff;
+  r16 = (address: number) => this.r32(address & ~3) >>> ((address & 2) * 8) & 0xffff;
 
   /** Entra en un mapa con el jugador y otros dos personajes suyos. El juego quita a todos y crea a los de la zona. */
   enter(place: Place, others = 2) {
@@ -139,6 +151,27 @@ export class FakeMap extends FakeGame {
     this.place(place);
   }
 
+  /** El juego tiene cargado el archivo de un mapa, ya descomprimido. */
+  zone(map: number, file: Uint8Array) {
+    this.w32(GAME_OBJECT + 0x28, ZONE);
+    this.w16(ZONE + 0x0c, map);
+    this.w32(ZONE + 0x94c0, ZONE_FILE);
+    this.put(ZONE_FILE, file);
+  }
+  /** La tabla de salvajes de ese archivo. */
+  get wildTable(): number {
+    return ZONE_FILE + this.r32(ZONE_FILE + 0x10);
+  }
+  /** Uno que está al acecho, con lo que ve. */
+  lurker(id: number, model: number, range: number, movement = 9): number {
+    const at = POOL + (id + 1) * SIZE;
+    this.w32(at + 4, 3);
+    this.w32(at + 0x0c, (259 << 16) | id);
+    this.w16(at + 0x10, model);
+    this.w16(at + 0x14, movement);
+    this.w16(at + 0x4e, range);
+    return at;
+  }
   at = (x: number, height: number, z: number) => [x, height, z].forEach((v, i) => this.f32(SNAPSHOT + 0x38 + i * 4, v));
   event = (on: boolean) => (this.w32(SNAPSHOT + 0x0c, EVENTS), this.w32(EVENTS, on ? GAME_EVENT : 0), this.w32(EVENTS + 4, GAME), this.w32(EVENTS + 8, 0));
   /** El evento en marcha: el jugador no puede moverse mientras lo haya. */
@@ -168,6 +201,16 @@ export class FakeMap extends FakeGame {
     heap(HEAP + 0x100, 0x14b, HEAP + 0x200, 0, b);
     heap(HEAP + 0x200, 0x14c, 0, 0, c);
   }
+
+  /** Otra versión del programa, sin la función de curar. */
+  noHeal = () => this.w32(FUNCTIONS.heal[0], 0);
+  /** Las dos órdenes que deciden cuántas letras se pintan. */
+  get letterCode(): number[] {
+    return [this.r32(0x0038_e75c), this.r32(0x0038_f080)];
+  }
+  putLetterCode = ([wait, count]: readonly number[]) => (this.w32(0x0038_e75c, wait), this.w32(0x0038_f080, count));
+  /** La consola aún no ha cargado el programa. */
+  unloaded = () => this.put(0x0010_0000, new Uint8Array(BLOCK - 0x0010_0000));
 
   /** Los personajes que hay, menos el jugador. */
   get characters(): FakeCharacter[] {

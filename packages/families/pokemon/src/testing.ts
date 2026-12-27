@@ -49,7 +49,7 @@ function messagesFile(units: readonly Uint16Array[]): Uint8Array {
  * 0x13fff eligen el orden BCDA, el único que hace; el PID elegiría ABCD. `plainBattle`: con la parte de combate sin cifrar,
  * como en las copias a medias.
  */
-export function rawPk6({ species = 653, key = 0x12001, plainBattle = false, item = 17, ability = 66, move = 52, sex = 0 } = {}): Uint8Array {
+export function rawPk6({ species = 653, key = 0x12001, plainBattle = false, item = 17, ability = 66, move = 52, sex = 0, egg = true, hp = 18, status = 0, pp = [33, 0, 20], ppUps = [0] }: Partial<Record<'species' | 'key' | 'item' | 'ability' | 'move' | 'sex' | 'hp' | 'status', number>> & { plainBattle?: boolean; egg?: boolean; pp?: readonly number[]; ppUps?: readonly number[] } = {}): Uint8Array {
   if (key >>> 13 !== 9) throw new Error('Con esa clave el orden es otro');
   const buf = new Uint8Array(260);
   const dv = new DataView(buf.buffer);
@@ -63,8 +63,9 @@ export function rawPk6({ species = 653, key = 0x12001, plainBattle = false, item
   'Fénix'.split('').forEach((c, i) => put(0x40 + i * 2, c.charCodeAt(0)));
   put(0x5a, 10);
   put(0x5e, move);
-  buf.set([33, 0, 20], 0x62);
-  dv.setUint32(0x74, 31 | (7 << 15) | (1 << 30), true);
+  buf.set(pp, 0x62);
+  buf.set(ppUps, 0x66);
+  dv.setUint32(0x74, 31 | (7 << 15) | (egg ? 1 << 30 : 0), true);
   let sum = 0;
   for (let i = 8; i < 232; i += 2) sum += dv.getUint16(i, true);
   put(6, sum);
@@ -72,8 +73,9 @@ export function rawPk6({ species = 653, key = 0x12001, plainBattle = false, item
   buf.copyWithin(8, 64, 232);
   buf.set(a, 176);
   crypt(buf, 8, 232, key);
+  dv.setUint32(0xe8, status, true);
   buf[0xec] = 5;
-  [18, 20, 10, 9, 13, 12, 10].forEach((v, i) => put(0xf0 + i * 2, v));
+  [hp, 20, 10, 9, 13, 12, 10].forEach((v, i) => put(0xf0 + i * 2, v));
   if (!plainBattle) crypt(buf, 232, 260, key);
   return buf;
 }

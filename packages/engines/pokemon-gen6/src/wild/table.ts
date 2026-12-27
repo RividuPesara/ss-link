@@ -4,7 +4,7 @@ import { MAX_SPECIES_GEN6, type WildGroup, type WildMethod, type WildMon } from 
 import type { MapFile } from '../map-file';
 
 /** Un byte por grupo, a 0 si no lo hay; en el de las hordas, cuántas salen por cada cien encuentros. Detrás, los huecos. */
-const TABLE = { hordeRate: 10, slots: 0x10, size: 0x188 } as const;
+export const TABLE = { hordeRate: 10, slots: 0x10, size: 0x188 } as const;
 
 /** Lo que sale cada hueco, en tanto por ciento. */
 const LAND = [10, 10, 10, 10, 10, 10, 10, 10, 10, 5, 4, 1];

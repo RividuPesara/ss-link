@@ -1,4 +1,5 @@
 import type { MonMove, PartyMon, StatSet } from '../mon';
+import { careOf, type MonCare } from '../party-care';
 import { checksum, crypt, shuffle, STAT_ORDER } from '../pk45';
 
 const BLOCK_SIZE = 56;
@@ -10,7 +11,10 @@ export const PK6_PARTY_SIZE = 260;
 
 export type PartyMon6 = PartyMon & { generation: 6 };
 
-export function decodePartyPk6(raw: Uint8Array): PartyMon6 | null {
+/** Dónde va lo que cura un Centro Pokémon, ya descifrado. */
+const CARE_AT = { moves: 0x5a, pp: 0x62, ppUps: 0x66, status: 0xe8 };
+
+function openPk6(raw: Uint8Array): { mon: PartyMon6; data: DataView } | null {
   if (raw.length !== PK6_PARTY_SIZE) return null;
   const buf = new Uint8Array(raw);
   const dv = new DataView(buf.buffer);
@@ -29,7 +33,7 @@ export function decodePartyPk6(raw: Uint8Array): PartyMon6 | null {
   const level = buf[0xec];
   const hp = u16(0xf0);
   const maxHp = u16(0xf2);
-  if (dv.getUint32(0xe8, true) > 0xfff || level < 1 || level > 100 || maxHp < 1 || maxHp > 999 || hp > maxHp) return null;
+  if (dv.getUint32(CARE_AT.status, true) > 0xfff || level < 1 || level > 100 || maxHp < 1 || maxHp > 999 || hp > maxHp) return null;
 
   let nickname = '';
   for (let i = 0; i < 12; i++) {
@@ -39,8 +43,8 @@ export function decodePartyPk6(raw: Uint8Array): PartyMon6 | null {
   }
   const moves: MonMove[] = [];
   for (let i = 0; i < 4; i++) {
-    const id = u16(0x5a + i * 2);
-    if (id) moves.push({ id, pp: buf[0x62 + i] });
+    const id = u16(CARE_AT.moves + i * 2);
+    if (id) moves.push({ id, pp: buf[CARE_AT.pp + i] });
   }
   const ivWord = dv.getUint32(0x74, true);
   const stats = {} as StatSet;
@@ -51,7 +55,7 @@ export function decodePartyPk6(raw: Uint8Array): PartyMon6 | null {
     evs[stat] = buf[0x1e + i];
     ivs[stat] = (ivWord >>> (5 * i)) & 31;
   });
-  return {
+  const mon: PartyMon6 = {
     generation: 6,
     pid: dv.getUint32(0x18, true),
     species, nickname, level, hp, maxHp, nature, stats, evs, ivs, moves,
@@ -62,4 +66,10 @@ export function decodePartyPk6(raw: Uint8Array): PartyMon6 | null {
     form: buf[0x1d] >>> 3,
     egg: !!(ivWord & (1 << 30)),
   };
+  return { mon, data: dv };
 }
+
+export const decodePartyPk6 = (raw: Uint8Array): PartyMon6 | null => openPk6(raw)?.mon ?? null;
+
+/** Lo que necesita curarse de un Pokémon del equipo de la 6.ª generación, como `monCare`. */
+export const monCare6 = (raw: Uint8Array): MonCare | null => careOf(openPk6(raw), CARE_AT);

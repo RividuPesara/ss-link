@@ -1,5 +1,5 @@
 import { CapabilityRegistry, type CoreEvents, EventBus, isUnavailable, type Locale, MEMORY, PortRegistry, ROM, type SessionContext, WIDE_VIEW } from '@ss-link/core';
-import { type Actor, BATTLE, type BattleReader, FRIEND_INTERACTION, type FriendInteraction, type Overworld, OVERWORLD, PARTY, POKEDEX, type Pokedex, POSITION, REPEL, STORY } from '@ss-link/family-pokemon';
+import { type Actor, BATTLE, type BattleReader, EXP_SHARE, FRIEND_INTERACTION, type FriendInteraction, INSTANT_TEXT, type Overworld, OVERWORLD, PARTY, PARTY_CARE, POKEDEX, type Pokedex, POSITION, REPEL, STORY } from '@ss-link/family-pokemon';
 import { rawPk6 } from '@ss-link/family-pokemon/testing';
 import { cartridge, garcFile } from '@ss-link/system-3ds/testing';
 import { describe, expect, test } from 'vitest';
@@ -217,9 +217,20 @@ describe('los amigos en el mapa', () => {
 
 describe('lo que aún no hay', () => {
   test('se dice, en el idioma de la app', () => {
-    for (const key of [REPEL, STORY, WIDE_VIEW]) {
+    for (const key of [EXP_SHARE, STORY]) {
       expect(open().capabilities.get<unknown>(key), key.id).toEqual(absent('Pokémon X e Y'));
       expect(open(undefined, undefined, 'en').capabilities.get<unknown>(key), key.id).toEqual(absent('Pokémon X and Y'));
+    }
+  });
+
+  test('la panorámica no hace falta: ya se ven a lo ancho', () => {
+    expect(open().capabilities.get(WIDE_VIEW)).toEqual(absent('ya se ven en panorámica'));
+  });
+
+  test('curar, el repelente y el texto instantáneo se ofrecen con la ROM; sin ella, se dice', () => {
+    for (const key of [PARTY_CARE, REPEL, INSTANT_TEXT]) {
+      expect(open(undefined, undefined, 'es', new Uint8Array(0x200)).capabilities.get<unknown>(key), key.id).not.toHaveProperty('unavailable');
+      expect(open().capabilities.get<unknown>(key), key.id).toEqual(absent('ROM'));
     }
   });
 
