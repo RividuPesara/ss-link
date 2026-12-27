@@ -23,8 +23,11 @@ const STALLED = 4000;
 /** Con los dos en el mapa, los que se esperan para darlo por terminado. */
 const QUIET = 200;
 
-/** En la pantalla de abajo: luchar, megaevolucionar y el primer movimiento, con un rato para que se abra cada una. Detrás, dos veces A, para el rival y los textos. */
-const MEGA: ([number, number] | 'wait' | 'A')[] = [[160, 110], 'wait', 'wait', 'wait', [160, 214], 'wait', [80, 55], 'wait', 'A', 'A'];
+/**
+ * En la pantalla de abajo: luchar, megaevolucionar, el primer movimiento y, en el mismo sitio, el primer rival, con un rato para que
+ * se abra cada una. Los textos, con B: si un toque cae en uno, se pierde, y una A elegiría lo que haya quedado señalado, que es huir.
+ */
+const MEGA: ([number, number] | 'wait' | 'B')[] = ['B', 'wait', [160, 110], 'wait', 'wait', [160, 214], 'wait', [80, 60], 'wait', [80, 60], 'wait'];
 
 interface Case {
   trainers: number[];
@@ -131,7 +134,7 @@ async function play(title: string): Promise<void> {
         const act = c.team?.[0] === 'mega' && g.phase !== 'idle' && !g.mega ? MEGA[turn % MEGA.length] : 'A';
         const tap = pressing && typeof act === 'object' ? act : null;
         // En el combate, a luchar; después, solo pasar los textos, sin volver a hablar con nadie.
-        const keys = pressing && act === 'A' ? [answered && g.phase === 'idle' ? 'B' : 'A'] : [];
+        const keys = !pressing || tap || act === 'wait' ? [] : [act === 'B' || (answered && g.phase === 'idle') ? 'B' : 'A'];
         return g.ask<Step>({ op: 'step', frames: STEP, keys, packets: g.inbox.splice(0), ...(tap ? { tap } : {}) });
       });
       const packets = steps.flatMap((s) => s.out);
