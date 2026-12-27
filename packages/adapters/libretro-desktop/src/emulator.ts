@@ -4,15 +4,20 @@ import type { CoreClock } from './core-clock';
 import { CoreOptions } from './core-options';
 import { type CoreProfile, MELONDS } from './core-profiles';
 import type { GameMemory } from './game-memory';
+import type { GameSave } from './game-save';
 import { HiddenGl, type HardwareRender } from './hidden-gl';
 import { LibretroCore } from './libretro';
-import { DEVICE_JOYPAD, DEVICE_POINTER, MEMORY_SAVE_RAM, POINTER } from './libretro-types';
+import { ANALOG, DEVICE_ANALOG, DEVICE_JOYPAD, DEVICE_POINTER, POINTER } from './libretro-types';
 import { seal, unseal } from './state-seal';
 
 /** Valor de entrada que pide el núcleo libretro, a partir del estado de los mandos. */
-export function inputValue(state: InputState, port: number, device: number, id: number): number {
+export function inputValue(state: InputState, port: number, device: number, index: number, id: number): number {
   if (port !== 0) return 0;
   if (device === DEVICE_JOYPAD) return (state.buttons >> id) & 1;
+  if (device === DEVICE_ANALOG && index === ANALOG.LEFT) {
+    if (id === ANALOG.X) return state.stick?.x ?? 0;
+    if (id === ANALOG.Y) return state.stick?.y ?? 0;
+  }
   if (device === DEVICE_POINTER) {
     if (id === POINTER.X) return state.pointer.x;
     if (id === POINTER.Y) return state.pointer.y;
@@ -49,6 +54,7 @@ export class LibretroEmulator implements Emulator, Memory {
   private readonly hardware: HardwareRender | null;
   private readonly clock: CoreClock | null;
   private readonly memory: GameMemory | null;
+  private readonly save: GameSave;
   private input: InputState = { buttons: 0, pointer: { x: 0, y: 0, pressed: false } };
   private videoCb: (f: VideoFrame) => void = () => {};
   private audioCb: (s: Int16Array) => void = () => {};
@@ -67,9 +73,10 @@ export class LibretroEmulator implements Emulator, Memory {
     this.core = new LibretroCore(dllPath, dirs, {
       video: (rgba, width, height) => this.videoCb({ rgba, width, height }),
       audio: (samples) => this.audioCb(samples),
-      input: (port, device, _index, id) => inputValue(this.input, port, device, id),
+      input: (port, device, index, id) => inputValue(this.input, port, device, index, id),
     }, new CoreOptions(profile.options(this.hardware ? (video.resolution ?? 1) : 1)), this.hardware);
     this.memory = memoryMap[0] ? profile.memory(this.core, memoryMap[0]) : null;
+    this.save = profile.save(this.core, dirs.save);
   }
 
   /** Cuántas veces la resolución de la consola tiene la imagen de verdad: 1 si este equipo no puede con la pedida. Vale con el juego cargado. */
@@ -85,6 +92,7 @@ export class LibretroEmulator implements Emulator, Memory {
 
   load(rom: Uint8Array | null, path: string): AvInfo {
     if (!this.alive) throw new Error('El emulador ya se descargó: cada ROM necesita un proceso nuevo');
+    this.save.start(path);
     const av = this.core.loadGame(path, rom ?? undefined);
     this.loaded = true;
     return av;
@@ -94,6 +102,7 @@ export class LibretroEmulator implements Emulator, Memory {
     if (!this.loaded) return;
     this.clock?.update();
     this.core.runFrame(draw);
+    this.save.advanced();
     this.memory?.changed();
   }
 
@@ -110,11 +119,11 @@ export class LibretroEmulator implements Emulator, Memory {
   }
 
   saveRam(): Uint8Array | null {
-    return this.loaded ? this.core.memory(MEMORY_SAVE_RAM) : null;
+    return this.loaded ? this.save.read() : null;
   }
 
   writeSaveRam(data: Uint8Array): boolean {
-    return this.loaded ? this.core.writeMemory(MEMORY_SAVE_RAM, data) : false;
+    return this.loaded ? this.save.write(data) : false;
   }
 
   /** El estado del núcleo, sellado: melonDS no comprueba lo que se le da a cargar. */

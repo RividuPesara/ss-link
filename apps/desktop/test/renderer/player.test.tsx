@@ -248,6 +248,21 @@ describe('pantallas', () => {
     expect(second.sent('input')).toHaveLength(1);
   });
 
+  test('con una consola con joystick, sus teclas y su táctil llegan al motor', async () => {
+    const e = await playing(
+      sessionOf({
+        stick: true,
+        screens: [
+          { x: 0, y: 0, width: 400, height: 240, touch: false },
+          { x: 40, y: 240, width: 320, height: 240, touch: true },
+        ],
+      }),
+    );
+    press('KeyI');
+    expect(e.sent('input').at(-1)).toMatchObject({ state: { buttons: 0, stick: { x: 0, y: -0x7fff } } });
+    expect(canvases().map((c) => [c.width, c.height])).toEqual([[400, 240], [320, 240]]);
+  });
+
   test('una consola de una pantalla no ofrece disposiciones', async () => {
     await playing(sessionOf({ screens: [{ x: 0, y: 0, width: 240, height: 160, touch: false }] }));
     expect(canvases()).toHaveLength(1);

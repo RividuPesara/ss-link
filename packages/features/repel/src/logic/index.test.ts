@@ -16,7 +16,7 @@ function open({ offered = true } = {}) {
   const capabilities = new CapabilityRegistry();
   if (offered) capabilities.provide(REPEL, { apply: (mode) => (asked.push(mode), can) }, 'engine');
   const events = new EventBus<CoreEvents>();
-  const ctx: SessionContext = { rom: { sha1: 'x', header: { title: 'T', gameCode: 'XXXX' }, systemId: 'nds' }, match: null, capabilities, ports, events, memory: () => null };
+  const ctx: SessionContext = { locale: 'es', rom: { sha1: 'x', header: { title: 'T', gameCode: 'XXXX' }, systemId: 'nds' }, match: null, capabilities, ports, events, memory: () => null };
   const active = repelLogic.activate(ctx);
   return { posted, asked, ask: (m: unknown) => ask(m as RepelRequest), frame: () => events.emit('frame', 1), active };
 }

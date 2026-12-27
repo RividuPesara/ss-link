@@ -11,12 +11,11 @@ import { plugins as appPlugins } from '../../apps/desktop/src/plugins';
 import { openEmulator } from '@ss-link/adapter-libretro-desktop';
 import { identifyRom, isUnavailable, MEMORY, PortRegistry, ROM, startSession, systemFor, WIDE_VIEW, type VideoFrame } from '@ss-link/core';
 import { GAME_TEXT, INSTANT_TEXT, MAP_ITEMS } from '@ss-link/family-pokemon';
-import { n3dsSystem, readTitleId } from '@ss-link/system-3ds';
+import { n3dsSystem } from '@ss-link/system-3ds';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { readGame } from '../../apps/desktop/src/engine/reading';
 import { romFile } from '../../apps/desktop/src/engine/rom-file';
-import { placeSave } from './azahar-save';
 import { inputState } from './input';
 import { parsePlan } from './plan';
 import { png } from './png';
@@ -61,15 +60,12 @@ async function main() {
   console.log(`ROM: ${id?.rom.header.gameCode ?? '?'} · ${id?.match ? `${id.match.label} (${id.match.level})` : 'sin motor'} · sha1 ${id?.rom.sha1 ?? '?'}`);
 
   const saved = new Uint8Array(readFileSync(savPath));
-  // En la DS, la partida va en el cartucho. En la 3DS, en un archivo que el juego lee y escribe por su cuenta.
-  const titleId = system === n3dsSystem ? await readTitleId(rom) : null;
-  const saveFile = titleId && placeSave(work, titleId, saved);
   const emu = openEmulator(system!, join(root, 'cores'), { system: work, save: work }, { resolution });
   let frame: VideoFrame | null = null;
   emu.onVideo((f) => (frame = { ...f, rgba: f.rgba.slice() }));
   emu.load(null, romPath);
   if (emu.resolution !== resolution) throw new Error(`Este equipo no puede dibujar a ${resolution}×`);
-  if (!saveFile) emu.writeSaveRam(saved);
+  if (!emu.writeSaveRam(saved) && system === n3dsSystem) throw new Error('El emulador no aceptó la partida');
   const ports = new PortRegistry();
   ports.set(MEMORY, emu);
   ports.set(ROM, rom);
@@ -147,7 +143,7 @@ async function main() {
       hold([]);
       run(step.after);
     } else if ('save' in step) {
-      const now = saveFile ? readFileSync(saveFile) : emu.saveRam();
+      const now = emu.saveRam();
       if (now) writeFileSync(join(outDir, `${step.save}.sav`), now);
     } else if ('shot' in step) await shoot(step.shot);
     else if ('instantText' in step) instantText = step.instantText;

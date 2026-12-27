@@ -2,6 +2,7 @@ export * from './capabilities';
 export * from './events';
 export * from './hello';
 export * from './keys';
+export * from './locale';
 export * from './memory';
 export * from './plugin';
 export * from './ports';

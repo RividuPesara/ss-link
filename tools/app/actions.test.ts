@@ -19,6 +19,11 @@ describe('parseDo', () => {
     ]);
   });
 
+  test('la táctil es la de la consola abierta', () => {
+    expect(parseDo(['b', 'touch:300,200'], (p) => (p === 'B' ? [320, 240] : undefined)).actions).toMatchObject([{ touch: [300, 200] }]);
+    expect(() => parseDo(['touch:320,0'], () => [320, 240])).toThrow(/320/);
+  });
+
   test('la ventana: el texto puede llevar de todo', () => {
     expect(parseDo(['click:Sí: a/b, ya', 'text', 'js:document.title']).actions).toEqual([{ click: 'Sí: a/b, ya' }, { text: true }, { js: 'document.title' }]);
   });

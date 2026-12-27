@@ -88,6 +88,8 @@ export type FromEngine =
       hello: PeerHello;
       keepsSound: boolean;
       screens: ScreenArea[];
+      /** La consola tiene joystick (ADR 0076). */
+      stick: boolean;
       canWiden: boolean;
       resolution: { wanted: number; shown: number };
       savedAt: number | null;

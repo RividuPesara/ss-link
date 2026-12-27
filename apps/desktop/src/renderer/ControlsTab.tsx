@@ -1,14 +1,16 @@
 // Ajustes → Controles: qué tecla y qué botón del mando hacen cada cosa.
 import type { Disposable } from '@ss-link/core';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ACTION_NAMES, buttonLabel, keyLabel } from './control-names';
-import { APP_SHORTCUTS, assign, DEFAULT_CONTROLS, DS_BUTTONS, RESERVED_KEYS, type Action, type Controls, type Device } from './controls';
+import { APP_SHORTCUTS, assign, DEFAULT_CONTROLS, CONSOLE_BUTTONS, RESERVED_KEYS, STICK_DIRECTIONS, type Action, type Controls, type Device } from './controls';
 
 export interface ControlsTabProps {
   controls: Controls;
   onChange(controls: Controls): void;
   /** El nombre del mando conectado, o null. */
   padName: string | null;
+  /** La consola que está abierta tiene joystick (ADR 0076): se enseñan sus direcciones. */
+  stick: boolean;
   /** Avisa de cada botón del mando que se pulsa mientras la pestaña está a la vista. */
   onPadPress(listener: (button: number) => void): Disposable;
 }
@@ -99,13 +101,15 @@ export function ControlsTab(p: ControlsTabProps) {
       </td>
     );
   };
-  const row = (action: Action) => (
+  const line = (action: Action, pad: ReactNode) => (
     <tr key={action} className={flash === action ? 'flash' : undefined}>
       <th scope="row">{ACTION_NAMES[action]}</th>
       {cell('keyboard', action)}
-      {cell('gamepad', action)}
+      {pad}
     </tr>
   );
+  const row = (action: Action) => line(action, cell('gamepad', action));
+  const stickRow = (action: Action) => line(action, <td className="muted">Stick izquierdo</td>);
 
   return (
     <div className="controls">
@@ -113,12 +117,15 @@ export function ControlsTab(p: ControlsTabProps) {
       <table>
         <thead>
           <tr>
-            <th scope="col">Botón DS</th>
+            <th scope="col">Botón</th>
             <th scope="col">Teclado</th>
             <th scope="col">Mando</th>
           </tr>
         </thead>
-        <tbody>{DS_BUTTONS.map(row)}</tbody>
+        <tbody>
+          {CONSOLE_BUTTONS.map(row)}
+          {p.stick && STICK_DIRECTIONS.map(stickRow)}
+        </tbody>
         <tbody>
           <tr>
             <th colSpan={3} scope="colgroup">

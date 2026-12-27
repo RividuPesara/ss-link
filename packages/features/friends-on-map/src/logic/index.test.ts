@@ -83,7 +83,7 @@ function setup(already: RoomPeer[] = [], { onScreen = true } = {}) {
   if (onScreen) capabilities.provide(ON_SCREEN, { where: () => spots.now }, 'engine');
 
   const events = new EventBus<CoreEvents>();
-  const ctx: SessionContext = { rom: { sha1: 'x', header: { title: 'T', gameCode: 'IPGS' }, systemId: 'nds' }, match: null, capabilities, ports, events, memory: () => null };
+  const ctx: SessionContext = { locale: 'es', rom: { sha1: 'x', header: { title: 'T', gameCode: 'IPGS' }, systemId: 'nds' }, match: null, capabilities, ports, events, memory: () => null };
   const active = friendsOnMapLogic.activate(ctx);
   let n = 0;
   return {

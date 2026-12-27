@@ -1,4 +1,5 @@
 // Lógica del proceso del motor, con sus dependencias inyectadas (entry.ts la conecta con Electron).
+import type { Locale } from '@ss-link/core';
 import { WINDOW_ORDERS, type FromEngine, type ToEngine } from './protocol';
 
 /** Lo que usamos de un MessagePortMain de Electron. */
@@ -22,6 +23,8 @@ export interface EngineConfig {
   storageRoot: string;
   /** Una de `RESOLUTIONS`: se fija al arrancar el proceso (ADR 0070). */
   resolution: number;
+  /** El idioma de lo que lee el jugador: también se fija al arrancar (ADR 0075). */
+  locale: Locale;
 }
 
 export interface HostLike {

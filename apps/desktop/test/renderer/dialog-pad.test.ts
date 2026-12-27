@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, expect, test } from 'vitest';
 import { JOYPAD } from '../../src/renderer/controls';
 import { DialogPad, SETTLE_MS } from '../../src/renderer/dialog-pad';
+import { STICK_AT_REST } from '../../src/renderer/stick';
 
 const [A, B, LEFT, RIGHT] = [JOYPAD.A, JOYPAD.B, JOYPAD.LEFT, JOYPAD.RIGHT].map((b) => 1 << b);
 let pad: DialogPad;
@@ -23,7 +24,9 @@ function dialog() {
   return box;
 }
 /** Un refresco con esos botones; devuelve lo que llega al juego. */
-const poll = (buttons: number, ms = 16) => pad.filter(buttons, (now += ms));
+const poll = (buttons: number, ms = 16) => pad.filter({ buttons, stick: STICK_AT_REST }, (now += ms)).buttons;
+/** Lo mismo, empujando el stick izquierdo; devuelve el stick que llega al juego. */
+const push = (x: number, y: number) => pad.filter({ buttons: 0, stick: { x, y } }, (now += 16)).stick;
 const settle = () => poll(0, SETTLE_MS);
 
 test('sin diálogo, todo va al juego', () => {
@@ -114,4 +117,24 @@ test('otro diálogo en su lugar vuelve a esperar', () => {
 test('los que no son para el mando (Ajustes) no cuentan', () => {
   document.body.innerHTML = '<div class="modal" role="dialog"><button class="primary">Sí</button></div>';
   expect(poll(A)).toBe(A);
+});
+
+test('el stick izquierdo también mueve el foco, y mientras tanto no llega al juego', () => {
+  expect(push(0.3, -1)).toEqual({ x: 0.3, y: -1 });
+  const box = dialog();
+  poll(0);
+  settle();
+  expect(push(1, 0)).toEqual(STICK_AT_REST);
+  expect(document.activeElement).toBe(box.querySelector('input'));
+  expect(push(0.2, 0)).toEqual(STICK_AT_REST); // poco empujado, tampoco
+});
+
+test('al cerrarse el diálogo, el stick no vuelve al juego hasta soltarlo', () => {
+  dialog();
+  settle();
+  push(1, 0);
+  document.body.replaceChildren();
+  expect(push(1, 0)).toEqual(STICK_AT_REST);
+  expect(push(0, 0)).toEqual(STICK_AT_REST);
+  expect(push(1, 0)).toEqual({ x: 1, y: 0 });
 });

@@ -73,6 +73,7 @@ function open(raw: Uint8Array | null, identity = rom(WHITE, 'IRAS'), ports = new
   const match = gen5Engine.identify(identity)!;
   const capabilities = new CapabilityRegistry();
   const ctx: SessionContext = {
+    locale: 'es',
     rom: identity, match, capabilities, ports, events: new EventBus<CoreEvents>(),
     memory: () => raw && new MemoryView({ name: 'main', base: BASE, size: raw.length }, raw),
   };

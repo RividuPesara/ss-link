@@ -27,6 +27,7 @@ import { noticeIn, useNotices } from './notices';
 import { GameTab } from './GameTab';
 import { LayoutTab } from './LayoutTab';
 import { enterRoom } from './Room';
+import { LOCALE } from '../locale';
 import { RoomCard } from './RoomCard';
 import { RoomChat } from './room-chat';
 import { linkRoomToEngine } from './room-link';
@@ -230,6 +231,8 @@ export function App() {
     return () => touch.dispose();
   }, [input, session?.screens]);
 
+  useEffect(() => input?.setStick(!!session?.stick), [input, session?.stick]);
+
   // Los controles: se recuerdan y llegan al teclado del juego y a los atajos. Con la ventana abierta, el juego no recibe nada.
   useEffect(() => saveControls(window.localStorage, controls), [controls]);
   useEffect(() => input?.setKeys(controls.keyboard), [input, controls.keyboard]);
@@ -303,7 +306,8 @@ export function App() {
       next = requestAnimationFrame(poll);
       reader.setControls(live.current.controls);
       const read = reader.poll();
-      inputNow.current?.setPad(dialogs.filter(read.buttons, performance.now()));
+      const { buttons, stick } = dialogs.filter(read, performance.now());
+      inputNow.current?.setPad(buttons, stick);
       read.shortcuts.forEach((s) => shortcuts.current(s));
       read.pressed.forEach((b) => padPress.current.forEach((cb) => cb(b)));
       setPadName(read.name);
@@ -380,14 +384,14 @@ export function App() {
     }
   }
 
-  const featureUi = (id: string, Ui = featureUis[id]) => <Ui key={id} channel={client!.channel(id)} />;
+  const featureUi = (id: string, Ui = featureUis[id]) => <Ui key={id} channel={client!.channel(id)} locale={LOCALE} />;
   const warnings = session ? gameWarnings({ ...session, now: featureNow }) : [];
   const overGame = (screens: PlacedScreen[], size: { width: number; height: number }) => (
     <>
       {Object.entries(OVER_GAME)
         .filter(([id]) => available(id))
         .map(([id, Ui]) => (
-          <Ui key={id} channel={client!.channel(id)} screens={screens} width={size.width} height={size.height} />
+          <Ui key={id} channel={client!.channel(id)} locale={LOCALE} screens={screens} width={size.width} height={size.height} />
         ))}
     </>
   );
@@ -455,7 +459,7 @@ export function App() {
                     focusGame={() => game.current?.focus()}
                     render={(id, shows) => {
                       const Ui = IN_HERE[id];
-                      return <Ui channel={client!.channel(id)} shows={shows} />;
+                      return <Ui channel={client!.channel(id)} locale={LOCALE} shows={shows} />;
                     }}
                   />
                 )
@@ -467,6 +471,7 @@ export function App() {
                   <RoomCard
                     key="room"
                     room={room.client}
+                    locale={LOCALE}
                     appVersion={room.version}
                     chat={chat}
                     game={session?.label ?? null}
@@ -520,6 +525,7 @@ export function App() {
                   controls={controls}
                   onChange={setControls}
                   padName={padName}
+                  stick={!!session?.stick}
                   onPadPress={(cb) => {
                     padPress.current.add(cb);
                     return { dispose: () => padPress.current.delete(cb) };

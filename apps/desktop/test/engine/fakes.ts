@@ -1,5 +1,5 @@
 // Dobles de prueba del motor: un emulador y un almacenamiento de mentira, y un EngineHost que se mueve a mano.
-import { MemoryView, romBytes, type AvInfo, type Emulator, type FeaturePlugin, type InputState, type Memory, type Plugins, type Storage, type SystemPlugin, type VideoFrame } from '@ss-link/core';
+import { MemoryView, romBytes, type AvInfo, type Emulator, type FeaturePlugin, type InputState, type Locale, type Memory, type Plugins, type Storage, type SystemPlugin, type VideoFrame } from '@ss-link/core';
 import { gen4Engine } from '@ss-link/engine-pokemon-gen4';
 import { pokemonFamily } from '@ss-link/family-pokemon';
 import { ndsSystem } from '@ss-link/system-nds';
@@ -134,7 +134,7 @@ export function romWithCode(code: string): Uint8Array {
   return rom;
 }
 
-export function setup(opts: { rom?: Uint8Array; features?: FeaturePlugin[]; system?: Partial<SystemPlugin>; engines?: Plugins['engines']; coreVersion?: string; resolution?: () => { wanted: number; shown: number }; probe?: () => unknown } = {}) {
+export function setup(opts: { rom?: Uint8Array; features?: FeaturePlugin[]; system?: Partial<SystemPlugin>; engines?: Plugins['engines']; coreVersion?: string; resolution?: () => { wanted: number; shown: number }; probe?: () => unknown; locale?: Locale } = {}) {
   let scheduled = 0;
   const emulator = new FakeEmulator();
   const storage = new FakeStorage();
@@ -152,6 +152,7 @@ export function setup(opts: { rom?: Uint8Array; features?: FeaturePlugin[]; syst
     romFile: () => romBytes(opts.rom ?? romWithCode('IPGS')),
     coreVersion: opts.coreVersion,
     resolution: opts.resolution,
+    locale: opts.locale ?? 'es',
     probe: opts.probe,
     now: () => now,
     schedule: () => (scheduled++, () => {}), // el bucle se mueve a mano con step()

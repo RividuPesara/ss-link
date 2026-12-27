@@ -1,12 +1,19 @@
 // El mando en los diálogos de las funcionalidades (`Dialog` de la familia, que lleva `data-pad`): mientras hay uno, sus
 // botones son para él y no llegan al juego, como con el teclado.
 import { JOYPAD } from './controls';
+import { crossOf, STICK_AT_REST, type Stick } from './stick';
 
 /**
  * Los diálogos salen mientras se juega: lo que se pulsa al salir uno iba para el juego. Hasta que no pase este rato sin
  * pulsar nada nuevo no se contesta, para que nadie lo haga machacando un botón.
  */
 export const SETTLE_MS = 400;
+
+/** Lo que hay pulsado en el mando: los botones, como máscara libretro, y el stick izquierdo. */
+export interface PadInput {
+  buttons: number;
+  stick: Stick;
+}
 
 const bits = (...buttons: number[]) => buttons.reduce((mask, b) => mask | (1 << b), 0);
 const [A, B] = [bits(JOYPAD.A), bits(JOYPAD.B)];
@@ -23,8 +30,10 @@ export class DialogPad {
 
   constructor(private readonly root: Document) {}
 
-  /** Con lo pulsado en el mando (máscara libretro), lo que llega al juego. Se llama en cada refresco. */
-  filter(buttons: number, now: number): number {
+  /** De lo pulsado en el mando, lo que llega al juego. Se llama en cada refresco. En un diálogo, el stick es otra cruceta. */
+  filter(pad: PadInput, now: number): PadInput {
+    const cross = crossOf(pad.stick);
+    const buttons = pad.buttons | cross;
     this.held &= buttons;
     const dialog = Array.from(this.root.querySelectorAll<HTMLElement>('.modal[data-pad]')).filter((d) => !d.closest('[inert]')).at(-1) ?? null;
     if (dialog !== this.open) {
@@ -32,12 +41,12 @@ export class DialogPad {
       this.from = now + SETTLE_MS;
       if (dialog) this.held = buttons;
     }
-    if (!dialog) return buttons & ~this.held;
+    if (!dialog) return { buttons: pad.buttons & ~this.held, stick: cross & this.held ? STICK_AT_REST : pad.stick };
     const pressed = buttons & ~this.held;
     this.held = buttons;
     if (now >= this.from) this.press(dialog, pressed);
     else if (pressed) this.from = now + SETTLE_MS;
-    return 0;
+    return { buttons: 0, stick: STICK_AT_REST };
   }
 
   private press(dialog: HTMLElement, pressed: number): void {

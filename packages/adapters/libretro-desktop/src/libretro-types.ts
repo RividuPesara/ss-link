@@ -1,6 +1,7 @@
 // Constantes de la API libretro (libretro.h) que usa la app.
 
 export const DEVICE_JOYPAD = 1;
+export const DEVICE_ANALOG = 5;
 export const DEVICE_POINTER = 6;
 
 export const JOYPAD = {
@@ -17,6 +18,9 @@ export const JOYPAD = {
   L: 10,
   R: 11,
 } as const;
+
+/** Los dos mandos analógicos (`index`) y sus ejes (`id`). */
+export const ANALOG = { LEFT: 0, RIGHT: 1, X: 0, Y: 1 } as const;
 
 export const POINTER = { X: 0, Y: 1, PRESSED: 2 } as const;
 

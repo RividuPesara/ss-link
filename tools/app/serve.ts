@@ -44,12 +44,13 @@ async function main(): Promise<void> {
     const opened: AppSession['players'] = [];
     for (const name of players) {
       const dataDir = files.dataDir(name);
-      const args = instanceArgs(name, { rom: name === 'A' ? options.rom : options.romB, roomsUrl: server.url, dataDir, speed: options.speed });
+      const rom = name === 'A' ? options.rom : options.romB;
+      const args = instanceArgs(name, { rom, roomsUrl: server.url, dataDir, speed: options.speed });
       // Con una sola copia no hay sala que compartir.
       const own = options.two ? args : args.filter((a) => !a.startsWith('--room='));
       const child = spawn(electronPath(), [desktop, ...KEEP_PAINTING, '--remote-debugging-port=0', '--muted', ...own], { stdio: ['ignore', 'inherit', 'inherit'] });
       children.push(child);
-      opened.push({ name, port: await portOf(dataDir, child) });
+      opened.push({ name, port: await portOf(dataDir, child), rom });
     }
     // De una vez: quien espera este archivo no debe leerlo a medias.
     writeFileSync(`${files.session}.tmp`, JSON.stringify({ pid: process.pid, players: opened, shots: options.shots } satisfies AppSession));

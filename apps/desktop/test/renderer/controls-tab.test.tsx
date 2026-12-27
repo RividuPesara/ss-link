@@ -10,7 +10,7 @@ import { SettingsWindow } from '../../src/renderer/SettingsWindow';
 afterEach(cleanup);
 
 /** La pestaña dentro de la ventana Ajustes, con estado de verdad, y un mando de mentira al que se le pueden pulsar botones. */
-function show({ padName = null as string | null } = {}) {
+function show({ padName = null as string | null, stick = false } = {}) {
   const listeners = new Set<(b: number) => void>();
   const onClose = vi.fn();
   let latest: Controls = DEFAULT_CONTROLS;
@@ -29,6 +29,7 @@ function show({ padName = null as string | null } = {}) {
                 controls={controls}
                 onChange={setControls}
                 padName={padName}
+                stick={stick}
                 onPadPress={(cb) => {
                   listeners.add(cb);
                   return { dispose: () => listeners.delete(cb) };
@@ -86,6 +87,18 @@ describe('pestaña Controles', () => {
     expect(cell('Acelerar, teclado: .')).toBeTruthy();
     expect(screen.getByText('Atajos')).toBeTruthy();
     expect(screen.getByText('Mando: Xbox Controller')).toBeTruthy();
+  });
+
+  test('las direcciones del joystick, solo con una consola que lo tenga; en el mando es el stick izquierdo', () => {
+    show();
+    expect(screen.queryByText('Joystick arriba')).toBeNull();
+    cleanup();
+    const w = show({ stick: true });
+    expect(cell('Joystick arriba, teclado: I')).toBeTruthy();
+    expect(screen.getAllByText('Stick izquierdo')).toHaveLength(4);
+    fireEvent.click(cell('Joystick arriba, teclado: I'));
+    key('KeyT');
+    expect(w.controls().keyboard.stickUp).toBe('KeyT');
   });
 
   test('sin mando, explica cómo hacer que aparezca', () => {
