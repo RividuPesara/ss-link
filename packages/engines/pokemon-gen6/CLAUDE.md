@@ -27,6 +27,8 @@ Motor Pokémon (6.ª generación): X e Y (capa `engine`: depende de `core`, `fam
   - Sin modelo es `drawing` a 0. La marca `0x800000` de `more` solo dice que está fuera de la pantalla.
   - Antes de crear: el jugador ha podido moverse, no hay evento en marcha, quedan más de seis huecos y caben los datos de un modelo (`largestFree`). Sin ese sitio, el juego se para.
   - Quien hace Surf o va montado en un Pokémon manda `hidden`, y todavía no se dibuja a nadie así. Luminalia no se ha probado.
+- `WILD_ENCOUNTERS` (`wild/`, ADR 0060): la tabla va dentro del archivo de cada mapa (`a/0/1/2`, LZ11): 16 bytes de cabecera, uno por grupo, y 94 huecos de 4. La tienen 53 de los 360 mapas. Las probabilidades de cada hueco no están en la ROM como dato suelto, sino en `DllField`: son iguales en X y en Y. El byte 10 de la cabecera es cuántas hordas salen por cada cien encuentros, y solo cuenta en hierba, cuevas y flores. El juego elige el grupo por la casilla. No están en ella los que salen de arbustos, sombras o cubos de basura, ni el Safari Amistad.
+  - Comprobado jugando en los dos: flores (Ruta 4), hordas (Ruta 7) y Surf (Ruta 8).
 - `SPRITES` (`sprites.ts`): los iconos, de 40×30. El de cada especie, forma y hembra sale de una tabla del código del juego copiada en `icons.json`; el dibujo reflejado que también hay en ella no se usa.
 - Con el juego real, `pnpm --filter @ss-link/tools n3ds` comprueba todo esto menos el mapa, que es de `tools overworld`, y `pnpm ready` lo pasa solo.
 - Lo demás está declarado como ausente (`NOT_YET`, en `index.ts`). Al hacer una capacidad, sácala de ahí.

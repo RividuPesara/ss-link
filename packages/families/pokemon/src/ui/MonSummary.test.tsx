@@ -91,7 +91,7 @@ describe('los datos', () => {
     draw({ ...card, ability: 51, item: 249 });
     expect([fact('Habilidad'), fact('Lleva')]).toEqual(['Vista Lince', 'Carbón']);
     cleanup();
-    const names = { move: (id: number) => `Mov${id}`, ability: (id: number) => `Hab${id}`, item: () => null };
+    const names = { generation: 6 as const, move: (id: number) => `Mov${id}`, ability: (id: number) => `Hab${id}`, item: () => null };
     render(<MonSummary locale="es" mon={{ ...card, ability: 51, moves: [{ id: 33, pp: 35 }] }} name="Ulu" level={9} sprite={null} id="c" names={names} />);
     expect(fact('Habilidad')).toBe('Hab51');
     expect(screen.getByText('Mov33')).toBeTruthy();

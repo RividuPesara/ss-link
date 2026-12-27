@@ -50,6 +50,24 @@ test('el sitio y la franja, y cada especie del primer método con sus tipos, sus
   expect(within(screen.getByRole('list', { name: 'Caña Vieja' })).getAllByRole('listitem').map((r) => r.textContent)).toEqual(['MagikarpAguaNv. 10100 %']);
 });
 
+test('los tipos y los puntos de esfuerzo, los de la generación del juego', () => {
+  const { ch, send } = channel();
+  render(<WildPanel locale="es" channel={ch} shows={() => undefined} />);
+  send({ ...ROUTE, groups: [{ method: 'grass', mons: [183, 684].map((species) => ({ species, min: 5, max: 5, chance: 50, items: [] })) }] });
+  const rows = () => within(screen.getByRole('list', { name: 'Hierba' })).getAllByRole('listitem').map((r) => r.textContent);
+  expect(rows()[0]).toBe('MarillAguaNv. 550 %');
+  send({ t: 'names', moves: null, abilities: null, items: null, generation: 6 });
+  expect(rows()).toEqual(['MarillAguaHadaNv. 550 %', 'SwirlixHadaNv. 550 %']);
+});
+
+test('las hordas dicen cuántas veces salen en lugar de uno solo', () => {
+  const { ch, send } = channel();
+  render(<WildPanel locale="es" channel={ch} shows={() => undefined} />);
+  const mons = [{ species: 316, min: 5, max: 5, chance: 60, items: [] }];
+  send({ ...ROUTE, groups: [...ROUTE.groups, { method: 'horde', rate: 5, mons }, { method: 'yellow-flowers', mons }] });
+  expect(screen.getAllByRole('button').map((h) => h.textContent)).toEqual(['Caña Vieja', 'Hordas (5 %)', 'Flores amarillas']);
+});
+
 test('lo que cambia unos huecos (enjambre, Pokéradar…) va aparte, y dice si es hoy', () => {
   const { ch, send } = channel();
   render(<WildPanel locale="es" channel={ch} shows={() => undefined} />);

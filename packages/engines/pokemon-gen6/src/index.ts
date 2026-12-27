@@ -15,6 +15,7 @@ import { spriteReader } from './sprites';
 import { gameText } from './text';
 import { texts } from './texts';
 import { loadVersions } from './versions';
+import { wildEncounters } from './wild/wild-encounters';
 
 export { identifyGen6 } from './identify';
 export { type GameVersion, loadVersions } from './versions';
@@ -24,7 +25,7 @@ const versions = loadVersions();
 /** Lo que aún no hace este motor. */
 const NOT_YET = [
   DUO_BATTLE, EXP_SHARE, FRIEND_INTERACTION, INSTANT_TEXT, LEVEL_CAP, MAP_ITEMS, PARTY_CARE,
-  PLAYER_BATTLE, REMATCH, REPEL, STORY, WIDE_VIEW, WILD_ENCOUNTERS,
+  PLAYER_BATTLE, REMATCH, REPEL, STORY, WIDE_VIEW,
 ];
 
 /** Motor Pokémon (6.ª generación): X e Y. Solo lee el juego y su ROM, menos los amigos en el mapa, que ejecutan código en él. */
@@ -58,6 +59,7 @@ export const gen6Engine: EnginePlugin = {
       ctx.capabilities.provide(POSITION, 'version' in game ? positionReader(game) : game, 'engine'),
       ctx.capabilities.provide(GAME_TEXT, 'unavailable' in rom ? rom : 'version' in game ? gameText(rom, language) : game, 'engine'),
       ctx.capabilities.provide(LEARNSETS, 'unavailable' in rom ? rom : learnsets(rom, language), 'engine'),
+      ctx.capabilities.provide(WILD_ENCOUNTERS, 'unavailable' in rom ? rom : 'version' in game ? wildEncounters(game, rom) : game, 'engine'),
       ctx.capabilities.provide(SPRITES, 'unavailable' in rom ? rom : spriteReader(rom), 'engine'),
       ctx.capabilities.provide(SAVE_REPAIR, 'version' in game ? { about: t.lumioseStuck, stuck: watch.stuck, repair: repairSave } : game, 'engine'),
       ctx.events.on('frame', watch.look),

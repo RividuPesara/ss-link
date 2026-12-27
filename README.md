@@ -68,7 +68,7 @@ packages/
   families/pokemon/          what all Pokémon games share: capabilities, Gen 4 codecs, network format
   engines/pokemon-gen4/      HeartGold/SoulSilver, Platinum and Diamond/Pearl: code + versions/*.json (data for each version)
   engines/pokemon-gen5/      Black/White: friends on the map, the shared story, battles with a partner and against each other, experience sharing and the level cap, and what the app reads: team, position, Pokédex, names, icons, level-up moves, the current battle, wild Pokémon and map items; widescreen and instant text
-  engines/pokemon-gen6/      X/Y: your live team and position, names and icons, read-only
+  engines/pokemon-gen6/      X/Y: your live team and position, names, icons and wild Pokémon, read-only
   features/status-panel/     your team, with the icons from your ROM (engine logic + React UI)
   features/friend-panel/     friends panel: the teams of the other players in the room, and your partner
   features/friends-on-map/   the other players in the room, walking around in your game

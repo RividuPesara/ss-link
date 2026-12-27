@@ -9,9 +9,9 @@ import { bySpecies, canSearch, hereFirst, type Hit, searchAreas } from './search
 /** Un método, una variante o un momento de un juego que esta versión de la app aún no conoce (ADR 0060). */
 const methodName = (t: Texts, m: WildMethod): string => (Object.hasOwn(t.methods, m) ? t.methods[m] : t.other);
 const variantName = (t: Texts, v: WildVariant): string => (Object.hasOwn(t.variants, v) ? t.variants[v] : t.other);
-/** El método y, si solo es lo que cambia algo del juego, qué lo cambia y si es hoy. */
-const groupName = (t: Texts, { method, variant, active }: WildGroup): string =>
-  variant ? `${methodName(t, method)} · ${variantName(t, variant)}${active === undefined ? '' : ` ${active ? t.today : t.notToday}`}` : methodName(t, method);
+/** El método y, si solo es lo que cambia algo del juego, qué lo cambia y si es hoy. Si sale en lugar de otro, cuántas veces. */
+const groupName = (t: Texts, { method, variant, active, rate }: WildGroup): string =>
+  rate !== undefined ? `${methodName(t, method)} (${t.percent(`${rate}`)})` : variant ? `${methodName(t, method)} · ${variantName(t, variant)}${active === undefined ? '' : ` ${active ? t.today : t.notToday}`}` : methodName(t, method);
 const periodName = (t: Texts, p: WildPeriod): string | null => (Object.hasOwn(t.periods, p) ? t.periods[p] : null);
 
 const lookOf = (species: number): MonLook => ({ species, form: 0, egg: false });
@@ -22,8 +22,8 @@ const MAX_PLACES = 40;
 /** Cuántos sprites asoman en un método plegado. */
 const PEEK = 6;
 /** Dónde sale lo encontrado: el método, lo que lo cambia y, si no es siempre, las franjas. */
-const hitWhere = (t: Texts, { method, variant, periods }: Hit): string =>
-  [groupName(t, { method, variant, mons: [] }), ...(periods ?? []).map((p) => periodName(t, p))].filter(Boolean).join(' · ');
+const hitWhere = (t: Texts, { method, variant, rate, periods }: Hit): string =>
+  [groupName(t, { method, variant, rate, mons: [] }), ...(periods ?? []).map((p) => periodName(t, p))].filter(Boolean).join(' · ');
 /** Cada fila, para saber cuál está abierta: otro sitio u otro método es otra fila. */
 const rowKey = (place: string | null, { method, variant, active }: Pick<WildGroup, 'method' | 'variant' | 'active'>, species: number) =>
   [place, method, variant, active, species].join('/');
@@ -92,7 +92,7 @@ export function WildPanel({ channel, locale, shows }: { channel: UiChannel<WildP
   const more = (key: string, species: number, from: number, items = '') =>
     pin.at === key && (
       <div className="mon-more">
-        <Facts of={[[t.mayHold, items], ...(evYields ? [evFact(locale, species)] : [])]} />
+        <Facts of={[[t.mayHold, items], ...(evYields ? [evFact(locale, species, 0, names.generation)] : [])]} />
         <Fold title={t.learns}>
           <MoveList locale={locale} channel={channel} species={species} form={0} level={from} names={names} whole />
         </Fold>
@@ -107,7 +107,7 @@ export function WildPanel({ channel, locale, shows }: { channel: UiChannel<WildP
             <MonSprite sprite={spriteOf(lookOf(m.species))} />
             <span className="mon-name">{speciesName(m.species)}</span>
             {mark(m.species)}
-            <TypeTags locale={locale} types={speciesTypes(m.species)} />
+            <TypeTags locale={locale} types={speciesTypes(m.species, 0, names.generation)} />
             <span className="mon-level">{levels(t, m)}</span>
             <span className="wild-chance">{percent(locale, m.chance)}</span>
             {more(key, m.species, m.min, itemsText(m.items))}
@@ -158,7 +158,7 @@ export function WildPanel({ channel, locale, shows }: { channel: UiChannel<WildP
                     <MonSprite sprite={spriteOf(lookOf(species))} />
                     <h2 className="mon-name">{speciesName(species)}</h2>
                     {mark(species)}
-                    <TypeTags locale={locale} types={speciesTypes(species)} />
+                    <TypeTags locale={locale} types={speciesTypes(species, 0, names.generation)} />
                     <small>{t.search.places(sites)}</small>
                     {more(key, species, min)}
                   </div>
