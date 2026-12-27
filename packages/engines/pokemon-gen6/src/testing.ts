@@ -29,12 +29,12 @@ export const trashLists = {
       for (let i = 0; i < HOLE.count; i++) {
         const at = (list * HOLE.count + i) * HOLE.size;
         const [species, level, upTo] = [0, HOLE.level, HOLE.upTo].map((o) => v.getUint32(at + o, true));
-        if (!species) continue;
+        if (!species || upTo <= before) continue; // los de detrás del cien no salen nunca
         const seen = found.get(species) ?? { species, min: level, max: level, chance: 0 };
         found.set(species, { species, min: Math.min(seen.min, level), max: Math.max(seen.max, level), chance: seen.chance + upTo - before });
         before = upTo;
       }
-      return JSON.stringify([...found.values()]) === JSON.stringify(mons) ? [] : [list];
+      return JSON.stringify([...found.values()].sort((a, b) => b.chance - a.chance)) === JSON.stringify(mons) ? [] : [list];
     });
   },
 };
