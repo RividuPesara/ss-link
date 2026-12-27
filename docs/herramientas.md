@@ -25,6 +25,8 @@ Con una ROM de **3DS**, la partida es el archivo `main` de su carpeta, `touch` v
 pnpm --filter @ss-link/tools headless -- "ruta/a/la.rom.3ds" copia-de-main salida tools/headless/plan-xy.json --leer=0x005E9E90:4
 ```
 
+Para comprobar las copias de la Ruta 2 (`EKJA.sav` y `EK2A.sav`), usa `tools/headless/plan-ruta2-xy.json` en la misma orden. Las capturas muestran al personaje en la hierba, la Pokédex de Kalos Centro con dos capturados y la mochila con nueve Poké Balls. El plan cierra el aviso de amigos del primer arranque. Para preparar partidas más avanzadas, sigue jugando sobre la copia y guarda desde el menú antes de usar `save`. La herramienta `battle` identifica ambas ROMs y explica que aún falta leer el combate.
+
 Si quedan muchos candidatos, añade más pasos al plan o di el valor que esperas.
 
 **2. Hacerla estable.** Una dirección encontrada así suele dejar de valer al recargar el juego. Repite el plan en 2-3 sesiones con tiempos distintos (cambia los `wait`) y busca el dato en cada una. Después pasa los volcados a `tools/chains.py`, que lista los punteros que llegan al dato en **todas** las sesiones:
