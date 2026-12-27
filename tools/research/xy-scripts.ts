@@ -1,6 +1,6 @@
 // Escribe en texto los guiones de Pokémon X o Y (programas de Pawn) y la lista de entrenadores, para investigar la historia (#452).
 // Uso: pnpm exec tsx research/xy-scripts.ts <rom> <carpeta-salida>   (desde tools/)
-// Lo que escribe lleva textos del juego: no lo subas al repositorio.
+// Lo que escribe lleva textos del juego: la carpeta, fuera del repositorio. Los `.res` son un resumen; ante la duda, manda el `.txt`.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { decodeMessages6 } from '@ss-link/family-pokemon';
@@ -221,6 +221,7 @@ export function nativesOf(file: Uint8Array): number[] {
 
 async function main() {
   const [rom, out] = process.argv.slice(2);
+  if (!rom || !out) throw new Error('Uso: pnpm exec tsx research/xy-scripts.ts <rom> <carpeta-salida, fuera del repositorio>');
   mkdirSync(join(out, 'textos'), { recursive: true });
   const store = romStore(romFile(rom));
   const texts: (string[] | null)[] = [];

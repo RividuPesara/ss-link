@@ -67,7 +67,7 @@ Cuatro líderes dejan lista una escena que salta **al llegar al mapa de fuera po
 - **Bajar una variable:** Yantra pone `V16535` a 7, luego a 9 en la torre y al final a 8, al dar Surf. Por eso el rival de Témpera espera a «≥ 8»: vale con la torre hecha.
 - **La Master Ball y la Pepita Grande** se dan las dos, se elija lo que se elija. Hoy `bonus` lleva un solo objeto: en la parte 4 hará falta admitir varios.
 - **Violeta y el Repartir Experiencia:** lo da Alexia al salir de Novarte a quien tenga la medalla 0. Quien reciba a Violeta lo consigue igual.
-- **Las marcas 2687 a 2693** las ponen y quitan los líderes, y ningún personaje depende de ellas. Se copian para que la partida quede como si hubieras ganado tú.
+- **Las marcas 2687 a 2693** las ponen y quitan los líderes, el rival de la Ruta 14 y Ciprés, y ningún personaje depende de ellas. Se copian para que la partida quede como si hubieras ganado tú.
 
 ## Lo que no se comparte
 
