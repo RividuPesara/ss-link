@@ -7,7 +7,7 @@ Casi todo sale de **leer los guiones de la ROM**, no de jugarlos. Lo visto en el
 ## Lo principal
 
 - **Una sola tabla vale para los dos juegos.** Los guiones de los 360 mapas, los que corren al cargarlos y los 59 comunes son idénticos. Lo que es de X o de Y se pregunta dentro del guion.
-- Propongo compartir **26 victorias**: 8 líderes, 11 del Team Flare o sus científicos, 5 de rivales, amigos y el profesor, el combate de Corelia en Pueblo Crómlech y el de los amigos en la Ruta 19.
+- Propongo compartir **26 victorias**: 8 líderes, 9 del Team Flare y sus científicos, 7 del rival, Beni y el profesor, el combate de Corelia en Pueblo Crómlech y el de los amigos en la Ruta 19.
 - **La megaevolución no se pierde.** El Mega-Aro no lo da el gimnasio de Corelia, sino la escena de después, en lo alto de la Torre Maestra (mapa 182). Esa no se comparte: cada uno la hace en su partida, y con ella recibe el Mega-Aro y puede quedarse a Lucario. Sin ella, además, no se recibe Surf.
 - **El rival cambia de número, no de efecto.** Es Serena o Kalm, según el aspecto del jugador, y hay tres de cada uno según el inicial (`V16432`: 0, 1 o 2). Ganar deja lo mismo en los seis casos.
 - **El legendario sí cambia** (Xerneas en X, Yveltal en Y), y está pegado al último combate con Lysson: por eso ese combate no se comparte.
