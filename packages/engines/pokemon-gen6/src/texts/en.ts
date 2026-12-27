@@ -10,6 +10,8 @@ export const en: Texts = {
   noRom: "The ROM can't be read",
   noWild: "The wild Pokémon on this map can't be read",
   readingWild: "Reading the wild Pokémon on this map",
+  noItems: "The items on this map can't be read",
+  readingItems: "Reading the items on this map",
   notYet: "This isn't supported in Pokémon X and Y yet",
   lumioseStuck:
     "This is a known bug in Pokémon X and Y 1.0 when you save on the streets of Lumiose City. Your save isn't lost: you can continue inside a building on that same street, with your team and everything else as it was.",

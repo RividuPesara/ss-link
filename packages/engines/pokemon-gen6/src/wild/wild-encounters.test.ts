@@ -4,8 +4,9 @@ import { expect, test } from 'vitest';
 import { gen6Engine } from '../index';
 import { FakeGame } from '../test/fake-game';
 import { lz11File } from '@ss-link/system-3ds/testing';
-import { archive, fakeRom, mapFile, maps, ROM_FILES } from '../test/fake-rom';
-import { parseMap } from './table';
+import { archive, fakeRom, fieldModule, mapFile, maps, ROM_FILES } from '../test/fake-rom';
+import { openMapFile } from '../map-file';
+import { tableGroups } from './table';
 
 /** Los datos de una especie: lo que lleva. */
 const species = (common = 0, rare = 0) => {
@@ -20,7 +21,7 @@ const LAND = [...times(8, [659, 2] as const), [659, 4] as const, [16, 3] as cons
 /** Tres hordas: dos de una especie y una con dos. */
 const HORDES = [...times(5, [316, 5] as const), ...times(5, [559, 5] as const), ...times(4, [311, 6] as const), [312, 6] as const];
 const PERSONAL = archive(800, { 16: species(0, 230), 25: species(5, 5), 659: species(7, 8) });
-const romWith = (files: Record<number, Uint8Array>) => fakeRom({ ...ROM_FILES, 'a/0/1/2': maps({ 259: 12 }, 360, files), 'a/2/1/8': PERSONAL });
+const romWith = (files: Record<number, Uint8Array>, more: Record<string, Uint8Array> = {}) => fakeRom({ ...ROM_FILES, 'a/0/1/2': maps({ 259: 12 }, 360, files), 'a/2/1/8': PERSONAL, ...more });
 
 function open(rom: ReturnType<typeof fakeRom>, game = new FakeGame()) {
   const identity = { sha1: '0', header: { title: 'Pokémon Y', gameCode: 'EK2A' }, systemId: '3ds' };
@@ -101,6 +102,11 @@ test('si la ROM falla al leer el mapa actual, se vuelve a intentar', async () =>
   expect((await read(wild)).groups).toHaveLength(1);
 });
 
+const parseMap = (packed: Uint8Array) => {
+  const file = openMapFile(packed);
+  return file && tableGroups(file);
+};
+
 test('una tabla cortada o con niveles que no pueden ser no se lee', () => {
   const grass = (min: number, max: number) => mapFile({ grass: { kind: 1, slots: times(12, [659, min, max] as const) } });
   expect(parseMap(grass(2, 4))).toHaveLength(1);
@@ -129,4 +135,45 @@ test('si la ROM falla, null, y se vuelve a intentar', async () => {
   expect(await wild.all!()).toBeNull();
   rom.broken = false;
   expect(await wild.all!()).toHaveLength(1);
+});
+
+/** Un arbusto, una sombra en el suelo y uno que cae del techo: cada uno con su lista. */
+const BUSH = { model: 0x2002, movement: 9 };
+const SKY = { model: 0x2005, movement: 9 };
+const CEILING = { model: 0x2006, movement: 9 };
+const AMBUSHES = { 'DllField.cro': fieldModule({ 0: [[543, 10, 40], [543, 11, 20], [543, 12, 20], [659, 10, 10], [659, 11, 5], [659, 12, 5]], 27: [[22, 57, 100]], 61: [[168, 44, 100]] }) };
+
+test('los de arbustos, sombras y techos: la lista que dice cada uno, una vez por método, detrás de los de la tabla', async () => {
+  const characters = [{ model: 3 }, { ...SKY, param: 27 }, { ...BUSH, param: 0 }, { ...BUSH, param: 0 }, { ...CEILING, param: 61 }];
+  const { wild } = open(romWith({ 259: mapFile({ grass: { kind: 1, slots: LAND } }, characters) }, AMBUSHES));
+  const { groups } = await read(wild);
+  expect(groups.map((g) => g.method)).toEqual(['grass', 'bush', 'ceiling', 'sky-shadow']);
+  expect(groups[1].mons).toEqual([
+    { species: 543, min: 10, max: 12, chance: 80, items: [] },
+    { species: 659, min: 10, max: 12, chance: 20, items: [{ item: 7, chance: 50 }, { item: 8, chance: 5 }] },
+  ]);
+  expect(groups.slice(2).map((g) => g.mons.map((m) => [m.species, m.min]))).toEqual([[[168, 44]], [[22, 57]]]);
+});
+
+test('un personaje con el mismo aspecto que no está al acecho no cuenta: el ave legendaria', async () => {
+  const { wild } = open(romWith({ 259: mapFile({}, [{ ...CEILING, movement: 0 }]) }, AMBUSHES));
+  expect((await read(wild)).groups).toEqual([]);
+});
+
+test('si la lista de una emboscada no cuadra, no se enseña nada de ese mapa', async () => {
+  for (const [slots, param] of [[[[543, 10, 40]], 0], [[[722, 10, 100]], 0], [[[543, 0, 100]], 0], [[[543, 10, 100]], 62]] as const) {
+    const { wild } = open(romWith({ 259: mapFile({}, [{ ...BUSH, param }]) }, { 'DllField.cro': fieldModule({ 0: slots }) }));
+    wild.here();
+    await new Promise((r) => setTimeout(r, 30));
+    expect(wild.here(), `${slots}`).toEqual({ unavailable: true, reason: 'No se pueden leer los salvajes de este mapa' });
+  }
+});
+
+test('los cubos de basura: cuántas veces traen un Pokémon, y los que solo salen un día de la semana', async () => {
+  const areas = await open(romWith({ 318: mapFile(), 349: mapFile() })).wild.all!();
+  const short = areas?.map((a) => [a.mapId, a.groups.map((g) => [g.method, g.rate, g.weekday, g.mons.map((m) => [m.species, m.min, m.max, m.chance])])]);
+  expect(short).toEqual([
+    [318, [['trash-can', 40, undefined, [[569, 46, 50, 100]]], ['trash-can', 40, 4, [[354, 46, 50, 100]]]]],
+    [349, [['trash-can', 40, undefined, [[568, 35, 35, 90], [569, 36, 38, 10]]], ['trash-can', 40, 2, [[479, 38, 38, 100]]]]],
+  ]);
 });

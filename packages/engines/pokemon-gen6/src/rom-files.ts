@@ -5,6 +5,8 @@ import { openGarc, romFiles } from '@ss-link/system-3ds';
 export interface RomStore {
   /** Un archivo de un paquete, o null si no lo hay. Rechaza si falla la lectura. */
   file(archive: string, index: number): Promise<Uint8Array | null>;
+  /** Un trozo de un archivo suelto, o null si no está entero. Rechaza si falla la lectura. */
+  part(path: string, at: number, length: number): Promise<Uint8Array | null>;
   /** Lee una vez, y comparte la lectura en curso. Nunca rechaza: un fallo de lectura es null y se reintenta. */
   once<T>(key: string, load: () => Promise<T | null>): Promise<T | null>;
 }
@@ -20,14 +22,20 @@ export function romStore(rom: RomReader): RomStore {
     value.catch(() => known.delete(key));
     return value;
   };
+  const open = async (path: string) => (await remember('archivos', () => romFiles(rom)))?.open(path) ?? null;
   return {
     async file(archive, index) {
       const garc = await remember(`paquete ${archive}`, async () => {
-        const file = (await remember('archivos', () => romFiles(rom)))?.open(archive);
+        const file = await open(archive);
         return file ? openGarc(file) : null;
       });
       return garc?.file(index) ?? null;
     },
+    part: (path, at, length) =>
+      remember(`trozo ${path} ${at}`, async () => {
+        const bytes = await (await open(path))?.read(at, length);
+        return bytes?.length === length ? bytes : null;
+      }),
     once: (key, load) => remember(key, load).catch(() => null),
   };
 }

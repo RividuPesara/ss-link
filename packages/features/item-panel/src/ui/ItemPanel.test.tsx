@@ -41,6 +41,13 @@ test('un grupo por clase con los que quedan, el nombre del juego y a cuántos pa
   expect(rows('Regalos')).toEqual(['Piedra Lunar ×2regalo']);
 });
 
+test('el movimiento de una MT es el de su generación', () => {
+  const { send } = show([item({ item: 336 })]); // la MT09
+  expect(rows('En el suelo')).toEqual(['MT09: Semilladoraaquí']);
+  send({ t: 'names', moves: null, abilities: null, items: null, generation: 6 });
+  expect(rows('En el suelo')).toEqual(['MT09: Carga Tóxicaaquí']);
+});
+
 test('primero los que quedan y, de ellos, el más cercano; los que no se sabe dónde están, al final', () => {
   show([item({ item: 1, taken: true }), item({ item: 2, x: null, y: null }), item({ item: 3, x: 30 }), item({ item: 4, x: 11 })]);
   expect(rows('En el suelo').map((r) => r?.replace(/\d+ pasos?.*/, ''))).toEqual(['Poké Ball', 'Super Ball', 'Ultra Ball', 'Master Ballcogido']);

@@ -6,7 +6,7 @@ export * from './difficulty';
 export * from './ev-yield';
 export * from './exp';
 export * from './family';
-export * from './gen4/machines';
+export * from './machines';
 export * from './gen4/msg';
 export * from './gen4/party';
 export * from './gen4/pk4';

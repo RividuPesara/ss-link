@@ -9,9 +9,12 @@ import { bySpecies, canSearch, hereFirst, type Hit, searchAreas } from './search
 /** Un método, una variante o un momento de un juego que esta versión de la app aún no conoce (ADR 0060). */
 const methodName = (t: Texts, m: WildMethod): string => (Object.hasOwn(t.methods, m) ? t.methods[m] : t.other);
 const variantName = (t: Texts, v: WildVariant): string => (Object.hasOwn(t.variants, v) ? t.variants[v] : t.other);
-/** El método y, si solo es lo que cambia algo del juego, qué lo cambia y si es hoy. Si sale en lugar de otro, cuántas veces. */
-const groupName = (t: Texts, { method, variant, active, rate }: WildGroup): string =>
-  rate !== undefined ? `${methodName(t, method)} (${t.percent(`${rate}`)})` : variant ? `${methodName(t, method)} · ${variantName(t, variant)}${active === undefined ? '' : ` ${active ? t.today : t.notToday}`}` : methodName(t, method);
+/** El método y, si solo es lo que cambia algo del juego, qué lo cambia y si es hoy; o qué día sale. Si no sale siempre, cuántas veces. */
+const groupName = (t: Texts, { method, variant, active, rate, weekday }: Omit<WildGroup, 'mons'>): string => {
+  const today = active === undefined ? '' : ` ${active ? t.today : t.notToday}`;
+  const name = [methodName(t, method), variant && `${variantName(t, variant)}${today}`, weekday !== undefined && t.weekdays[weekday]].filter(Boolean).join(' · ');
+  return rate === undefined ? name : `${name} (${t.percent(`${rate}`)})`;
+};
 const periodName = (t: Texts, p: WildPeriod): string | null => (Object.hasOwn(t.periods, p) ? t.periods[p] : null);
 
 const lookOf = (species: number): MonLook => ({ species, form: 0, egg: false });
@@ -22,11 +25,11 @@ const MAX_PLACES = 40;
 /** Cuántos sprites asoman en un método plegado. */
 const PEEK = 6;
 /** Dónde sale lo encontrado: el método, lo que lo cambia y, si no es siempre, las franjas. */
-const hitWhere = (t: Texts, { method, variant, rate, periods }: Hit): string =>
-  [groupName(t, { method, variant, rate, mons: [] }), ...(periods ?? []).map((p) => periodName(t, p))].filter(Boolean).join(' · ');
+const hitWhere = (t: Texts, { method, variant, rate, weekday, periods }: Hit): string =>
+  [groupName(t, { method, variant, rate, weekday }), ...(periods ?? []).map((p) => periodName(t, p))].filter(Boolean).join(' · ');
 /** Cada fila, para saber cuál está abierta: otro sitio u otro método es otra fila. */
-const rowKey = (place: string | null, { method, variant, active }: Pick<WildGroup, 'method' | 'variant' | 'active'>, species: number) =>
-  [place, method, variant, active, species].join('/');
+const rowKey = (place: string | null, { method, variant, active, weekday }: Pick<WildGroup, 'method' | 'variant' | 'active' | 'weekday'>, species: number) =>
+  [place, method, variant, active, weekday, species].join('/');
 /** Con decimales solo si los tiene: un enjambre deja a los demás en fracciones. */
 const percent = (locale: Locale, min: number, max = min) => texts[locale].percent(`${min === max ? '' : `${min.toLocaleString(locale)}–`}${max.toLocaleString(locale)}`);
 

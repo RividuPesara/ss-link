@@ -3,7 +3,7 @@
 import { type Memory, unavailable, type Unavailable } from '@ss-link/core';
 import { MAX_SPECIES_GEN6, Party6, type Pokedex, type PartyReader, type PositionReader } from '@ss-link/family-pokemon';
 import { loadedModules, moduleSegment } from '@ss-link/system-3ds';
-import { archives, program, streets } from './game';
+import { archives, mapItems, program, streets } from './game';
 import type { Texts } from './texts';
 import type { GameVersion } from './versions';
 
@@ -40,6 +40,15 @@ export function readLanguage(game: Game): number | null {
   const data = typeof at === 'number' && follow(game, at + program.gameData);
   const language = data && bytes(game, data + program.language, 1)?.[0];
   return language && language in archives.messages ? language : null;
+}
+
+/** Si una marca de la partida está puesta, o null si no se pueden leer. */
+export function flagReader(game: Game): ((flag: number) => boolean) | null {
+  const { at, count } = mapItems.flags;
+  const context = running(game);
+  const data = typeof context === 'number' && follow(game, context + program.gameData);
+  const flags = data && bytes(game, data + at, count >> 3);
+  return flags ? (flag) => flag < count && (flags[flag >> 3] & (1 << (flag & 7))) !== 0 : null;
 }
 
 // Zukan6XY de PKHeX. El juego distingue los traídos de generaciones anteriores.

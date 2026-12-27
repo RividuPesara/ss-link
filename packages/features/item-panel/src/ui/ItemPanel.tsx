@@ -68,7 +68,7 @@ export function ItemPanel({ channel, locale, shows }: { channel: UiChannel<ItemP
   if (!msg || 'reason' in msg || msg.items.length === 0) return null;
   const { items, at } = msg;
   const nameOf = ({ item, count }: MapItem): string => {
-    const move = machineMove(item);
+    const move = machineMove(item, names.generation);
     const moveName = move === null ? null : names.move(move);
     return `${names.item(item) ?? `#${item}`}${moveName ? `: ${moveName}` : ''}${count > 1 ? ` ×${count}` : ''}`;
   };

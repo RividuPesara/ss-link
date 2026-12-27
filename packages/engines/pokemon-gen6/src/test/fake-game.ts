@@ -38,6 +38,9 @@ export class FakeGame {
     this.w32(CONTEXT + 0x14, PARTY);
     this.party([rawPk6()]);
     this.language(7);
+    this.put(GAME_DATA + 0x1343c, new Uint8Array(0x1a0));
+    // Los ocultos, que están en el programa: ninguno en los mapas de las pruebas.
+    this.put(version.hiddenItems, Array.from({ length: 151 }, (_, i) => [i, 0, i + 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 128, 0]).flat());
     this.modules('DllField');
     this.place({ map: 259, x: 459, y: 467 });
   }
@@ -71,6 +74,12 @@ export class FakeGame {
 
   /** El idioma de la partida; 7 es español. */
   language = (n: number) => this.put(GAME_DATA + 0x129dd, [n]);
+
+  /** Una marca de la partida, puesta. */
+  flag(n: number) {
+    const at = GAME_DATA + 0x1343c + (n >> 3);
+    this.put(at, [(this.pages.get(at >>> 12)?.[at & 0xfff] ?? 0) | (1 << (n & 7))]);
+  }
 
   /** Las piezas del programa que hay cargadas, en una lista enlazada que empieza por la fija. */
   modules(...names: string[]) {

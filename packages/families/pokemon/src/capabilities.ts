@@ -508,12 +508,14 @@ export type WildPeriod = 'morning' | 'day' | 'night' | 'spring' | 'summer' | 'au
  * nombre genérico para un método que no conozca. Los de la segunda línea son de Blanco y Negro: la hierba oscura, donde pueden
  * salir de dos en dos, y los sitios que aparecen un momento (la hierba que se mueve, el polvo de las cuevas, la sombra de
  * los puentes y las ondas del agua, con Surf o con la caña). Los de la tercera, de X e Y: las flores de cada color, el terreno
- * difícil (hierba alta, pantano, arena o nieve) y las hordas.
+ * difícil (hierba alta, pantano, arena o nieve), las hordas y, fuera de las tablas, los que están al acecho en un arbusto, en el
+ * techo o en el cielo, y los de los cubos de basura.
  */
 export type WildMethod =
   | 'grass' | 'surf' | 'rock-smash' | 'old-rod' | 'good-rod' | 'super-rod'
   | 'dark-grass' | 'shaking-grass' | 'dust-cloud' | 'bridge-shadow' | 'rippling-surf' | 'rippling-rod'
-  | 'yellow-flowers' | 'purple-flowers' | 'red-flowers' | 'rough-terrain' | 'horde';
+  | 'yellow-flowers' | 'purple-flowers' | 'red-flowers' | 'rough-terrain' | 'horde'
+  | 'bush' | 'ceiling' | 'sky-shadow' | 'trash-can';
 
 /** Un objeto que puede llevar un salvaje: su número en el juego y la probabilidad, en tanto por ciento. */
 export interface WildItem {
@@ -548,8 +550,13 @@ export interface WildGroup {
   variant?: WildVariant;
   /** Solo con `variant`, si se sabe: está pasando ahora en la partida. */
   active?: boolean;
-  /** Solo si sale en lugar de otro grupo, como una horda: cuántas veces, en tanto por ciento, de cada encuentro. */
+  /**
+   * Solo si no sale siempre con ese método: cuántas veces, en tanto por ciento. Una horda sale en lugar de otro grupo; un cubo
+   * de basura, si no trae un Pokémon, trae un objeto.
+   */
   rate?: number;
+  /** Solo si únicamente sale un día de la semana: 0 es domingo, como en `Date`. Lo de los demás días va en su propio grupo. */
+  weekday?: number;
   /** De más a menos probable. */
   mons: WildMon[];
 }

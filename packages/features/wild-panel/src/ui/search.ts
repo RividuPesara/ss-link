@@ -6,8 +6,10 @@ export interface Hit {
   species: number;
   method: WildMethod;
   variant: WildVariant | undefined;
-  /** Solo si sale en lugar de otro grupo, como una horda: cuántas veces, en tanto por ciento. */
+  /** Solo si no sale siempre, como una horda o un cubo de basura: cuántas veces, en tanto por ciento. */
   rate?: number;
+  /** Solo si únicamente sale ese día de la semana (0, domingo). */
+  weekday?: number;
   /** Solo en esas franjas; null si sale siempre. */
   periods: WildPeriod[] | null;
   min: number;
@@ -81,15 +83,15 @@ export function searchAreas(areas: readonly NamedArea[], query: string, itemName
   return [...places].map(([place, hits]) => ({ place, hits: [...hits.values()].sort((a, b) => odds(b) - odds(a)) })).sort((a, b) => best(b) - best(a));
 }
 
-const keyOf = ({ species, method, variant }: Pick<Hit, 'species' | 'method' | 'variant'>) => `${species}/${method}/${variant ?? ''}`;
+const keyOf = ({ species, method, variant, weekday }: Pick<Hit, 'species' | 'method' | 'variant' | 'weekday'>) => `${species}/${method}/${variant ?? ''}/${weekday ?? ''}`;
 
 /** Lo buscado en un mapa. Lo que sale en todas las franjas de un método sale siempre. */
 function areaHits(groups: NamedArea['groups'], isWanted: (species: number, items: WildItem[]) => boolean): Hit[] {
   const hits = new Map<string, Hit>();
-  for (const { method, variant, rate, period, mons } of groups) {
+  for (const { method, variant, rate, weekday, period, mons } of groups) {
     for (const { species, min, max, chance, items } of mons) {
       if (!isWanted(species, items)) continue;
-      const hit: Hit = { species, method, variant, ...(rate !== undefined && { rate }), periods: period ? [period] : null, min, max, chance: [chance, chance], items };
+      const hit: Hit = { species, method, variant, ...(rate !== undefined && { rate }), ...(weekday !== undefined && { weekday }), periods: period ? [period] : null, min, max, chance: [chance, chance], items };
       const seen = hits.get(keyOf(hit));
       hits.set(keyOf(hit), seen ? join(seen, hit) : hit);
     }

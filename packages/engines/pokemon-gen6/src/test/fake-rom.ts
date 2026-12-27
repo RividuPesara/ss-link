@@ -27,14 +27,34 @@ type Slot = readonly [species: number, min: number, max?: number, form?: number]
 /** Dónde empieza cada grupo de la tabla, en huecos, y el byte de la cabecera que dice si lo hay. */
 const GROUPS = { grass: [0, 0], yellow: [12, 1], purple: [24, 2], red: [36, 3], rough: [48, 4], surf: [60, 5], rock: [65, 6], oldRod: [70, 7], goodRod: [73, 8], superRod: [76, 9], horde: [79, 10] } as const;
 
-/** El archivo de un mapa, comprimido: solo lleva algo en el apartado de los salvajes. Sin grupos, no tiene tabla. */
-export function mapFile(groups: Partial<Record<keyof typeof GROUPS, { kind: number; slots: readonly Slot[] }>> = {}): Uint8Array {
+/** Un personaje del mapa: su modelo, cómo se mueve, su dato (de una emboscada, el número de su lista), la marca que lo esconde y su guion. */
+export type Character = { model: number; movement?: number; param?: number; flag?: number; script?: number; x?: number; y?: number };
+export type Sign = { script: number; x: number; y: number };
+
+/** El archivo de un mapa, comprimido: lleva algo en el apartado de los salvajes y en el de los personajes. Sin grupos, no tiene tabla. */
+export function mapFile(groups: Partial<Record<keyof typeof GROUPS, { kind: number; slots: readonly Slot[] }>> = {}, characters: readonly Character[] = [], { signs = [], script = EMPTY }: { signs?: readonly Sign[]; script?: Uint8Array } = {}): Uint8Array {
   const has = Object.keys(groups).length > 0;
-  const [at, size] = [0x30, has ? 0x188 : 0];
+  /** Delante de los personajes van los carteles, que miden otra cosa: siempre hay uno, sin nada. */
+  const board = [{ script: 0, x: 0, y: 0 }, ...signs];
+  const people = 12 + board.length * 0x14;
+  const [events, eventsSize] = [0x20, people + characters.length * 0x30];
+  const scripts = events + eventsSize;
+  const [at, size] = [scripts + script.length, has ? 0x188 : 0];
   const file = new Uint8Array(at + size + 4);
   const view = new DataView(file.buffer);
   view.setUint32(0, 0x00044f5a, true);
-  [0x18, 0x20, 0x28, at, at + size].forEach((offset, i) => view.setUint32(4 + i * 4, offset, true));
+  [0x18, events, scripts, at, at + size].forEach((offset, i) => view.setUint32(4 + i * 4, offset, true));
+  view.setUint32(events, eventsSize - 4, true);
+  file.set([board.length, characters.length], events + 4);
+  file.set(script, scripts);
+  board.forEach((sign, i) => [sign.script, 0, 0, 0, sign.x, sign.y].forEach((v, j) => view.setUint16(events + 12 + i * 0x14 + j * 2, v, true)));
+  characters.forEach(({ model, movement = 0, param = 0, flag = 0, script = 0, x = 0, y = 0 }, i) => {
+    const character = events + people + i * 0x30;
+    for (const [field, value] of [[0x08, flag], [0x0a, script], [0x28, x], [0x2a, y]]) view.setUint16(character + field, value, true);
+    view.setUint16(character + 0x02, model, true);
+    view.setUint16(character + 0x06, movement, true);
+    view.setUint16(character + 0x12, param, true);
+  });
   for (const [name, { kind, slots }] of Object.entries(groups)) {
     const [from, head] = GROUPS[name as keyof typeof GROUPS];
     file[at + head] = kind;
@@ -45,6 +65,19 @@ export function mapFile(groups: Partial<Record<keyof typeof GROUPS, { kind: numb
     });
   }
   return lz11File(file);
+}
+
+/** `DllField`, con las listas de las emboscadas en su sitio: las que no se dan están vacías. */
+export function fieldModule(lists: Record<number, readonly (readonly [species: number, level: number, chance: number])[]>): Uint8Array {
+  const [at, size, count] = [0xf40d0, 60, 62];
+  const file = new Uint8Array(at + size * count);
+  const view = new DataView(file.buffer);
+  for (const [n, slots] of Object.entries(lists))
+    slots.forEach(([species, level, chance], i) => {
+      view.setUint32(at + Number(n) * size + i * 8, species, true);
+      file.set([level, chance], at + Number(n) * size + i * 8 + 4);
+    });
+  return file;
 }
 
 /** Un icono de 40×30 lleno de un color, que lleva en el rojo su número: así se sabe cuál se ha dibujado. */

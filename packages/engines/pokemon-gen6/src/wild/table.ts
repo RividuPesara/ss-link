@@ -1,10 +1,8 @@
 // La tabla de salvajes que lleva dentro cada mapa de la ROM (ADR 0060): qué sale con cada método y cuánto. Los grupos, según
 // pk3DS; las probabilidades y qué hace la cabecera, del código del juego (`DllField`, `0x719D5C`, `0x71A3C4` y `0x72856C`).
 import { MAX_SPECIES_GEN6, type WildGroup, type WildMethod, type WildMon } from '@ss-link/family-pokemon';
-import { lz11 } from '@ss-link/system-3ds';
+import type { MapFile } from '../map-file';
 
-/** En el archivo del mapa, dónde empieza la tabla y dónde acaba; delante de ella hay otros 16 bytes, que son su cabecera. */
-const FILE = { magic: 0x4f5a, start: 0x10, end: 0x14 } as const;
 /** Un byte por grupo, a 0 si no lo hay; en el de las hordas, cuántas salen por cada cien encuentros. Detrás, los huecos. */
 const TABLE = { hordeRate: 10, slots: 0x10, size: 0x188 } as const;
 
@@ -31,18 +29,14 @@ const GROUPS: readonly { method: WildMethod; head: number; from: number; chances
   { method: 'super-rod', head: 9, from: 76, chances: ROD },
 ];
 
-/** Los salvajes de un mapa, sin lo que llevan; vacío si no tiene tabla. Null si no cuadra. */
-export function parseMap(packed: Uint8Array): WildGroup[] | null {
-  const file = lz11(packed);
-  if (!file || file.length < FILE.end + 4) return null;
-  const view = new DataView(file.buffer, file.byteOffset, file.byteLength);
-  const [start, end] = [view.getUint32(FILE.start, true), view.getUint32(FILE.end, true)];
-  if (view.getUint16(0, true) !== FILE.magic || start > end || end > file.length) return null;
-  if (end - start < TABLE.size) return [];
+/** Los de la tabla de un mapa, sin lo que llevan; vacío si no tiene. Null si no cuadra. */
+export function tableGroups({ wild }: MapFile): WildGroup[] | null {
+  if (wild.length < TABLE.size) return [];
+  const view = new DataView(wild.buffer, wild.byteOffset, wild.byteLength);
 
   const groups: WildGroup[] = [];
   for (const { method, head, from, chances } of GROUPS) {
-    const kind = file[start + head];
+    const kind = wild[head];
     if (!kind) continue;
     const horde = method === 'horde';
     const each = horde ? HORDE_SIZE : 1;
@@ -51,10 +45,10 @@ export function parseMap(packed: Uint8Array): WildGroup[] | null {
       /** En una horda, una especie cuenta una vez aunque salgan cinco. */
       const counted = new Set<number>();
       for (let j = 0; j < each; j++) {
-        const at = start + TABLE.slots + (from + i * each + j) * 4;
+        const at = TABLE.slots + (from + i * each + j) * 4;
         // La especie en 11 bits, con su forma encima, y sus niveles.
         const species = view.getUint16(at, true) & 0x7ff;
-        const [min, max] = [file[at + 2], file[at + 3]];
+        const [min, max] = [wild[at + 2], wild[at + 3]];
         if (!species || species > MAX_SPECIES_GEN6 || !min || min > max || max > 100) return null;
         const seen = mons.get(species) ?? { species, min, max, chance: 0, items: [] };
         mons.set(species, seen);

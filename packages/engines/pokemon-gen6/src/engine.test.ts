@@ -32,7 +32,7 @@ describe('identificación (ADR 0008)', () => {
 
   test('una dirección mal escrita en los datos de una versión no pasa', () => {
     const { gameId, gameCode } = loadVersions()[0];
-    const raw = { id: 'v', label: 'V', sha1: 'ABC', gameId, gameCode, gamePointer: '0x1', modulesPointer: '0x2', gameDataClass: '0x3', pokemonClass: '0x4', characterClass: '0x5', loopSite: '0x6', loopStep: '0x7' };
+    const raw = { id: 'v', label: 'V', sha1: 'ABC', number: 24, gameId, gameCode, gamePointer: '0x1', modulesPointer: '0x2', gameDataClass: '0x3', pokemonClass: '0x4', characterClass: '0x5', loopSite: '0x6', loopStep: '0x7', hiddenItems: '0x8', trashLists: '0x9' };
     expect(parseVersions([raw])[0]).toMatchObject({ sha1: 'abc', gamePointer: 1 });
     expect(() => parseVersions([{ ...raw, modulesPointer: '' }])).toThrow(/modulesPointer/);
     expect(() => parseVersions([{ ...raw, gameCode: 'AAAA' }])).toThrow(/gameId/);

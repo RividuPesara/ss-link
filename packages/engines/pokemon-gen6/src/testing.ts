@@ -1,7 +1,7 @@
 // Ayudas de tools/ (ADR 0003).
 import type { Memory } from '@ss-link/core';
 import { crc16 } from '@ss-link/family-pokemon';
-import { saveFile, streets } from './game';
+import { saveFile, streets, trashCans } from './game';
 import { type MapCharacter, readField } from './overworld/field';
 import { isOurs } from './overworld/overworld';
 import { texts } from './texts';
@@ -23,6 +23,30 @@ export function savedOnStreet(saved: Uint8Array): Uint8Array {
   v.setUint16(table + 4 + place.id * entrySize + 6, crc16(out.subarray(place.at, place.at + place.size)), true);
   return out;
 }
+
+const HOLE = { size: 16, count: 6, level: 8, upTo: 12 } as const;
+/** Las listas de los cubos de basura en la memoria del juego, para compararlas con las copiadas en `trashCans`. */
+export const trashLists = {
+  address: loadVersions()[0].trashLists,
+  length: HOLE.size * HOLE.count * Object.values(trashCans.maps).flat().length,
+  /** Las listas que no son iguales, por su número. */
+  different(raw: Uint8Array): number[] {
+    const v = new DataView(raw.buffer, raw.byteOffset, raw.byteLength);
+    return Object.values(trashCans.maps).flatMap((lists) => lists ?? []).flatMap(({ list, mons }) => {
+      const found = new Map<number, { species: number; min: number; max: number; chance: number }>();
+      let before = 0;
+      for (let i = 0; i < HOLE.count; i++) {
+        const at = (list * HOLE.count + i) * HOLE.size;
+        const [species, level, upTo] = [0, HOLE.level, HOLE.upTo].map((o) => v.getUint32(at + o, true));
+        if (!species || upTo <= before) continue; // los de detrás del cien no salen nunca
+        const seen = found.get(species) ?? { species, min: level, max: level, chance: 0 };
+        found.set(species, { species, min: Math.min(seen.min, level), max: Math.max(seen.max, level), chance: seen.chance + upTo - before });
+        before = upTo;
+      }
+      return JSON.stringify([...found.values()].sort((a, b) => b.chance - a.chance)) === JSON.stringify(mons) ? [] : [list];
+    });
+  },
+};
 
 const battle = { ausente: 'Faltan las órdenes para preparar combates en Pokémon X e Y' };
 const map = { ausente: 'Falta preparar el mapa y sus personajes en Pokémon X e Y' };

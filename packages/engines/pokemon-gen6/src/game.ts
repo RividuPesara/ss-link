@@ -169,3 +169,40 @@ export const archives = {
   /** Los iconos. Cuál es el de cada Pokémon lo dice el código del juego (`0x0053EA98`): está copiado en `icons.json`. */
   icons: 'a/0/9/3',
 } as const;
+
+/** Las listas de los que están al acecho (arbustos, sombras y techos): cada una, siete huecos con especie, nivel y tanto por ciento. */
+export const ambushes = { file: 'DllField.cro', at: 0xf40d0, count: 62, size: 60, holes: 7 } as const;
+
+/**
+ * Los cubos de basura, por mapa: la Aldea Pokémon y el Hotel Desolación. Se rellenan cada día, y los que llevan `weekday`
+ * (0, domingo), solo ese. `rate`: cuántas veces traen un Pokémon y no un objeto. Están copiados del código (`0x003B4C14`), que
+ * en la ROM va comprimido; `n3ds` los compara con las listas que hay en la memoria (`GameVersion.trashLists`).
+ */
+export const trashCans: {
+  rate: number;
+  maps: Partial<Record<number, readonly { list: number; weekday?: number; mons: readonly { species: number; min: number; max: number; chance: number }[] }[]>>;
+} = {
+  rate: 40,
+  maps: {
+    318: [
+      { list: 0, mons: [{ species: 569, min: 46, max: 50, chance: 100 }] },
+      { list: 1, weekday: 4, mons: [{ species: 354, min: 46, max: 50, chance: 100 }] },
+    ],
+    349: [
+      { list: 2, mons: [{ species: 568, min: 35, max: 35, chance: 90 }, { species: 569, min: 36, max: 38, chance: 10 }] },
+      { list: 3, weekday: 2, mons: [{ species: 479, min: 38, max: 38, chance: 100 }] },
+    ],
+  },
+};
+
+/** De dónde sale cada objeto del mapa, y cómo se sabe si ya se tiene. */
+export const mapItems = {
+  /** Los guiones comunes que dan los del suelo y los ocultos. Qué dan va en sus datos, desde `firstCell`: el objeto, cuántos y su número. */
+  common: { archive: 'a/0/3/1', ground: 17, hidden: 26, firstCell: 9, groundScripts: 7000 },
+  /** Dónde está cada oculto: una lista del programa (`GameVersion.hiddenItems`). Su `flag` cuenta desde `flags.hidden`. */
+  hidden: { count: 151, size: 14, fields: { number: 0, flag: 2, x: 4, y: 8, map: 10 } },
+  /** El brillo de una megapiedra: no la da nadie, se coge del suelo. */
+  megaStoneModel: 0x2042,
+  /** Las marcas de la partida, de un bit, en los datos de la partida. Las primeras son de un momento, y las de `daily` se borran cada día. */
+  flags: { at: 0x1343c, count: 0xd00, temporary: 100, daily: { from: 2960, to: 3120 }, hidden: 1100 },
+} as const;
