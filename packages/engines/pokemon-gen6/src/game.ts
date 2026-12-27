@@ -99,7 +99,7 @@ export const program = {
     /** El modelo que lleva el jugador. */
     looks: { 2: 'boy', 1: 'girl' } as Partial<Record<number, 'boy' | 'girl'>>,
     /**
-     * Con qué modelo se ve a un amigo: Xavier y Serena como rivales, sin gorro. Los del jugador no valen: su ropa ocupa
+     * Con qué modelo se ve a un amigo: Calem y Serena como rivales, sin gorro. Los del jugador no valen: su ropa ocupa
      * 2,35 MB por cada conjunto distinto, y con dos el juego se queda sin memoria y se para.
      */
     models: { boy: 147, girl: 148 },

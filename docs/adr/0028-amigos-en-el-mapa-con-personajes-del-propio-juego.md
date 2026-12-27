@@ -42,7 +42,7 @@ El usuario quiere ver a los demás jugadores de la sala andando por su mapa, com
 
 **El motor de la 6.ª** (`packages/engines/pokemon-gen6/src/overworld/`) sigue al de la 5.ª: los amigos siguen en el mapa mientras se guarda, con la marca del juego que los deja fuera de la partida, puesta en la misma llamada que los crea. Cambia esto:
 
-- **Llevan los modelos de Kalm (Calem) y Serena como rivales** (147 y 148), que son los del aspecto de fábrica sin sombrero. Los del jugador se montan por piezas con su ropa y ocupan mucho más.
+- **Llevan los modelos de Calem y Serena como rivales** (147 y 148), que son los del aspecto de fábrica sin sombrero. Los del jugador se montan por piezas con su ropa y ocupan mucho más.
 - **Los modelos se piden al crear a cada uno**, y eso gasta memoria del juego: antes se comprueba que cabe uno más, y se dejan siempre seis huecos de personaje para los suyos.
 - **No se usa la función que quita a un personaje y descarga su modelo**: lo descarga cuando aún se está dibujando, y con uno pedido así el juego se cuelga. Se usa la que solo quita al personaje. Lo mismo hace el juego con los de una zona al pasar andando a otra, así que los nuestros llevan la marca de los que se quedan.
 - **Al volver de un combate siguen, pero sin modelo**, porque el juego solo carga los de los suyos. Se quitan y se hacen otra vez.
