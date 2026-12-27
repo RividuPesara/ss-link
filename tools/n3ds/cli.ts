@@ -8,7 +8,7 @@
 // Las capturas llevan dibujos del juego: no las subas al repositorio.
 import { openEmulator } from '@ss-link/adapter-libretro-desktop';
 import { identifyRom, isUnavailable, MEMORY, PortRegistry, ROM, startSession, type VideoFrame } from '@ss-link/core';
-import { abilityName, GAME_TEXT, lookOf, moveName, type NameKind, PARTY, POSITION, speciesName, SPRITES } from '@ss-link/family-pokemon';
+import { abilityName, GAME_TEXT, LEARNSETS, POKEDEX, lookOf, moveName, type NameKind, PARTY, POSITION, speciesName, SPRITES } from '@ss-link/family-pokemon';
 import { n3dsSystem } from '@ss-link/system-3ds';
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -198,6 +198,20 @@ async function main(): Promise<void> {
   }
   const place = start && (await text.place?.(start.mapId));
   check(!!place, `sitio: ${where(start)} → «${place}»`);
+
+  const dex = game.cap.get(POKEDEX);
+  if (isUnavailable(dex)) throw new Error(dex.reason);
+  const [caught, seen] = [dex.caught(), dex.seen()];
+  if (isUnavailable(caught) || isUnavailable(seen)) throw new Error('No se puede leer la Pokédex');
+  check(caught.size > 0 && [...caught].every((id) => seen.has(id)), `Pokédex: ${caught.size} capturados, ${seen.size} vistos`);
+  const lists = game.cap.get(LEARNSETS);
+  if (isUnavailable(lists)) throw new Error(lists.reason);
+  const bad: number[] = [];
+  for (let species = 1; species <= SPECIES; species++) {
+    const list = await lists.of(species, 0);
+    if (!list?.length || list.some((m) => !moves?.[m.id] || !m.description || !m.pp)) bad.push(species);
+  }
+  check(!bad.length, `movimientos por nivel de ${SPECIES} especies${bad.length ? ': faltan ' + bad.join(', ') : ''}`);
 
   const sprites = game.cap.get(SPRITES);
   if (isUnavailable(sprites)) throw new Error(sprites.reason);

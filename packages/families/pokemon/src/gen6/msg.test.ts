@@ -30,3 +30,7 @@ test('lo que no es un archivo de textos, o es de la 5.ª generación, es null', 
   other[good.length - 1] ^= 1;
   expect(decodeMessages6(other)).toBeNull();
 });
+
+test('las líneas de una descripción se separan con espacios', () => {
+  expect(decodeMessages6(encodeMessages6(['causar\nquemaduras']))).toEqual(['causar quemaduras']);
+});

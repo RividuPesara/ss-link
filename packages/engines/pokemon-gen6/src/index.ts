@@ -5,6 +5,7 @@ import {
 } from '@ss-link/family-pokemon';
 import { games } from './game';
 import { ENGINE_ID, identifyGen6 } from './identify';
+import { learnsets } from './learnsets';
 import { gameLanguage } from './language';
 import { partyReader, pokedex, positionReader, readLanguage } from './readers';
 import { spriteReader } from './sprites';
@@ -19,7 +20,7 @@ const versions = loadVersions();
 
 /** Lo que aún no hace este motor. */
 const NOT_YET = [
-  BATTLE, DUO_BATTLE, EXP_SHARE, FRIEND_INTERACTION, INSTANT_TEXT, LEARNSETS, LEVEL_CAP, MAP_ITEMS, ON_SCREEN, OVERWORLD, PARTY_CARE,
+  BATTLE, DUO_BATTLE, EXP_SHARE, FRIEND_INTERACTION, INSTANT_TEXT, LEVEL_CAP, MAP_ITEMS, ON_SCREEN, OVERWORLD, PARTY_CARE,
   PLAYER_BATTLE, REMATCH, REPEL, STORY, WIDE_VIEW, WILD_ENCOUNTERS,
 ];
 
@@ -46,6 +47,7 @@ export const gen6Engine: EnginePlugin = {
       ctx.capabilities.provide(POKEDEX, 'version' in game ? pokedex(game) : game, 'engine'),
       ctx.capabilities.provide(POSITION, 'version' in game ? positionReader(game) : game, 'engine'),
       ctx.capabilities.provide(GAME_TEXT, 'unavailable' in rom ? rom : 'version' in game ? gameText(rom, language) : game, 'engine'),
+      ctx.capabilities.provide(LEARNSETS, 'unavailable' in rom ? rom : learnsets(rom, language), 'engine'),
       ctx.capabilities.provide(SPRITES, 'unavailable' in rom ? rom : spriteReader(rom), 'engine'),
       language,
       ...NOT_YET.map((key) => ctx.capabilities.provide<unknown>(key, unavailable(t.notYet), 'engine')),

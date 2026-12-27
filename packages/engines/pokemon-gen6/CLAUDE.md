@@ -13,6 +13,8 @@ Motor Pokémon (6.ª generación): X e Y (capa `engine`: depende de `core`, `fam
   - Al volver de un combate y en algunas escenas la copia está a cero un rato. El mapa 0 existe (el pueblo del principio): lo que se descarta es la posición.
   - Los exteriores comparten coordenadas de un mapa a otro; cada interior tiene las suyas.
 - `GAME_TEXT` (`text.ts`): la ROM trae un paquete de textos por idioma, y el de la partida está en los datos de la partida (`program.language`), a 0 hasta que el juego la carga. `gameLanguage` lo mira cada 30 fotogramas, y solo mientras alguien espere un nombre. Dónde está cada lista, en `game.ts` (`archives`), igual en X y en Y.
+- `POKEDEX`: en los datos de la partida, `+0x13654` (en el archivo, `0x15000`). Se comprueba la firma y se reúnen los cuatro grupos de vistos y las dos procedencias de los capturados. Comprobado en la Ruta 2, también al ver una especie nueva sin guardar.
+- `LEARNSETS`: la ficha personal da el índice de la primera forma con datos propios. Las 721 listas base y las 77 de formas se contrastaron con `personal_xy` y `lvlmove_xy.pkl` de PKHeX en los dos juegos. La descripción sale del archivo 15 del idioma de la partida.
 - `SPRITES` (`sprites.ts`): los iconos, de 40×30. El de cada especie, forma y hembra sale de una tabla del código del juego copiada en `icons.json`; el dibujo reflejado que también hay en ella no se usa.
 - Con el juego real, `pnpm --filter @ss-link/tools n3ds` comprueba todo esto, y `pnpm ready` lo pasa solo.
 - Lo demás está declarado como ausente (`NOT_YET`, en `index.ts`). Al hacer una capacidad, sácala de ahí.
