@@ -95,3 +95,30 @@ export const archives = {
   /** Los iconos. Cuál es el de cada Pokémon lo dice el código del juego (`0x0053EA98`): está copiado en `icons.json`. */
   icons: 'a/0/9/3',
 } as const;
+
+/** Las listas de los que están al acecho (arbustos, sombras y techos): cada una, siete huecos con especie, nivel y tanto por ciento. */
+export const ambushes = { file: 'DllField.cro', at: 0xf40d0, count: 62, size: 60, holes: 7 } as const;
+
+/**
+ * Los cubos de basura, por mapa: la Aldea Pokémon y el Hotel Desolación. Se rellenan cada día, y los que llevan `weekday`
+ * (0, domingo), solo ese. `rate`: cuántas veces traen un Pokémon y no un objeto. Están copiados del código (`0x003B4C14`), que
+ * en la ROM va comprimido; `n3ds` los compara con las listas que hay en la memoria, que empiezan en `lists`.
+ */
+export const trashCans: {
+  rate: number;
+  lists: number;
+  maps: Partial<Record<number, readonly { list: number; weekday?: number; mons: readonly { species: number; min: number; max: number; chance: number }[] }[]>>;
+} = {
+  rate: 40,
+  lists: 0x005449ec,
+  maps: {
+    318: [
+      { list: 0, mons: [{ species: 569, min: 46, max: 50, chance: 100 }] },
+      { list: 1, weekday: 4, mons: [{ species: 354, min: 46, max: 50, chance: 100 }] },
+    ],
+    349: [
+      { list: 2, mons: [{ species: 568, min: 35, max: 35, chance: 90 }, { species: 569, min: 36, max: 38, chance: 10 }] },
+      { list: 3, weekday: 2, mons: [{ species: 479, min: 38, max: 38, chance: 100 }] },
+    ],
+  },
+};

@@ -54,6 +54,11 @@ describe('searchAreas', () => {
     expect(bySpecies(found, null)[0].places.map((p) => p.place)).toEqual(['Ruta 2', 'Ruta 5']);
   });
 
+  test('lo que solo sale un día va aparte de lo de siempre, y dice cuál', () => {
+    const cans: NamedArea = { place: 'Aldea', groups: [{ method: 'trash-can', rate: 40, mons: [mon(PIDGEY, 100)] }, { method: 'trash-can', rate: 40, weekday: 4, mons: [mon(PIDGEY, 50)] }] };
+    expect(search([cans], 'pidgey')[0].hits.map((h) => [h.weekday, h.chance, h.periods])).toEqual([[undefined, [100, 100], null], [4, [50, 50], null]]);
+  });
+
   test('por objeto, los que lo llevan', () => {
     expect(search([ROUTE, cave(10, 8)], 'piedra lun').map((p) => p.hits.map((h) => h.species))).toEqual([[CLEFAIRY]]);
   });

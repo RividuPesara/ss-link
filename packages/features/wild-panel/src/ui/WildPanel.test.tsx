@@ -68,6 +68,14 @@ test('las hordas dicen cuántas veces salen en lugar de uno solo', () => {
   expect(screen.getAllByRole('button').map((h) => h.textContent)).toEqual(['Caña Vieja', 'Hordas (5 %)', 'Flores amarillas']);
 });
 
+test('los cubos de basura dicen cuántas veces traen un Pokémon y, si solo es un día, cuál', () => {
+  const { ch, send } = channel();
+  render(<WildPanel locale="es" channel={ch} shows={() => undefined} />);
+  const mons = [{ species: 569, min: 46, max: 50, chance: 100, items: [] }];
+  send({ ...ROUTE, groups: [...ROUTE.groups, { method: 'trash-can', rate: 40, mons }, { method: 'trash-can', rate: 40, weekday: 4, mons }] });
+  expect(screen.getAllByRole('button').map((h) => h.textContent)).toEqual(['Caña Vieja', 'Cubos de basura (40 %)', 'Cubos de basura · Los jueves (40 %)']);
+});
+
 test('lo que cambia unos huecos (enjambre, Pokéradar…) va aparte, y dice si es hoy', () => {
   const { ch, send } = channel();
   render(<WildPanel locale="es" channel={ch} shows={() => undefined} />);

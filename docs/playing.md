@@ -125,7 +125,7 @@ What works:
 
 - Playing and saving, with save states, speed from 0.5× to 5× if your PC keeps up, and 2× or 3× resolution. The left stick of your controller is the circle pad; on the keyboard, it's `I`, `J`, `K` and `L`.
 - «Tu equipo» (your team), with each Pokémon's icon, moves, ability, nature and stats, named as in your game. Click a Pokémon and open **Movimientos** to see what it learns by level, with descriptions in the language of your save. During battle, you can follow your team's current HP, see which Pokémon are on the field and inspect wild Pokémon, including hordes.
-- The wild Pokémon of the place you're in, with separate lists for grass, each flower color, Surf, Rock Smash, each rod and hordes (and how often a horde appears), and the search for the whole game. Pokémon that come out of bushes, shadows or trash cans, and the Friend Safari, aren't included.
+- The wild Pokémon of the place you're in, with separate lists for grass, each flower color, Surf, Rock Smash, each rod hordes (and how often one appears), rustling bushes, shadows, Pokémon that drop from the ceiling and trash cans (with the days some of them appear), and the search for the whole game. The Friend Safari isn't included.
 - The room, the chat, and the teams and locations of friends who also play X or Y. You can share a room with friends who play the DS games, but only to chat.
 
 What doesn't yet:

@@ -1,10 +1,12 @@
 // WILD_ENCOUNTERS (ADR 0060). Todo sale de la ROM; de la memoria, solo en qué mapa está el jugador.
 import { type RomReader, unavailable } from '@ss-link/core';
 import type { WildArea, WildEncounters, WildGroup, WildItem } from '@ss-link/family-pokemon';
-import { archives } from '../game';
+import { ambushes, archives } from '../game';
+import { mapCharacters, openMapFile } from '../map-file';
 import { type Game, whereIs } from '../readers';
 import { perMap, romStore } from '../rom-files';
-import { parseMap } from './table';
+import { ambushGroups, trashGroups } from './special';
+import { tableGroups } from './table';
 
 /** Lo que lleva un salvaje, en los datos de su especie: lo normal y lo raro. El tercer hueco está vacío en todas. */
 const HELD = { at: 0x0c, common: 50, rare: 5 };
@@ -29,9 +31,12 @@ export function wildEncounters(game: Game, rom: RomReader): WildEncounters {
   };
   /** Null si no se pueden leer. */
   const load = async (map: number): Promise<WildGroup[] | null> => {
-    const file = map < archives.maps.count ? await store.file(archives.maps.archive, map) : null;
-    const groups = file && parseMap(file);
-    if (!groups) return null;
+    const packed = map < archives.maps.count ? await store.file(archives.maps.archive, map) : null;
+    const file = packed && openMapFile(packed);
+    const [table, characters] = file ? [tableGroups(file), mapCharacters(file)] : [null, null];
+    const lurking = characters && (await ambushGroups(characters, () => store.part(ambushes.file, ambushes.at, ambushes.size * ambushes.count)));
+    if (!table || !lurking) return null;
+    const groups = [...table, ...lurking, ...trashGroups(map)];
     // Todas a la vez: una detrás de otra, cada lectura esperaría a que el motor acabe su fotograma.
     await Promise.all(groups.flatMap((g) => g.mons.map(async (mon) => (mon.items = await itemsOf(mon.species)))));
     return groups;

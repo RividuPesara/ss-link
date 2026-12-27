@@ -21,6 +21,10 @@ export const es = {
     'red-flowers': 'Flores rojas',
     'rough-terrain': 'Terreno difícil',
     horde: 'Hordas',
+    bush: 'Arbustos que se mueven',
+    ceiling: 'Caen del techo',
+    'sky-shadow': 'Sombras en el suelo',
+    'trash-can': 'Cubos de basura',
   } satisfies Record<WildMethod, string>,
   periods: {
     morning: 'Mañana',
@@ -36,6 +40,8 @@ export const es = {
     'poke-radar': 'Pokéradar',
     daily: 'Pokémon del día',
   } satisfies Record<WildVariant, string>,
+  /** Lo que solo sale un día de la semana; el primero, el domingo. */
+  weekdays: ['Los domingos', 'Los lunes', 'Los martes', 'Los miércoles', 'Los jueves', 'Los viernes', 'Los sábados'],
   /** Un método o una variante de un juego que esta versión de la app aún no conoce (ADR 0060). */
   other: 'Otros',
   /** Si lo que cambia una variante está hoy. */
@@ -57,7 +63,7 @@ export const es = {
     tooShort: 'Escribe al menos dos letras.',
     reading: 'Leyendo los mapas…',
     unreadable: 'No se pueden leer los salvajes de la ROM.',
-    nothing: 'No sale en ninguna tabla de encuentros. Aquí no están los árboles, la Zona Safari, el Bosque Blanco, algunos enjambres, los que salen de arbustos, sombras o cubos de basura, el Safari Amistad, los errantes, los regalos ni las evoluciones.',
+    nothing: 'No sale en ninguna tabla de encuentros. Aquí no están los árboles, la Zona Safari, el Bosque Blanco, algunos enjambres, el Safari Amistad, los errantes, los regalos ni las evoluciones.',
     places: (n: number) => (n === 1 ? 'En 1 sitio' : `En ${n} sitios`),
     noPlace: 'Sitio sin nombre',
     here: 'Estás aquí',
