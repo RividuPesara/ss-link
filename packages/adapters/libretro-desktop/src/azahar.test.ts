@@ -43,7 +43,6 @@ test.skipIf(!existsSync(DLL))('es el núcleo propio y ofrece la memoria del jueg
   expect(read(0x0010_0000, 4)).toBeNull(); // sin juego no hay nada que leer, pero no se cae
   expect(write(0x0010_0000, Uint8Array.of(1))).toBe(false);
   expect(regions()).toEqual([]);
-  expect(setClock(HALF_PAST_TEN)).toBe(false);
 });
 
 test.skipIf(!ready || !NO_VULKAN)('sin Vulkan rechaza la carga, sin cerrar el proceso', () => {
@@ -51,6 +50,7 @@ test.skipIf(!ready || !NO_VULKAN)('sin Vulkan rechaza la carga, sin cerrar el pr
 });
 
 test.skipIf(!ready || NO_VULKAN)('abre Vulkan sin ayuda, entrega la imagen, deja leer y escribir la memoria y poner la hora', () => {
+  expect(setClock(HALF_PAST_TEN)).toBe(false); // sin juego no hay reloj, pero no se cae
   expect(core!.loadGame(PROGRAM)).toMatchObject({ width: 400, height: 480 });
   for (let i = 0; i < 300; i++) core!.runFrame();
 
