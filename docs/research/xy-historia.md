@@ -100,12 +100,21 @@ Desplazamientos en el archivo `main`, de 415.232 bytes, iguales en los dos juego
 
 | Qué | Dónde |
 | --- | --- |
-| Variable `v` | `0x14A00 + (v − 16384) × 2`, u16; 378 |
-| Marca `f` | `0x14CF4 + f / 8`, bit `f % 8` |
+| Variable `v` | `0x14A00 + (v − 16384) × 2`, u16; 376 |
+| Marca `f` | `0x14CF0 + f / 8`, bit `f % 8` |
 | ID del entrenador | `0x14000`, u32 con la parte secreta |
 | Juego en que se empezó | `0x14004`: 24 X, 25 Y |
 | Nombre | `0x14048`, UTF-16 |
 | Medallas | `0x420C`, un bit por medalla |
+
+En la memoria, cada bloque está entero en los datos de la partida (lo que señala `program.gameData`), con otra separación. Visto en los dos juegos, comparando lo recién guardado con la memoria:
+
+| Bloque | En el archivo | En los datos de la partida |
+| --- | --- | --- |
+| Bolsillos | `0x400` | `+0x2D8` |
+| Dinero y medallas | `0x4200` | `+0x3418` |
+| Entrenador | `0x14000` | `+0x129B0` |
+| Variables y marcas | `0x14A00` | `+0x1314C` |
 
 La copia de respaldo no existe: el archivo es uno, con una suma por bloque (ADR 0077).
 
