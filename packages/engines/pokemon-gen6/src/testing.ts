@@ -27,7 +27,7 @@ export function savedOnStreet(saved: Uint8Array): Uint8Array {
 const HOLE = { size: 16, count: 6, level: 8, upTo: 12 } as const;
 /** Las listas de los cubos de basura en la memoria del juego, para compararlas con las copiadas en `trashCans`. */
 export const trashLists = {
-  address: trashCans.lists,
+  address: loadVersions()[0].trashLists,
   length: HOLE.size * HOLE.count * Object.values(trashCans.maps).flat().length,
   /** Las listas que no son iguales, por su número. */
   different(raw: Uint8Array): number[] {

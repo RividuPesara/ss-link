@@ -1,12 +1,13 @@
 import { CapabilityRegistry, type CoreEvents, EventBus, isUnavailable, MEMORY, PortRegistry, ROM } from '@ss-link/core';
 import { MAP_ITEMS, type MapItem } from '@ss-link/family-pokemon';
 import { expect, test } from 'vitest';
-import { gen6Engine } from '../index';
+import { gen6Engine, loadVersions } from '../index';
 import { FakeGame } from '../test/fake-game';
 import { archive, type Character, fakeRom, mapFile, maps, ROM_FILES, type Sign } from '../test/fake-rom';
 import { call, clearFlag, ifGame, scriptFile, setFlag } from '../test/fake-script';
 
 const [POTION, REVIVE, HONEY, TM, STONE_X, STONE_Y] = [17, 28, 94, 392, 666, 671];
+const HIDDEN = loadVersions()[0].hiddenItems;
 /** Nueve celdas que no son objetos, y detrás cada uno: qué, cuántos y su número. */
 const list = (...items: [item: number, count: number][]) => scriptFile({ data: [...Array<number>(9).fill(0), ...items.flatMap(([item, count], i) => [item, count, i])] });
 /** Los ocultos del juego, que en la memoria son 151: los que no se dan están en el mapa 1. */
@@ -17,7 +18,7 @@ function hidden(game: FakeGame, items: { map: number; x: number; y: number }[]) 
     const { map, x, y } = items[i] ?? { map: 1, x: 0, y: 0 };
     [i, i + 1, x, 0, y, map, 128].forEach((v, j) => view.setUint16(i * 14 + j * 2, v, true));
   }
-  game.put(0x0054_4114, table);
+  game.put(HIDDEN, table);
 }
 type Script = Parameters<typeof scriptFile>[0];
 interface World {
@@ -49,6 +50,14 @@ function open({ characters, signs, script = {}, others = {}, code = 'EK2A', game
     throw new Error('No contesta');
   };
   return { items, read, game, rom };
+}
+/** Por qué no los da, cuando ya no está leyendo. */
+async function reason(items: { here(): unknown }): Promise<string | undefined> {
+  for (let i = 0; i < 200; i++) {
+    const now = items.here() as { reason?: string };
+    if (now.reason !== 'Leyendo los objetos del mapa') return now.reason;
+    await new Promise((r) => setTimeout(r, 1));
+  }
 }
 const gift = (script: Script, characters: Character[] = [{ model: 50, script: 3, x: 10, y: 20 }], more: World = {}) => open({ characters, script, ...more }).read();
 
@@ -130,8 +139,21 @@ test('mientras se leen, sin mapa y si la ROM no cuadra, lo dice', async () => {
   expect(items.here()).toEqual({ unavailable: true, reason: 'Leyendo los objetos del mapa' });
   game.modules();
   expect(items.here()).toMatchObject({ reason: 'Aún no has entrado en el mapa' });
-  const bad = open({ others: { 5: new Uint8Array(20) } }).items;
-  bad.here();
-  await new Promise((r) => setTimeout(r, 200));
-  expect(bad.here()).toEqual({ unavailable: true, reason: 'No se pueden leer los objetos de este mapa' });
+  await expect(reason(open({ others: { 5: new Uint8Array(20) } }).items)).resolves.toBe('No se pueden leer los objetos de este mapa');
+});
+
+test('si la lectura de la ROM falla, se vuelve a intentar', async () => {
+  const { items, read, rom } = open({ characters: [{ model: 0x2000, flag: 1306, script: 7000, x: 1, y: 2 }] });
+  rom.broken = true;
+  items.here();
+  await new Promise((r) => setTimeout(r, 20));
+  expect(items.here()).toMatchObject({ reason: 'Leyendo los objetos del mapa' });
+  rom.broken = false;
+  expect((await read()).map((i) => i.item)).toEqual([POTION]);
+});
+
+test('si lo que hay en la memoria no es la lista de los ocultos, lo dice', async () => {
+  const game = new FakeGame();
+  game.put(HIDDEN, new Uint8Array(14).fill(9));
+  await expect(reason(open({ game }).items)).resolves.toBe('No se pueden leer los objetos de este mapa');
 });

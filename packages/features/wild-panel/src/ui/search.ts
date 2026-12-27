@@ -6,7 +6,7 @@ export interface Hit {
   species: number;
   method: WildMethod;
   variant: WildVariant | undefined;
-  /** Solo si sale en lugar de otro grupo, como una horda: cuántas veces, en tanto por ciento. */
+  /** Solo si no sale siempre, como una horda o un cubo de basura: cuántas veces, en tanto por ciento. */
   rate?: number;
   /** Solo si únicamente sale ese día de la semana (0, domingo). */
   weekday?: number;

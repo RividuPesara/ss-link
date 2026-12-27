@@ -40,7 +40,7 @@ export class FakeGame {
     this.language(7);
     this.put(GAME_DATA + 0x1343c, new Uint8Array(0x1a0));
     // Los ocultos, que están en el programa: ninguno en los mapas de las pruebas.
-    this.put(0x0054_4114, Array.from({ length: 151 }, (_, i) => [i, 0, i + 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 128, 0]).flat());
+    this.put(version.hiddenItems, Array.from({ length: 151 }, (_, i) => [i, 0, i + 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 128, 0]).flat());
     this.modules('DllField');
     this.place({ map: 259, x: 459, y: 467 });
   }

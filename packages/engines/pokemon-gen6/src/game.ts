@@ -164,15 +164,13 @@ export const ambushes = { file: 'DllField.cro', at: 0xf40d0, count: 62, size: 60
 /**
  * Los cubos de basura, por mapa: la Aldea Pokémon y el Hotel Desolación. Se rellenan cada día, y los que llevan `weekday`
  * (0, domingo), solo ese. `rate`: cuántas veces traen un Pokémon y no un objeto. Están copiados del código (`0x003B4C14`), que
- * en la ROM va comprimido; `n3ds` los compara con las listas que hay en la memoria, que empiezan en `lists`.
+ * en la ROM va comprimido; `n3ds` los compara con las listas que hay en la memoria (`GameVersion.trashLists`).
  */
 export const trashCans: {
   rate: number;
-  lists: number;
   maps: Partial<Record<number, readonly { list: number; weekday?: number; mons: readonly { species: number; min: number; max: number; chance: number }[] }[]>>;
 } = {
   rate: 40,
-  lists: 0x005449ec,
   maps: {
     318: [
       { list: 0, mons: [{ species: 569, min: 46, max: 50, chance: 100 }] },
@@ -189,8 +187,8 @@ export const trashCans: {
 export const mapItems = {
   /** Los guiones comunes que dan los del suelo y los ocultos. Qué dan va en sus datos, desde `firstCell`: el objeto, cuántos y su número. */
   common: { archive: 'a/0/3/1', ground: 17, hidden: 26, firstCell: 9, groundScripts: 7000 },
-  /** Dónde está cada oculto: una lista del programa. Su `flag` cuenta desde `flags.hidden`. */
-  hidden: { at: 0x00544114, count: 151, size: 14, fields: { number: 0, flag: 2, x: 4, y: 8, map: 10 } },
+  /** Dónde está cada oculto: una lista del programa (`GameVersion.hiddenItems`). Su `flag` cuenta desde `flags.hidden`. */
+  hidden: { count: 151, size: 14, fields: { number: 0, flag: 2, x: 4, y: 8, map: 10 } },
   /** El brillo de una megapiedra: no la da nadie, se coge del suelo. */
   megaStoneModel: 0x2042,
   /** Las marcas de la partida, de un bit, en los datos de la partida. Las primeras son de un momento, y las de `daily` se borran cada día. */
