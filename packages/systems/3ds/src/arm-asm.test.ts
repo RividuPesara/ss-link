@@ -93,6 +93,10 @@ test('con `.pool`, las constantes van también entre medias, y cada una usa las 
   expect(asm('ldr r0, =1\nbx lr\n.pool\nldr r0, =2\nbx lr')).toBe('e59f0000 e12fff1e 00000001 e59f0000 e12fff1e 00000002');
 });
 
+test('una constante puede ser negativa', () => {
+  expect(asm('ldr r0, =-1\nbx lr')).toBe('e59f0000 e12fff1e ffffffff');
+});
+
 test('callTo y jumpTo dan los bytes de un salto, hacia delante y hacia atrás', () => {
   // En X e Y, el bucle del juego llama así a su función.
   expect(hex(callTo(0x106730, 0x15f860))).toBe('eb01644a');
@@ -112,6 +116,10 @@ describe('lo que no cabe o no se entiende falla al ensamblar, nunca dentro del j
     ['datos de menos', 'add r0, r1'],
     ['una lista vacía', 'push {}'],
     ['un nombre que no existe', 'ldr r0, =nada'],
+    ['una constante con un espacio', 'ldr r0, = 5'],
+    ['una constante con una cuenta', 'a:\nldr r0, =a+4'],
+    ['una constante de más de 32 bits', 'ldr r0, =0x100000000'],
+    ['una constante negativa de más de 32 bits', 'ldr r0, =-0x80000001'],
     ['una etiqueta que no existe', 'b nada'],
     ['un desplazamiento de más de 31', 'lsl r0, r0, #32'],
   ])('%s', (_what, source) => {

@@ -70,7 +70,7 @@ export function assemble(source: string, origin: number, symbols: Record<string,
   let constants: string[] = [];
   for (const line of lines) {
     const label = /^(\w+):$/.exec(line)?.[1];
-    const constant = /^ldr\w*\s.*=(\w+)$/.exec(line)?.[1];
+    const constant = /^ldr\w*\s.*,\s*=(-?\w+)$/.exec(line)?.[1];
     if (line === POOL) {
       pools.push({ at, constants });
       at += constants.length * 4;
@@ -148,7 +148,9 @@ export function assemble(source: string, origin: number, symbols: Record<string,
       const target = (kind === 'ldr' ? 1 << 20 : 0) | (reg(args[0]) << 12);
       if (args[1].startsWith('=')) {
         const pool = kind === 'ldr' && !size ? pools.find((p) => p.at > pc)! : fail();
-        const offset = pool.at + pool.constants.indexOf(args[1].slice(1)) * 4 - (pc + 8);
+        const index = pool.constants.indexOf(args[1].slice(1));
+        if (index < 0) return fail();
+        const offset = pool.at + index * 4 - (pc + 8);
         // La constante puede ir justo detrás de la instrucción, por debajo de lo que el procesador cuenta como «aquí».
         return Math.abs(offset) < 0x1000 ? word(condition, 0x050f0000 | target | (offset < 0 ? 0 : 1 << 23) | Math.abs(offset)) : fail();
       }
@@ -202,6 +204,7 @@ export function assemble(source: string, origin: number, symbols: Record<string,
 }
 
 function poolValue(text: string, symbols: Record<string, number>, labels: Record<string, number>): number {
-  const n = text in symbols ? symbols[text] : text in labels ? labels[text] : Number(text);
-  return Number.isInteger(n) ? n >>> 0 : bad(`ldr =${text}`);
+  // `Number` no entiende un hexadecimal negativo.
+  const n = text in symbols ? symbols[text] : text in labels ? labels[text] : text.startsWith('-') ? -Number(text.slice(1)) : Number(text);
+  return Number.isInteger(n) && n >= -0x80000000 && n <= 0xffffffff ? n >>> 0 : bad(`ldr =${text}`);
 }
