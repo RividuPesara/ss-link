@@ -53,6 +53,9 @@ process.on('exit', () => {
   }
 });
 
+// Con el juego abierto Azahar impide salir, también si falla un paso del plan.
+let closeGame: (() => void) | undefined;
+
 async function main() {
   const rom = romFile(romPath);
   const id = await identifyRom(rom, romPath, plugins);
@@ -63,12 +66,17 @@ async function main() {
   let frame: VideoFrame | null = null;
   emu.onVideo((f) => (frame = { ...f, rgba: f.rgba.slice() }));
   emu.load(null, romPath);
+  closeGame = () => emu.unload();
   if (emu.resolution !== resolution) throw new Error(`Este equipo no puede dibujar a ${resolution}×`);
   if (!emu.writeSaveRam(saved) && system === n3dsSystem) throw new Error('El emulador no aceptó la partida');
   const ports = new PortRegistry();
   ports.set(MEMORY, emu);
   ports.set(ROM, rom);
   const session = id ? startSession(id, plugins, ports) : null;
+  closeGame = () => {
+    session?.dispose();
+    emu.unload();
+  };
   /** Lo que lee el motor ahora mismo (o la familia, si el motor no sabe). */
   const game = () => {
     const read = session && readGame(session);
@@ -159,11 +167,9 @@ async function main() {
     }
   }
   console.log(`fotogramas: ${frames} · RAM: ${emu.zones().reduce((sum, zone) => sum + zone.length, 0)} bytes`);
-  session?.dispose();
-  emu.unload();
 }
 
-main().catch((err: Error) => {
+main().finally(() => closeGame?.()).catch((err: Error) => {
   console.error(err.cause ? err.message : err);
   process.exit(1);
 });
