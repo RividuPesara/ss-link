@@ -17,7 +17,8 @@ test('cada consola tiene su núcleo, y sin uno se dice', () => {
 test('las opciones de cada núcleo: a la resolución de la consola, el de DS no pide OpenGL', () => {
   expect(MELONDS.options(1)).toEqual({ melonds_start_time_mode: 'sync' });
   expect(MELONDS.options(3)).toEqual({ melonds_start_time_mode: 'sync', melonds_render_mode: 'compute', melonds_opengl_resolution: '3' });
-  expect(AZAHAR.options(3)).toMatchObject({ citra_graphics_api: 'Vulkan' });
+  expect(AZAHAR.options(1)).toEqual({ citra_graphics_api: 'Vulkan', citra_resolution_factor: '1' });
+  expect(AZAHAR.options(3)).toEqual({ citra_graphics_api: 'Vulkan', citra_resolution_factor: '3' });
   expect([MELONDS.hiddenGl, AZAHAR.hiddenGl]).toEqual([true, false]);
 });
 
