@@ -20,7 +20,7 @@ export function stuckWatch(where: () => Where) {
       if (frame % LOOK_EVERY !== LOOK_AT) return;
       const now = where();
       if (now === 'title') played = false;
-      else if (typeof now === 'object') played = true;
+      else if (now && now !== 'lost') played = true;
       // Solo pasa al cargar la partida: con el jugador ya puesto una vez, es otra cosa (una puerta, un combate).
       lost = now === 'lost' && !played ? lost + 1 : 0;
     },

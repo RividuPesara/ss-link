@@ -31,6 +31,18 @@ describe('el cuelgue de Ciudad Luminalia (#445)', () => {
     expect(position()).toMatchObject({ unavailable: true }); // la casilla (0,0) no es de nadie
   });
 
+  test('como en el juego: del título al mapa hay un rato sin nada cargado', () => {
+    const game = new FakeGame();
+    const { seconds } = open(game);
+    game.modules('DllTitle');
+    seconds(1);
+    game.modules();
+    seconds(2);
+    game.modules('DllField');
+    game.lostPlace(64);
+    expect(seconds(12)).toBe(true);
+  });
+
   test.each([62, 69, 83])('en el mapa %i no', (map) => {
     const game = new FakeGame();
     game.lostPlace(map);
