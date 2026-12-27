@@ -6,6 +6,7 @@ import {
 import { battleReader } from './battle';
 import { games } from './game';
 import { ENGINE_ID, identifyGen6 } from './identify';
+import { mapItems } from './items/map-items';
 import { learnsets } from './learnsets';
 import { gameLanguage } from './language';
 import { partyReader, pokedex, positionReader, readLanguage, whereIs } from './readers';
@@ -23,7 +24,7 @@ const versions = loadVersions();
 
 /** Lo que aún no hace este motor. */
 const NOT_YET = [
-  DUO_BATTLE, EXP_SHARE, FRIEND_INTERACTION, INSTANT_TEXT, LEVEL_CAP, MAP_ITEMS, ON_SCREEN, OVERWORLD, PARTY_CARE,
+  DUO_BATTLE, EXP_SHARE, FRIEND_INTERACTION, INSTANT_TEXT, LEVEL_CAP, ON_SCREEN, OVERWORLD, PARTY_CARE,
   PLAYER_BATTLE, REMATCH, REPEL, STORY, WIDE_VIEW,
 ];
 
@@ -54,6 +55,7 @@ export const gen6Engine: EnginePlugin = {
       ctx.capabilities.provide(GAME_TEXT, 'unavailable' in rom ? rom : 'version' in game ? gameText(rom, language) : game, 'engine'),
       ctx.capabilities.provide(LEARNSETS, 'unavailable' in rom ? rom : learnsets(rom, language), 'engine'),
       ctx.capabilities.provide(WILD_ENCOUNTERS, 'unavailable' in rom ? rom : 'version' in game ? wildEncounters(game, rom) : game, 'engine'),
+      ctx.capabilities.provide(MAP_ITEMS, 'unavailable' in rom ? rom : 'version' in game ? mapItems(game, rom) : game, 'engine'),
       ctx.capabilities.provide(SPRITES, 'unavailable' in rom ? rom : spriteReader(rom), 'engine'),
       ctx.capabilities.provide(SAVE_REPAIR, 'version' in game ? { about: t.lumioseStuck, stuck: watch.stuck, repair: repairSave } : game, 'engine'),
       ctx.events.on('frame', watch.look),

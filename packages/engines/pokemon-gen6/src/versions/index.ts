@@ -10,6 +10,8 @@ export interface GameVersion {
   sha1: string;
   gameId: string;
   gameCode: string;
+  /** El número con el que el propio juego dice cuál es: lo miran los guiones. */
+  number: number;
   /** Dirección fija con el puntero que lleva al juego en marcha. Nulo mientras la consola arranca. */
   gamePointer: number;
   /** Dirección fija con el puntero a la primera pieza del programa, de la que cuelgan las demás. */

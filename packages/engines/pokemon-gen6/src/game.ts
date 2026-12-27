@@ -122,3 +122,15 @@ export const trashCans: {
     ],
   },
 };
+
+/** De dónde sale cada objeto del mapa, y cómo se sabe si ya se tiene. */
+export const mapItems = {
+  /** Los guiones comunes que dan los del suelo y los ocultos. Qué dan va en sus datos, desde `firstCell`: el objeto, cuántos y su número. */
+  common: { archive: 'a/0/3/1', ground: 17, hidden: 26, firstCell: 9, groundScripts: 7000 },
+  /** Dónde está cada oculto: una lista del programa. Su `flag` cuenta desde `flags.hidden`. */
+  hidden: { at: 0x00544114, count: 151, size: 14, fields: { number: 0, flag: 2, x: 4, y: 8, map: 10 } },
+  /** El brillo de una megapiedra: no la da nadie, se coge del suelo. */
+  megaStoneModel: 0x2042,
+  /** Las marcas de la partida, de un bit, en los datos de la partida. Las primeras son de un momento, y las de `daily` se borran cada día. */
+  flags: { at: 0x1343c, count: 0xd00, temporary: 100, daily: { from: 2960, to: 3120 }, hidden: 1100 },
+} as const;

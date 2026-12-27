@@ -6,8 +6,9 @@ const MAGIC = 0x4f5a;
 const SECTIONS = { events: 0x08, scripts: 0x0c, wild: 0x10, end: 0x14 } as const;
 /** Lo que hay en el mapa: cuántos de cada clase, y uno detrás de otro. Delante de los personajes van los carteles. */
 const EVENTS = { signs: 4, characters: 5, start: 12, signSize: 0x14 } as const;
-/** `param` es de cada clase de personaje; en las emboscadas, el número de su lista. */
-const CHARACTER = { size: 0x30, model: 0x02, movement: 0x06, param: 0x12 } as const;
+const SIGN = { script: 0x00, x: 0x08, y: 0x0a } as const;
+/** `flag`: la marca que lo esconde. `param` es de cada clase de personaje; en las emboscadas, el número de su lista. */
+const CHARACTER = { size: 0x30, model: 0x02, movement: 0x06, flag: 0x08, script: 0x0a, param: 0x12, x: 0x28, y: 0x2a } as const;
 
 export interface MapFile {
   events: Uint8Array;
@@ -26,21 +27,49 @@ export function openMapFile(packed: Uint8Array): MapFile | null {
   return { events: file.subarray(events, scripts), scripts: file.subarray(scripts, wild), wild: file.subarray(wild, end) };
 }
 
-export interface MapCharacter {
+/** Su casilla; null en los que van sobre raíles, como en las calles de Luminalia, que llevan ahí otra cosa. */
+interface Tile {
+  x: number | null;
+  y: number | null;
+}
+/** Más de lo que mide ningún mapa. */
+const FAR = 1024;
+const tile = (x: number, y: number): Tile => (x < FAR && y < FAR ? { x, y } : { x: null, y: null });
+
+export interface MapCharacter extends Tile {
   model: number;
   movement: number;
+  flag: number;
+  script: number;
   param: number;
+}
+
+export interface MapSign extends Tile {
+  script: number;
+}
+
+/** Lo que hay de una clase, uno a uno, o null si no cabe. */
+function each<T>(events: Uint8Array, from: number, count: number, size: number, parse: (u16: (field: number) => number) => T): T[] | null {
+  if (from + count * size > events.length) return null;
+  const view = new DataView(events.buffer, events.byteOffset, events.byteLength);
+  return Array.from({ length: count }, (_, i) => parse((field) => view.getUint16(from + i * size + field, true)));
+}
+
+/** Los carteles y lo demás que se mira, o null si no cuadran. */
+export function mapSigns({ events }: MapFile): MapSign[] | null {
+  if (events.length < EVENTS.start) return null;
+  return each(events, EVENTS.start, events[EVENTS.signs], EVENTS.signSize, (u16) => ({ script: u16(SIGN.script), ...tile(u16(SIGN.x), u16(SIGN.y)) }));
 }
 
 /** Los personajes de un mapa, o null si no cuadran. */
 export function mapCharacters({ events }: MapFile): MapCharacter[] | null {
   if (events.length < EVENTS.start) return null;
-  const view = new DataView(events.buffer, events.byteOffset, events.byteLength);
-  const from = EVENTS.start + events[EVENTS.signs] * EVENTS.signSize;
-  const count = events[EVENTS.characters];
-  if (from + count * CHARACTER.size > events.length) return null;
-  return Array.from({ length: count }, (_, i) => {
-    const u16 = (field: number) => view.getUint16(from + i * CHARACTER.size + field, true);
-    return { model: u16(CHARACTER.model), movement: u16(CHARACTER.movement), param: u16(CHARACTER.param) };
-  });
+  return each(events, EVENTS.start + events[EVENTS.signs] * EVENTS.signSize, events[EVENTS.characters], CHARACTER.size, (u16) => ({
+    model: u16(CHARACTER.model),
+    movement: u16(CHARACTER.movement),
+    flag: u16(CHARACTER.flag),
+    script: u16(CHARACTER.script),
+    param: u16(CHARACTER.param),
+    ...tile(u16(CHARACTER.x), u16(CHARACTER.y)),
+  }));
 }
