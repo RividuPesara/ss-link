@@ -24,6 +24,17 @@ export const program = {
   module: { name: 0x84, next: 0x88, segments: 0xc8, segmentSize: 12, data: 2 },
   /** La que lleva el mapa. No está en los combates ni en las pantallas que lo tapan. */
   fieldModule: 'DllField',
+  /** DllBattle, equipos en orden de campo y por hueco original (ADR 0024). */
+  battle: {
+    module: 'DllBattle', context: 0x472c, owner: 0x70, header: 0x18, setup: 8,
+    field: 0x74, group: 0x1c, count: 0x18, slots: 0xf4, perSide: 0x30,
+    trainer: 0x70, name: 0x28, string: 4, nameLength: 32,
+    active: [1, 2, 3, 3, 5], horde: 4,
+    mon: {
+      size: 0x154, species: 0x0c, maxHp: 0x0e, hp: 0x10, item: 0x12, level: 0x18,
+      stats: 0xf6, moves: 0x116, stride: 0x0e, ability: 0x14e, form: 0x153,
+    },
+  },
   /** Las que solo están antes de entrar en la partida. */
   titleModules: ['DllTitle', 'DllStartMenu'],
   /** En los datos de la pieza del mapa, la copia de cómo está el jugador, que el juego rehace en cada fotograma. */
@@ -39,6 +50,8 @@ export const program = {
   },
   /** En los datos de la partida, el idioma en que se juega: el que se eligió al empezarla. */
   language: 0x129dd,
+  /** Pokédex en vivo. Tras lo capturado van cuatro mapas de vistos (sexo y variocolor). */
+  dex: { at: 0x13654, magic: 0x2f120f17, size: 0x6a0, caught: 8, stride: 0x60, foreign: 0x64c, lastForeign: 649 },
   /** Lo que mide una casilla. */
   tile: 18,
 } as const;
@@ -71,6 +84,10 @@ export const saveFile = {
 
 /** Los archivos de la ROM, y lo que se usa de cada uno. Iguales en X y en Y. */
 export const archives = {
+  personal: 'a/2/1/8',
+  learnsets: 'a/2/1/4',
+  moves: 'a/2/1/2',
+  descriptions: 15,
   /** Los textos, un paquete por idioma: el que toca lo dice el número de idioma de la partida. El japonés, en sílabas y no en kanji. */
   messages: { 1: 'a/0/7/2', 2: 'a/0/7/4', 3: 'a/0/7/5', 4: 'a/0/7/6', 5: 'a/0/7/7', 7: 'a/0/7/8', 8: 'a/0/7/9' } as Partial<Record<number, string>>,
   /** Cada lista: su archivo en el paquete y cuántos textos tiene. */

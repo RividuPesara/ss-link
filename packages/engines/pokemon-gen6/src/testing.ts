@@ -1,5 +1,5 @@
-// Ayudas de tools/ (ADR 0003). El motor solo lee el equipo y la posición, los textos y los iconos.
-const battle = { ausente: 'Falta leer el combate en curso en Pokémon X e Y' };
+// Ayudas de tools/ (ADR 0003). El motor solo lee el juego.
+const battle = { ausente: 'Faltan las órdenes para preparar combates en Pokémon X e Y' };
 const map = { ausente: 'Falta preparar el mapa y sus personajes en Pokémon X e Y' };
 const story = { ausente: 'Falta preparar partidas para probar la historia en Pokémon X e Y' };
 const team = { ausente: 'El motor aún no puede modificar el equipo en Pokémon X e Y' };
