@@ -30,7 +30,6 @@ export const es = {
   noExp: 'Esta versión del juego no permite cambiar la experiencia',
   noExpRoom: 'No queda sitio en la memoria del juego para cambiar la experiencia',
   noVersus: 'Esta versión del juego no permite combatir entre jugadores',
-  /** Los jefes de la historia en pareja: cómo se llaman, y lo que dan. */
   /** Los del tope de nivel: a quién se espera con cada número de medallas. */
   leaders: {
     striaton: 'Millo, Zeo o Maíz',
@@ -43,6 +42,7 @@ export const es = {
     opelucid: 'Lirio o Iris',
     ghetsis: 'Ghechis',
   },
+  /** Los jefes de la historia en pareja: cómo se llaman, y lo que dan. */
   story: {
     bosses: {
       'n-accumula': 'N en Pueblo Terracota',

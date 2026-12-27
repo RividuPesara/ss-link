@@ -33,7 +33,6 @@ export const es = {
   noBattleData: 'No se pueden leer los datos de combate de la ROM',
   accompanied: 'No se puede combatir en pareja mientras alguien te acompaña',
   underground: 'No se puede combatir en el Subsuelo',
-  /** Los jefes de la historia en pareja: cómo se llaman, y lo que dan. */
   /** Los del tope de nivel: a quién se espera con cada número de medallas. */
   leaders: {
     falkner: 'Pegaso',
@@ -63,6 +62,7 @@ export const es = {
     volkner: 'Lectro',
     cynthia: 'Cintia',
   },
+  /** Los jefes de la historia en pareja: cómo se llaman, y lo que dan. */
   story: {
     bosses: {
       'gym-falkner': 'Pegaso',
