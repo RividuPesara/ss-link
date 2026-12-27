@@ -53,7 +53,7 @@ export const program = {
    * Un evento: su tabla de funciones (dos para borrarlo, si puede empezar, al empezar, en cada fotograma y al acabar), quién lo
    * abrió, si ha empezado y la memoria que suelta al acabar. `next` es del gestor. El juego los lleva en `0x117BB8` (#449).
    */
-  event: { next: 0x08, functions: 6, size: 0x28 },
+  event: { next: 0x08, size: 0x28 },
   /** Los botones que se están pulsando, donde los deja la consola; el bit 0 es la A. */
   pad: { at: 0x1000_001c, a: 1 },
   /** En quien mueve al jugador: el gestor de personajes, una marca que lleva mientras corre y cómo va (`FORMS`). */
