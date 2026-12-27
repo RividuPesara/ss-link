@@ -2,19 +2,21 @@
 // el equipo, la posición y los nombres y el sitio en el idioma de esa partida; saca de la ROM los iconos de todas las
 // especies y formas, y busca los de tu equipo, píxel a píxel, en la pantalla de guardar; vuelve a un estado; escribe
 // datos y código en el juego y vuelve atrás; y guarda desde el
-// menú, apaga y sigue con lo guardado.
+// menú, apaga y sigue con lo guardado. Con otra copia, apuntada en una calle de Luminalia, repara la partida (ADR 0077),
+// sigue dentro del edificio y sale a esa calle.
 // Uso (desde la raíz): pnpm --filter @ss-link/tools n3ds -- <rom> <copia del archivo main> <carpeta-salida>
 // La partida: en el mapa, y donde no haya nadie ni nada delante (se pulsa A de más).
 // Las capturas llevan dibujos del juego: no las subas al repositorio.
 import { openEmulator } from '@ss-link/adapter-libretro-desktop';
-import { identifyRom, isUnavailable, MEMORY, PortRegistry, ROM, startSession, type VideoFrame } from '@ss-link/core';
-import { abilityName, GAME_TEXT, lookOf, moveName, type NameKind, PARTY, POSITION, speciesName, SPRITES } from '@ss-link/family-pokemon';
+import { identifyRom, isUnavailable, MEMORY, PortRegistry, ROM, SAVE_REPAIR, startSession, type VideoFrame } from '@ss-link/core';
+import { abilityName, crc16, GAME_TEXT, lookOf, moveName, type NameKind, PARTY, POSITION, speciesName, SPRITES } from '@ss-link/family-pokemon';
 import { n3dsSystem } from '@ss-link/system-3ds';
-import { spawnSync } from 'node:child_process';
+import { execFile } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { plugins } from '../../apps/desktop/src/plugins';
 import { romFile } from '../../apps/desktop/src/engine/rom-file';
+import { saveFile, streets } from '../../packages/engines/pokemon-gen6/src/game';
 import { inputState } from '../headless/input';
 import { png } from '../headless/png';
 import { findSprite } from '../sprites/compare';
@@ -45,6 +47,10 @@ const TEAM = { x: 40, y: 345, width: 320, height: 55 };
 const LOOP = { site: 0x106730, to: 0x15f860, code: 0x53bf00, counter: 0x661f00 };
 /** Con esto, solo arranca y mira que sigue en ese sitio. */
 const SAME = '--sigue-en=';
+/** Con esto, repara la partida y sale del edificio en el que la deja. */
+const REPAIR = '--reparar';
+/** La calle de la prueba, la del fallo que se conoce (#445). */
+const STREET = 64;
 /** Los iconos se mueven: se mira un rato, hasta ver cada uno quieto. */
 const LOOKS = 40;
 
@@ -228,18 +234,51 @@ async function main(): Promise<void> {
   const after = game.emu.saveRam();
   const saved = !!after && Buffer.compare(after, readFileSync(savPath)) !== 0;
   check(saved, 'guardar desde el menú del juego');
+  const repair = game.cap.get(SAVE_REPAIR); // al cerrar ya no está
   closeGame();
   if (!saved) return;
 
-  // Cada arranque necesita su proceso, como en la app.
-  const next = join(outDir, 'guardada.main');
-  writeFileSync(next, after);
-  const again = spawnSync(process.execPath, [...process.execArgv, __filename, romPath, next, outDir, `${SAME}${where(start)}`], { encoding: 'utf8' });
-  console.log(again.stdout.split(/\r?\n/).filter((line) => /^(bien|MAL )/.test(line)).join('\n'));
-  if (again.status !== 0) check(false, `seguir con lo guardado: ${again.stderr.trim()}`);
+  const repaired = isUnavailable(repair) ? null : repair.repair(onStreet(after));
+  check(!!repaired, 'reparar una partida guardada en una calle de Luminalia');
+  await Promise.all([again('guardada', after, `${SAME}${where(start)}`), ...(repaired ? [again('reparada', repaired, REPAIR)] : [])]);
 }
 
-/** El segundo arranque, con lo que se acaba de guardar. */
+/** Otro arranque, con esa partida. Cada uno necesita su proceso, como en la app. */
+async function again(name: string, saved: Uint8Array, mode: string): Promise<void> {
+  const path = join(outDir, `${name}.main`);
+  writeFileSync(path, saved);
+  const args = [...process.execArgv, __filename, romPath, path, outDir, mode];
+  const { failed, stdout, stderr } = await new Promise<{ failed: boolean; stdout: string; stderr: string }>((done) =>
+    execFile(process.execPath, args, { encoding: 'utf8' }, (err, stdout, stderr) => done({ failed: !!err, stdout, stderr })),
+  );
+  console.log(stdout.split(/\r?\n/).filter((line) => /^(bien|MAL )/.test(line)).join('\n'));
+  if (failed) check(false, `seguir con la partida ${name}: ${stderr.trim()}`);
+}
+
+/** Una copia de la partida que dice estar en esa calle. Solo sirve para repararla: el sitio exacto no se cambia. */
+function onStreet(saved: Uint8Array): Uint8Array {
+  const { place, table, entrySize } = saveFile;
+  const out = Uint8Array.from(saved);
+  const v = new DataView(out.buffer);
+  for (const { map } of place.copies) v.setUint16(place.at + map, STREET, true);
+  v.setUint16(table + 4 + place.id * entrySize + 6, crc16(out.subarray(place.at, place.at + place.size)), true);
+  return out;
+}
+
+/** El arranque con la partida reparada: dentro del edificio, se puede andar y se sale a la calle. */
+async function goOut(): Promise<void> {
+  const game = await play(readFileSync(savPath));
+  const inside = game.position();
+  game.shot('reparada');
+  check(inside?.mapId === streets[STREET]?.map && game.party().length > 0, `la reparada sigue dentro de un edificio: ${where(inside)}, con ${game.party().map((m) => speciesName(m.species)).join(', ')}`);
+  for (let i = 0; i < 8 && game.position()?.mapId !== STREET; i++) await game.press('DOWN', 60);
+  await game.run(200);
+  game.shot('calle');
+  check(game.position()?.mapId === STREET, `y se sale a la calle: ${where(game.position())}`);
+  closeGame();
+}
+
+/** El arranque con lo que se acaba de guardar. */
 async function goOn(expected: string): Promise<void> {
   const game = await play(readFileSync(savPath));
   game.shot('otra-vez');
@@ -248,7 +287,7 @@ async function goOn(expected: string): Promise<void> {
 }
 
 const same = process.argv.find((a) => a.startsWith(SAME));
-(same ? goOn(same.slice(SAME.length)) : main())
+(same ? goOn(same.slice(SAME.length)) : process.argv.includes(REPAIR) ? goOut() : main())
   .then(() => {
     console.log(failures ? `${failures} no están bien` : 'todo bien');
     process.exit(failures ? 1 : 0);

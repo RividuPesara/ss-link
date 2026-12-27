@@ -1,6 +1,6 @@
 # @ss-link/engine-pokemon-gen6
 
-Motor Pokémon (6.ª generación): X e Y (capa `engine`: depende de `core`, `family-pokemon` y `system-3ds`). **Solo lee**: escribir ya se puede (ADR 0074), pero este motor aún no lo usa.
+Motor Pokémon (6.ª generación): X e Y (capa `engine`: depende de `core`, `family-pokemon` y `system-3ds`). **En el juego en marcha solo lee**: escribir ya se puede (ADR 0074), pero este motor aún no lo usa.
 
 - **X e Y son un programa y dos juegos**: cómo son sus objetos por dentro está en `game.ts` (`program`), y las direcciones de cada ROM, en `versions/*.json`. En las dos ROMs europeas 1.0 son iguales. Nunca «si es X».
 - `identifyGen6`: huella → código completo («no verificada») → prefijo `EKJ`/`EK2`, y solo en 3DS. Con solo el prefijo no se lee nada: `scanParty` recorre la memoria entera, y en la 3DS no se puede.
@@ -12,6 +12,9 @@ Motor Pokémon (6.ª generación): X e Y (capa `engine`: depende de `core`, `fam
   - En los combates y en pantallas como la del equipo no está `DllField`: se da la última leída. Se olvida en el título (`DllTitle`, `DllStartMenu`) y al reiniciar. Al cargar un estado guardado hecho en un combate, es la de antes de cargarlo hasta volver al mapa.
   - Al volver de un combate y en algunas escenas la copia está a cero un rato. El mapa 0 existe (el pueblo del principio): lo que se descarta es la posición.
   - Los exteriores comparten coordenadas de un mapa a otro; cada interior tiene las suyas.
+- `SAVE_REPAIR` (`save-repair.ts`, ADR 0077): el fallo de X e Y 1.0 al guardar en las calles de Luminalia (mapas 63 a 68). Se conoce porque, recién cargada la partida, el jugador se queda en la casilla (0,0) de una calle; `POSITION` no da nunca ese sitio.
+  - Reparar es seguir dentro de un edificio de la misma calle (`streets`, en `game.ts`). En el archivo (`saveFile`), el bloque 4 lleva dos veces dónde está el jugador, y el 10, los personajes del mapa: hay que cambiar los dos, porque en la calle se va sobre raíles. Detrás de todo, la tabla con la suma CRC16-CCITT de cada bloque.
+  - Se atasca, por ejemplo, en el mapa 64, de (11,121) a (10,116), y no siempre: una partida mala puede cargar bien de vez en cuando.
 - `GAME_TEXT` (`text.ts`): la ROM trae un paquete de textos por idioma, y el de la partida está en los datos de la partida (`program.language`), a 0 hasta que el juego la carga. `gameLanguage` lo mira cada 30 fotogramas, y solo mientras alguien espere un nombre. Dónde está cada lista, en `game.ts` (`archives`), igual en X y en Y.
 - `SPRITES` (`sprites.ts`): los iconos, de 40×30. El de cada especie, forma y hembra sale de una tabla del código del juego copiada en `icons.json`; el dibujo reflejado que también hay en ella no se usa.
 - Con el juego real, `pnpm --filter @ss-link/tools n3ds` comprueba todo esto, y `pnpm ready` lo pasa solo.

@@ -31,7 +31,7 @@ export function stuckWatch(where: () => Where) {
 export const repairSave: SaveRepair['repair'] = (save) => {
   const { size, magic, table, entrySize, place, characters } = saveFile;
   if (save.length !== size) return null;
-  const fixed = save.slice();
+  const fixed = Uint8Array.from(save); // el `slice` de un Buffer de Node no copia
   const v = new DataView(fixed.buffer);
   const sum = (block: { id: number; at: number; size: number }) => crc16(fixed.subarray(block.at, block.at + block.size));
   const entry = (block: { id: number }) => table + 4 + block.id * entrySize;

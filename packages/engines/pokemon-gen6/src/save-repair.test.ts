@@ -21,6 +21,13 @@ function open(game: FakeGame) {
   return { repair, seconds, position: () => (isUnavailable(position) ? position : position.read()), dispose: () => active.dispose() };
 }
 
+test('un Buffer de Node tampoco se cambia: es la copia de seguridad', () => {
+  const save = Buffer.from(fakeSave(64));
+  const before = Buffer.from(save);
+  expect(open(new FakeGame()).repair.repair(save)).not.toBeNull();
+  expect(Buffer.compare(save, before)).toBe(0);
+});
+
 describe('el cuelgue de Ciudad Luminalia (#445)', () => {
   test('en una calle, sin posición y sin haberla tenido, a los diez segundos', () => {
     const game = new FakeGame();
