@@ -8,11 +8,11 @@
 // La partida: en el mapa, y donde no haya nadie ni nada delante (se pulsa A de más).
 // Las capturas llevan dibujos del juego: no las subas al repositorio.
 import { isUnavailable, SAVE_REPAIR, type VideoFrame } from '@ss-link/core';
-import { brokenStreet, savedOnStreet } from '@ss-link/engine-pokemon-gen6/testing';
 import { abilityName, GAME_TEXT, LEARNSETS, POKEDEX, lookOf, moveName, type NameKind, speciesName, SPRITES } from '@ss-link/family-pokemon';
 import { execFile } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { brokenStreet, savedOnStreet } from '../engines';
 import { play, closeGame } from './play';
 import { findSprite } from '../sprites/compare';
 
