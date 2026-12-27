@@ -17,6 +17,7 @@ import { pickRoomsUrl } from './rooms-url';
 import type { EngineConfig } from '../engine/process';
 import { RESOLUTIONS } from '../engine/protocol';
 import { LOCALE } from '../locale';
+import { texts } from '../texts';
 import { lockNavigation } from './secure';
 import { squirrelShortcuts } from './shortcuts';
 import { coresDir, option, startApp } from './startup';
@@ -27,6 +28,7 @@ import { Updates } from './updates';
 declare const __PRODUCT__: Product | null;
 const product = __PRODUCT__;
 const release = product !== null;
+const t = texts[LOCALE];
 
 /**
  * Opciones de desarrollo: `--rom=<ruta>` carga una ROM al abrir; `--screenshot=<png>` captura la ventana (y su texto, en `<png>.txt`) tras `--after=<ms>` y sale;
@@ -103,6 +105,7 @@ function run(): void {
       (child as unknown as Electron.UtilityProcess).postMessage({ t: 'port' }, [port1]);
       win.webContents.postMessage('engine-port', null, [port2]);
     },
+    LOCALE,
   );
 
   // La ventana solo puede cargar ROMs que haya entregado la app (diálogo, última ROM, `--rom`).
@@ -113,25 +116,26 @@ function run(): void {
     const { response } = await dialog.showMessageBox(win, {
       type: 'question',
       message,
-      buttons: [...choices, 'Cancelar'],
+      buttons: [...choices, t.cancel],
       cancelId,
       defaultId: defaultId < 0 ? cancelId : defaultId,
       noLink: true,
     });
     return response === cancelId ? -1 : response;
-  });
+  }, LOCALE);
   const session = new LibrarySession(library, readConfig().lastRom);
   const choose = async (last?: string) => {
     const res = await dialog.showOpenDialog(win, {
-      title: 'Elige tu ROM',
+      title: t.library.chooseRom,
       defaultPath: last ? dirname(last) : undefined,
-      filters: [{ name: 'ROM de Nintendo DS', extensions: ['nds'] }],
+      filters: [{ name: t.library.dsRom, extensions: ['nds'] }],
       properties: ['openFile'],
     });
     if (res.canceled || !res.filePaths[0]) return null;
     return res.filePaths[0];
   };
   const roms = new RomAccess({
+    locale: LOCALE,
     rememberLastRom: (lastRom) => writeConfig({ ...readConfig(), lastRom }),
     exists: existsSync,
     load: async (romPath) => {
@@ -179,7 +183,7 @@ function run(): void {
   });
 
   // Cerrar la ventana: primero el motor guarda la partida y para; después se cierra.
-  const closing = new Closing((changing) => supervisor.stop(3000, changing));
+  const closing = new Closing((changing) => supervisor.stop(3000, changing), LOCALE);
   ipcMain.handle('change-game', () => closing.changeGame());
   win.on('close', (e) => {
     if (closing.done) return;
@@ -249,9 +253,9 @@ async function confirmRestart(win: BrowserWindow): Promise<boolean> {
   const { response } = await dialog.showMessageBox(win, {
     type: 'question',
     title: 'ss-link',
-    message: '¿Reiniciar para usar la versión nueva?',
-    detail: 'Se cerrará el juego. Lo que no hayas guardado dentro del juego se pierde.',
-    buttons: ['Reiniciar ahora', 'Cancelar'],
+    message: t.update.question,
+    detail: t.update.detail,
+    buttons: [t.restartNow, t.cancel],
     defaultId: 1, // Enter es Start: no debe reiniciar sin querer
     cancelId: 1,
     noLink: true,

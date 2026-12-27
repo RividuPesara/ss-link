@@ -18,14 +18,14 @@ function show({ padName = null as string | null, stick = false } = {}) {
     const [controls, setControls] = useState(DEFAULT_CONTROLS);
     latest = controls;
     return (
-      <SettingsWindow
+      <SettingsWindow locale="es"
         onClose={onClose}
         tabs={[
           {
             id: 'controls',
             label: 'Controles',
             content: (
-              <ControlsTab
+              <ControlsTab locale="es"
                 controls={controls}
                 onChange={setControls}
                 padName={padName}
@@ -55,7 +55,7 @@ const key = (code: string, type = 'keydown') => act(() => void window.dispatchEv
 
 describe('nombres', () => {
   test('teclas legibles; si no se conoce, el código', () => {
-    expect([keyLabel('ArrowUp'), keyLabel('KeyX'), keyLabel('Digit5'), keyLabel('ShiftRight'), keyLabel('Comma'), keyLabel('IntlRo'), keyLabel(null)]).toEqual([
+    expect([keyLabel('ArrowUp', 'es'), keyLabel('KeyX', 'es'), keyLabel('Digit5', 'es'), keyLabel('ShiftRight', 'es'), keyLabel('Comma', 'es'), keyLabel('IntlRo', 'es'), keyLabel(null, 'es')]).toEqual([
       'Flecha arriba',
       'X',
       '5',
@@ -67,7 +67,7 @@ describe('nombres', () => {
   });
 
   test('botones del mando por su posición, con las letras de Xbox y PlayStation', () => {
-    expect([buttonLabel(0), buttonLabel(1), buttonLabel(7), buttonLabel(12), buttonLabel(20), buttonLabel(null)]).toEqual([
+    expect([buttonLabel(0, 'es'), buttonLabel(1, 'es'), buttonLabel(7, 'es'), buttonLabel(12, 'es'), buttonLabel(20, 'es'), buttonLabel(null, 'es')]).toEqual([
       'Abajo (A / ✕)',
       'Derecha (B / ○)',
       'RT',

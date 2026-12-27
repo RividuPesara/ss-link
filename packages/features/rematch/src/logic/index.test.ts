@@ -1,4 +1,4 @@
-import { CapabilityRegistry, type CoreEvents, EventBus, PortRegistry, type SessionContext, STORAGE, type Storage, UI_BRIDGE, type UiBridge, unavailable } from '@ss-link/core';
+import { CapabilityRegistry, type CoreEvents, EventBus, type Locale, PortRegistry, type SessionContext, STORAGE, type Storage, UI_BRIDGE, type UiBridge, unavailable } from '@ss-link/core';
 import { REMATCH, type Rematch } from '@ss-link/family-pokemon';
 import { expect, test } from 'vitest';
 import { REMATCH_KEY, rematchLogic } from './index';
@@ -7,7 +7,7 @@ const flush = () => new Promise((r) => setTimeout(r, 0));
 const json = (v: unknown) => new TextEncoder().encode(JSON.stringify(v));
 const FALKNER = { trainer: 20, leader: true };
 
-function start({ saved, engine = true, broken = false }: { saved?: Uint8Array; engine?: boolean; broken?: boolean } = {}) {
+function start({ saved, engine = true, broken = false, locale = 'es' }: { locale?: Locale; saved?: Uint8Array; engine?: boolean; broken?: boolean } = {}) {
   const posted: unknown[] = [];
   const updates: boolean[] = [];
   const answers: boolean[] = [];
@@ -29,7 +29,7 @@ function start({ saved, engine = true, broken = false }: { saved?: Uint8Array; e
   const capabilities = new CapabilityRegistry();
   if (engine) capabilities.provide(REMATCH, { update: (on) => (updates.push(on), now), answer: (yes) => void answers.push(yes) }, 'engine');
   const events = new EventBus<CoreEvents>();
-  const ctx: SessionContext = { locale: 'es', rom: { sha1: 'x', header: { title: 'T', gameCode: 'XXXX' }, systemId: 'nds' }, match: null, capabilities, ports, events, memory: () => null };
+  const ctx: SessionContext = { locale, rom: { sha1: 'x', header: { title: 'T', gameCode: 'XXXX' }, systemId: 'nds' }, match: null, capabilities, ports, events, memory: () => null };
   const plugin = rematchLogic.activate(ctx);
   return { posted, updates, answers, stored, plugin, send: (m: unknown) => hear(m), frame: () => events.emit('frame', 1), says: (a: typeof now) => (now = a) };
 }
@@ -128,4 +128,10 @@ test('al cerrarse deja de pedir', () => {
   s.plugin.dispose();
   s.frame();
   expect(s.updates).toEqual([]);
+});
+
+test('en inglés, el motivo sale en inglés', () => {
+  const s = start({ engine: false, locale: 'en' });
+  s.send({ t: 'get' });
+  expect(s.posted.at(-1)).toEqual({ on: false, reason: "This game doesn't support rematches", ask: null });
 });

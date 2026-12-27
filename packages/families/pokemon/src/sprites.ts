@@ -2,7 +2,7 @@
 // los vuelve a pedir si se monta otra vez), y la lógica contesta cada uno una sola vez: los píxeles no van con el equipo.
 import { isUnavailable, type Unavailable } from '@ss-link/core';
 import type { MonLook, Sprite, SpriteReader } from './capabilities';
-import { MAX_SPECIES_GEN5 } from './gen5/pk5';
+import { MAX_SPECIES_GEN6 } from './gen6/pk6';
 import type { PartyMon } from './mon';
 import type { WirePartyMon } from './wire';
 
@@ -43,7 +43,7 @@ const within = (x: unknown, min: number, max: number) => Number.isInteger(x) && 
 function isLook(x: unknown): x is MonLook {
   if (typeof x !== 'object' || x === null) return false;
   const l = x as Record<string, unknown>;
-  return within(l.species, 1, MAX_SPECIES_GEN5) && within(l.form, 0, FORM_MAX) && typeof l.egg === 'boolean' && (l.female === undefined || l.female === true);
+  return within(l.species, 1, MAX_SPECIES_GEN6) && within(l.form, 0, FORM_MAX) && typeof l.egg === 'boolean' && (l.female === undefined || l.female === true);
 }
 
 /** Contesta una petición de la interfaz. Lo que no hay o falla se contesta también (null): nadie se queda esperando. */

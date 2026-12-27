@@ -49,6 +49,6 @@ export function gameNames(rom: Partial<Omit<NamesMsg, 't'>> = {}): GameNames {
     move: (id) => fromRom(rom.moves, id) ?? moveName(id) ?? `#${id}`,
     ability: (id) => fromRom(rom.abilities, id) ?? abilityName(id) ?? `#${id}`,
     // Un número que no es lo mismo en las dos generaciones, en un Pokémon de la que no es la de la ROM, sale con el de la app.
-    item: (id, generation = own) => (id > 0 ? ((generation !== own && itemReused(id) ? null : fromRom(rom.items, id)) ?? itemName(id, generation)) : null),
+    item: (id, generation = own) => (id > 0 ? ((generation !== own && (own === 6 || generation === 6 || itemReused(id)) ? null : fromRom(rom.items, id)) ?? itemName(id, generation)) : null),
   };
 }

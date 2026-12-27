@@ -18,7 +18,7 @@ export interface MonMove {
 
 export interface PartyMon {
   /** De qué generación es el juego que lo lleva, si no es la 4.ª: algunas formas tienen otros tipos (ver `speciesTypes`). */
-  generation?: 5;
+  generation?: 5 | 6;
   pid: number;
   species: number;
   nickname: string;
@@ -29,7 +29,7 @@ export interface PartyMon {
   form: number;
   /** Un huevo: el juego no enseña sus datos. */
   egg: boolean;
-  /** Naturaleza, de 0 a 24 (en Gen 4, el PID módulo 25; en Gen 5, un dato suyo). Ver `natureInfo`. */
+  /** Naturaleza, de 0 a 24 (en Gen 4, el PID módulo 25; desde Gen 5, un dato suyo). Ver `natureInfo`. */
   nature: number;
   /** Habilidad (por su número, el mismo en todas las generaciones; 0 si no tiene). Ver `abilityName`. */
   ability: number;

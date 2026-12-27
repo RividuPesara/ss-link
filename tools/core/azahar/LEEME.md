@@ -10,6 +10,8 @@ cambios:
 | `patches/02-own-vulkan.patch` | El núcleo abre Vulkan por su cuenta, sin ventana ni ayuda de la app, y entrega la imagen en memoria (XRGB8888). Sin Vulkan 1.1, rechaza el juego con un mensaje |
 | `patches/03-background-pipelines.patch` | Prepara los gráficos nuevos en segundo plano. Mientras tanto calcula los vértices en el procesador, y lo que el juego sí espera va por una cola aparte |
 | `patches/04-game-memory.patch` | `sslink_read`, `sslink_write` y `sslink_regions`: la memoria del juego por direcciones virtuales |
+| `patches/05-clock.patch` | `sslink_set_clock`: la hora de la consola |
+| `patches/06-unseen-frames.patch` | No trae de la tarjeta gráfica las imágenes que la app no va a enseñar (`GET_AUDIO_VIDEO_ENABLE` sin vídeo). El juego avanza igual |
 | `build.sh` | Lo compila (MSYS2 MINGW64) y lo empaqueta con su licencia, los parches y `FUENTES.txt` |
 
 Para usarlo, la opción `citra_graphics_api` tiene que ser `Vulkan`. Con OpenGL hace falta una ventana oculta y, en tarjetas
@@ -24,6 +26,15 @@ uint32_t sslink_regions(uint32_t *out, uint32_t max);                 // pares (
 ```
 
 Desde el mismo hilo que `retro_run`, y nunca dentro de él.
+
+## La hora
+
+```c
+bool sslink_set_clock(uint64_t milliseconds); // desde el 1-1-2000, en hora local; false sin juego
+```
+
+Desde ahí corre con el juego: acelerado, corre más. Un estado guardado no la lleva. Para que siga a la del PC, se pone antes
+de cada fotograma. Mismas reglas que la memoria.
 
 ## Quién lo compila
 

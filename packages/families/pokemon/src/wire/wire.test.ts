@@ -177,7 +177,7 @@ describe('un Pokémon de la 5.ª generación en el resumen', () => {
     expect(parseWirePartyMon({ ...w, item: 627 })).not.toHaveProperty('item');
   });
 
-  test.each([4, 6, '5', null])('una generación que no se conoce (%j) no se da por buena', (generation) => {
+  test.each([4, 7, '5', null])('una generación que no se conoce (%j) no se da por buena', (generation) => {
     expect(parseWirePartyMon({ ...toWirePartyMon(chikorita), generation })).toBeNull();
   });
 });

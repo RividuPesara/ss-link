@@ -15,7 +15,7 @@ Citra) la tiene, es GPL-3.0 y arranca con nuestro `LibretroCore`. Como lo public
 
 ## Decisión
 
-- **Usamos un Azahar propio**, con cuatro parches que viven en `tools/core/azahar/`. Se compila, se publica y se fija como el
+- **Usamos un Azahar propio**, con los parches que viven en `tools/core/azahar/`. Se compila, se publica y se fija como el
   de la DS (ADR 0032): `source.env` dice de qué código sale, `core-azahar.yml` lo compila en cada PR que lo toque y
   publica la release al unir, y el zip lleva la licencia, los parches y `FUENTES.txt`. Es un workflow aparte de `core.yml`:
   tocar un núcleo no compila ni publica el otro.
@@ -28,6 +28,11 @@ Citra) la tiene, es GPL-3.0 y arranca con nuestro `LibretroCore`. Como lo public
 - **La memoria va por direcciones virtuales**, con tres funciones propias (`sslink_read`, `sslink_write`,
   `sslink_regions`) y no con `retro_get_memory_data`: en la 3DS no es un bloque seguido, sino zonas sueltas que cambian
   mientras se juega.
+- **La hora la pone la app en cada fotograma** (`sslink_set_clock`), y así es siempre la que toca según el ADR 0026: también
+  con el juego acelerado, que hace correr más el reloj de la consola, y tras cargar un estado, que no la lleva.
+- **Las imágenes que no se van a ver no se traen a memoria** (ADR 0027 y 0032): el núcleo pregunta con
+  `GET_AUDIO_VIDEO_ENABLE`, como el de la DS. Cada una de esas cuesta un 9 % menos, y un 60 % menos al
+  triple de resolución.
 - **Sin Vulkan 1.1 rechaza el juego** con un mensaje, sin cerrar el proceso. Qué hace entonces la app se decide en #405.
 
 ## Alternativas consideradas
@@ -40,6 +45,8 @@ Citra) la tiene, es GPL-3.0 y arranca con nuestro `LibretroCore`. Como lo public
 - **No dibujar lo que aún no está listo** (la opción de Azahar): faltan trozos de la imagen durante segundos.
 - **`SET_MEMORY_MAPS` de libretro**: Azahar lo manda una vez, antes de que el juego reserve su memoria, y da punteros que
   dejan de valer cuando la zona cambia.
+- **La hora con la zona horaria de la biblioteca de C, como en la DS**: Azahar solo mira la hora del PC al arrancar. Después
+  cuenta el tiempo de la consola.
 - **Ofrecer los cambios a Azahar**: su política no admite aportaciones hechas en gran parte con IA.
 
 ## Consecuencias

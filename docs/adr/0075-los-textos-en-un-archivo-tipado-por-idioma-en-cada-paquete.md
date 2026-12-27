@@ -20,7 +20,7 @@ La app solo está en español, con los textos dentro del código, y queremos tra
   - `startSession` usa el español si no se le dice otra cosa, para las herramientas y los tests. Quien aloja una partida no puede olvidarlo: `EngineHostDeps.locale` es obligatorio.
 - **Lo que se escribe antes de que haya sesión recibe el idioma**: `SystemPlugin.readHeader(rom, locale)`, que puede decir por qué una ROM no sirve (ADR 0074), a través de `identifyRom`. Este usa el español si no se le dice otra cosa, como `startSession`.
 - **Las tablas de datos de un juego llevan la clave del texto, no el texto**: así siguen siendo datos, iguales en todos los idiomas. Los jefes de la historia son `BossData`, y `nameBosses` (familia) les pone los nombres.
-- **El `name` de un plugin no se traduce**: es para los registros. Cómo se llama cada funcionalidad para el jugador lo dice la ventana, por su id, con sus propios textos.
+- **El `name` de un plugin no se traduce**: es para los registros. Cómo se llama cada funcionalidad para el jugador lo dice la ventana, por su id, con sus propios textos (`featureName`, en `apps/desktop/src/texts`).
 - **Las interfaces reciben `locale` como propiedad**, y se la pasan a sus componentes.
 - Los mensajes para quien programa (`console.error`) y los de las herramientas siguen en español.
 - **Hasta que todos los textos estén en su sitio, la app va fija en español** (`apps/desktop/src/locale.ts`) y no enseña ningún selector: no se ve una app a medio traducir.
@@ -39,5 +39,4 @@ La app solo está en español, con los textos dentro del código, y queremos tra
 - Quien traduce edita TypeScript, aunque sea un archivo con solo textos.
 - Cambiar de idioma con un juego abierto cambia la ventana, pero los avisos del motor siguen en el de antes hasta abrir otro juego.
 - Los nombres de los juegos y de sus versiones (`EngineGame.name`, `label`) siguen en español: `label` viaja en el anuncio de juego. Se decide antes de enseñar el selector (#430).
-- Mientras no se pasen los textos de la ventana (#426), el aviso de una funcionalidad que falla y la pestaña de diagnóstico enseñan el `name` del plugin.
 - Un texto escrito por el motor no debe viajar por la sala: el amigo lo leería en el idioma de quien lo manda.

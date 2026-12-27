@@ -179,3 +179,19 @@ describe('qué datos se ocultan', () => {
     expect(screen.queryByRole('table')).toBeNull();
   });
 });
+
+test('Sylveon muestra el color de Hada, su nombre y sus estadísticas de Kalos', () => {
+  draw({ ...card, generation: 6, species: 700 }, [], { evYield: true });
+  expect(screen.getByText('Sylveon, Nv. 9')).toBeTruthy();
+  expect(screen.getByText('Hada')).toBeTruthy();
+  expect(document.querySelector('.mon-banner-color.type-fairy')).toBeTruthy();
+  expect(cells('At. Esp.')).toContain('110');
+  expect(fact('Al derrotarlo')).toBe('2 PE de Def. Esp.');
+});
+
+test('Mega-Charizard X tiene tipo Dragón, Ataque 130 y Garra Dura', () => {
+  draw({ ...card, generation: 6, species: 6, form: 1, ability: 181 });
+  expect(screen.getByText('Dragón')).toBeTruthy();
+  expect(cells('Ataque')).toContain('130');
+  expect(fact('Habilidad')).toBe('Garra Dura');
+});

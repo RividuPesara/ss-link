@@ -17,6 +17,7 @@ import { FRIEND_INTERACTION, type FriendInteraction, DUO_BATTLE, GAME_TEXT, type
 import { partyMon } from '@ss-link/family-pokemon/testing';
 import { describe, expect, test } from 'vitest';
 import type { FriendPanelMsg } from '../messages';
+import { parseFriendState } from './state';
 import { CHALLENGE_CHANNEL } from './challenge/wire';
 import { BATTLE_CHANNEL, DUO_CHANNEL } from './duo/wire';
 import { FRIEND_PANEL_ID, friendPanelLogic } from './index';
@@ -109,7 +110,7 @@ function setup({ gameId = null as string | null, engineId = 'pokemon-gen4', talk
   const events = new EventBus<CoreEvents>();
   const ctx: SessionContext = {
     locale: 'es',
-    rom: { sha1: 'x', header: { title: 'T', gameCode: engineId === 'pokemon-gen5' ? 'IRBS' : 'IPGS' }, systemId: 'nds' },
+    rom: engineId === 'pokemon-gen6' ? { sha1: 'x', header: { title: 'X', gameCode: 'EKJA' }, systemId: '3ds' } : { sha1: 'x', header: { title: 'T', gameCode: engineId === 'pokemon-gen5' ? 'IRBS' : 'IPGS' }, systemId: 'nds' },
     match: gameId === null ? null : { gameId, engineId, level: 'exact', versionId: null, label: 'El mío' },
     capabilities: new CapabilityRegistry(),
     ports,
@@ -972,4 +973,45 @@ describe('lo que aprende el equipo de un amigo (ADR 0066)', () => {
     s.setPeers([{ ...pablo, game: { ...game, versionId } }]);
     expect(s.last().friends[0].otherGame).toBe(otherGame);
   });
+});
+
+test('los estados de DS conservan cada byte al añadir Kalos', () => {
+  const s = setup();
+  s.mine.position = null;
+  s.frames(10);
+  expect(JSON.stringify(s.sent[0].msg)).toBe(
+    '{"v":1,"position":null,"party":[{"pid":7,"species":152,"nickname":"CHIKORITA","level":5,"hp":20,"maxHp":20,"details":{"nature":7,"form":0,"stats":{"hp":20,"atk":10,"def":10,"spa":10,"spd":10,"spe":10},"ivs":{"hp":0,"atk":0,"def":0,"spa":0,"spd":0,"spe":0},"evs":{"hp":0,"atk":0,"def":0,"spa":0,"spd":0,"spe":0}}}]}',
+  );
+  s.mine.party = [{ ...chikorita, generation: 5 }];
+  s.frames(10);
+  expect(JSON.stringify(s.sent[1].msg)).toBe(
+    '{"v":1,"position":null,"party":null,"party5":[{"generation":5,"pid":7,"species":152,"nickname":"CHIKORITA","level":5,"hp":20,"maxHp":20,"details":{"nature":7,"form":0,"stats":{"hp":20,"atk":10,"def":10,"spa":10,"spd":10,"spe":10},"ivs":{"hp":0,"atk":0,"def":0,"spa":0,"spd":0,"spe":0},"evs":{"hp":0,"atk":0,"def":0,"spa":0,"spd":0,"spe":0}}}]}',
+  );
+});
+
+test('Kalos usa solo party6 y sin motor se distingue de ambas generaciones de DS', () => {
+  const s = setup({ gameId: 'x', engineId: 'pokemon-gen6' });
+  s.mine.position = null;
+  s.mine.party = [{ ...chikorita, generation: 6, species: 653, nickname: 'Fennekin' }];
+  s.frames(10);
+  const msg = s.sent[0].msg;
+  const party6 = [{ ...chikoritaWire, generation: 6, species: 653, nickname: 'Fennekin' }];
+  expect(msg).toEqual({ ...state(null, null), party6 });
+  const peer = { ...pablo, game: { ...game, engineId: null, versionId: null } };
+  s.setPeers([peer]);
+  s.receive('p1', msg);
+  expect(s.last().friends[0].party).toEqual(party6);
+  for (const engineId of ['pokemon-gen4', 'pokemon-gen5']) {
+    const ds = setup({ engineId });
+    ds.setPeers([peer]);
+    ds.receive('p1', msg);
+    expect(ds.last().friends[0]).toMatchObject({ otherGeneration: true, party: { reason: expect.stringContaining('chat') } });
+    if (engineId === 'pokemon-gen5') ds.mine.party = [{ ...chikorita, generation: 5 }];
+    ds.frames(10);
+    s.receive('p1', ds.sent.at(-1)!.msg);
+    expect(s.last().friends[0].otherGeneration).toBe(true);
+  }
+  for (const bad of [{ party: [chikoritaWire] }, { party5: [] }, { party6: [chikoritaWire] }, { party6: Array(7).fill(party6[0]) }]) {
+    expect(parseFriendState({ ...state(null, null), party6, ...bad })).toBeNull();
+  }
 });
