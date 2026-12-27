@@ -1,6 +1,6 @@
 # @ss-link/engine-pokemon-gen6
 
-Motor Pokémon (6.ª generación): X e Y (capa `engine`: depende de `core`, `family-pokemon` y `system-3ds`). Cambian el juego en marcha `overworld/` y `party-care.ts`, que además ejecutan código en él (ADR 0074), `repel.ts` e `instant-text.ts`; `story/` escribe en la partida, y lo demás **solo lee**.
+Motor Pokémon (6.ª generación): X e Y (capa `engine`: depende de `core`, `family-pokemon` y `system-3ds`). Cambian el juego en marcha `overworld/` y `party-care.ts`, que además ejecutan código en él (ADR 0074), `exp/`, `repel.ts` e `instant-text.ts`; `story/` escribe en la partida, y lo demás **solo lee**.
 
 - **X e Y son un programa y dos juegos**: cómo son sus objetos por dentro está en `game.ts` (`program`), y las direcciones de cada ROM, en `versions/*.json`. En las dos ROMs europeas 1.0 son iguales. Nunca «si es X».
 - `identifyGen6`: huella → código completo («no verificada») → prefijo `EKJ`/`EK2`, y solo en 3DS. Con solo el prefijo no se lee nada: `scanParty` recorre la memoria entera, y en la 3DS no se puede.
@@ -39,6 +39,7 @@ Motor Pokémon (6.ª generación): X e Y (capa `engine`: depende de `core`, `fam
   - Comprobado cogiéndolos en los dos: uno del suelo (Ruta 6), uno oculto (Ruta 4) y dos regalos (la escuela de Novarte).
 - `PARTY_CARE` (`party-care.ts`, ADR 0063): la función del juego, `0x39E0EC(equipo)`, por el mismo buzón que los amigos del mapa (`GameCaller`). Solo con el mapa libre.
 - `REPEL` (`repel.ts`, ADR 0065): la tabla que usa el juego es la del archivo del mapa ya descomprimido, al que se llega por la zona cargada (`program.zone`). Con las seis primeras tasas a cero no hay encuentro, y las hordas salen de un encuentro. A los que están al acecho (movimiento 9) se les quita lo lejos que ven (`sight`), que sale del `+0x10` de su ficha en la ROM. Los pasos del Repelente, en `program.repel`.
+- `EXP_SHARE` y `LEVEL_CAP` (`exp/`, ADR 0044 y 0056): dos saltos en `DllBattle` a un bloque nuestro, que va en el relleno de esa misma pieza, entre su código y sus constantes. Qué se cambia, en `code.ts`. Una fila de la tabla de lo que gana cada uno son 20 bytes: la experiencia, seis puntos de esfuerzo de 16 bits y tres marcas (con extra por intercambio o Huevo Suerte, sin luchar y mensaje común). La experiencia de los de `DllBattle` va nivel a nivel, así que recortar antes de entregarla basta.
 - `INSTANT_TEXT` (`instant-text.ts`, ADR 0068): dos órdenes del programa, buscadas en la memoria la primera vez (son cuatro megas). Vale para los bocadillos, los menús y los combates; los carteles ya salían de golpe.
 - `WIDE_VIEW` no se da: la pantalla ya es ancha (ADR 0064).
 - `script.ts`: abre los guiones, que son programas de Pawn (AMX) con las celdas comprimidas: funciones, llamadas con sus datos y qué funciones corre cada número de guion. No los ejecuta. Lo que un guion pide al juego va por un número (`NATIVE`) sin nombre en la ROM. Lo que es solo de X o de Y va detrás de preguntar por el juego: `GameVersion.number`.
@@ -49,6 +50,6 @@ Motor Pokémon (6.ª generación): X e Y (capa `engine`: depende de `core`, `fam
   - De qué juego es lo dice la ROM, no la partida: el byte `0x14004` del archivo es el juego en que se empezó.
   - El archivo no lleva copia de respaldo (`save-file.ts`): si no cuadra la suma de un bloque que se lee, no hay nada guardado.
   - `story/save-diff.ts` lleva los sitios escritos aparte a propósito, para no repetir los errores del motor. En `ALWAYS`, lo que cambia en cada guardado sin dar nada.
-- Con el juego real, `pnpm --filter @ss-link/tools n3ds` comprueba todo esto menos el mapa, que es de `tools overworld`, la historia, de `tools story` y `story-scenes`, y la cura, el repelente y el texto, que son de `tools aids-xy`; y `pnpm ready` lo pasa solo.
+- Con el juego real, `pnpm --filter @ss-link/tools n3ds` comprueba todo esto menos el mapa, que es de `tools overworld`, la historia, de `tools story` y `story-scenes`, y la cura, el repelente y el texto, que son de `tools aids-xy`, y la experiencia, de `tools exp-xy`; y `pnpm ready` lo pasa solo.
 - Lo demás está declarado como ausente (`NOT_YET`, en `index.ts`). Al hacer una capacidad, sácala de ahí.
 - Fuentes: [RE-DEX](https://github.com/Recoi1/RE-DEX) (MIT), `docs/re/x-field-move-models.md`, para el jugador. El equipo en vivo y las rutas desde direcciones fijas se encontraron con el juego (#412): andando, cruzando puertas, con combates, una captura y un reinicio en Y, y casi todo repetido en X.

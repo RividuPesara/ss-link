@@ -1,13 +1,16 @@
 // Ayudas de tools/ (ADR 0003).
 import type { Memory } from '@ss-link/core';
 import { crc16, editPartyPk6 } from '@ss-link/family-pokemon';
+import { moduleSegment } from '@ss-link/system-3ds';
 import { program, saveFile, streets, trashCans } from './game';
+import { wildPart } from './map-file';
 import { type MapCharacter, readField } from './overworld/field';
 import { isOurs } from './overworld/overworld';
-import { bytes, follow, pokemon, started, teamSlots } from './readers';
+import { bytes, follow, modules, pokemon, started, teamSlots } from './readers';
 import { BOSSES } from './story/bosses';
 import { texts } from './texts';
 import { loadVersions } from './versions';
+import { TABLE } from './wild/table';
 
 /** X e Y llevan las mismas direcciones. */
 const gameOf = (memory: Memory) => ({ memory, region: 'main', version: loadVersions()[0], texts: texts.es });
@@ -35,6 +38,14 @@ export function editTeamXY(memory: Memory, change: (mon: TeamMonEdit, slot: numb
           view.setUint32(0xe8, POISONED, true);
           for (let move = 0; move < 4; move++) view.setUint8(0x62 + move, 0);
         },
+        faint: () => view.setUint16(0xf0, 0, true),
+        egg: () => view.setUint32(0x74, view.getUint32(0x74, true) | (1 << 30), true),
+        strong(move) {
+          for (let stat = 0xf0; stat <= 0xfc; stat += 2) view.setUint16(stat, 999, true);
+          view.setUint16(0x5a, move, true);
+          view.setUint8(0x62, 10);
+        },
+        exp: () => view.getUint32(0x10, true),
       }, i));
     return edited !== null && memory.write(game.region, follow(game, mon + data)!, edited.subarray(0, dataSize)) && memory.write(game.region, follow(game, mon + battle)!, edited.subarray(dataSize));
   });
@@ -44,6 +55,57 @@ export interface TeamMonEdit {
   level(n: number): void;
   /** Con un PS, envenenado y sin PP. */
   hurt(): void;
+  /** Debilitado. */
+  faint(): void;
+  /** Un huevo. */
+  egg(): void;
+  /** Con todo a 999, y ese movimiento el primero, con diez PP. */
+  strong(move: number): void;
+  /** Su experiencia. */
+  exp(): number;
+}
+
+/** Hasta `size` en el equipo en marcha, copias del último. False si no hay equipo. */
+export function fillTeamXY(memory: Memory, size: number): boolean {
+  const game = gameOf(memory);
+  const at = started(game);
+  const team = typeof at === 'number' && follow(game, at + program.party);
+  const slots = (team && teamSlots(game, team)) || [];
+  const raw = slots.length ? pokemon(game, slots.at(-1)!) : null;
+  if (!team || !raw) return false;
+  const { data, battle, dataSize } = program.pokemon;
+  // El juego tiene siempre los seis objetos, aunque no los use.
+  for (let i = slots.length; i < size; i++) {
+    const mon = follow(game, team + i * 4)!;
+    memory.write(game.region, follow(game, mon + data)!, raw.subarray(0, dataSize));
+    memory.write(game.region, follow(game, mon + battle)!, raw.subarray(dataSize));
+  }
+  return memory.write(game.region, team + program.partyCount, Uint8Array.of(size));
+}
+
+/** En la zona cargada, que todos los encuentros sean hordas de cinco de esa especie y nivel. False si no tiene salvajes. */
+export function onlyHordesXY(memory: Memory, species: number, level: number): boolean {
+  const game = gameOf(memory);
+  const at = started(game);
+  const zone = typeof at === 'number' && follow(game, at + program.zone.at);
+  const file = zone && follow(game, zone + program.zone.file);
+  const head = file && bytes(game, file, wildPart.header);
+  const part = head ? wildPart.of(head) : null;
+  if (!file || part?.length !== TABLE.size) return false;
+  const [first, count] = [79, 15];
+  const hordes = Uint8Array.from({ length: count * 4 }, (_, i) => [species & 0xff, species >> 8, level, level][i % 4]);
+  return memory.write(game.region, file + part.from + TABLE.hordeRate, Uint8Array.of(100)) && memory.write(game.region, file + part.from + TABLE.slots + first * 4, hordes);
+}
+
+/** En el combate en marcha, el Repartir Exp. del juego. False si no lo hay. */
+export function expShareItemXY(memory: Memory, on: boolean): boolean {
+  const game = gameOf(memory);
+  const { module: name, context: at, setup } = program.battle;
+  const module = modules(game).get(name);
+  const data = module && moduleSegment(memory, game.region, module, 'data');
+  const context = data && follow(game, data.address + at);
+  const config = context && follow(game, context - setup);
+  return !!config && memory.write(game.region, config + 0x8c, Uint8Array.of(Number(on)));
 }
 
 export { compareSaves, type Given, type SaveChange } from './story/save-diff';

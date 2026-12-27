@@ -30,6 +30,10 @@ export interface Texts {
   readingItems: string;
   notYet: string;
   noInstantText: string;
+  noExp: string;
+  noExpRoom: string;
+  /** A quién se espera con cada número de medallas (ADR 0056). */
+  leaders: Record<'viola' | 'grant' | 'korrina' | 'ramos' | 'clemont' | 'valerie' | 'olympia' | 'wulfric' | 'diantha', string>;
   alreadyWide: string;
   lumioseStuck: string;
   story: StoryTexts;
@@ -49,6 +53,9 @@ export const es: Texts = {
   readingItems: 'Leyendo los objetos del mapa',
   notYet: 'Todavía no se puede en Pokémon X e Y',
   noInstantText: 'Esta versión del juego no permite el texto instantáneo',
+  noExp: 'Esta versión del juego no permite cambiar la experiencia',
+  noExpRoom: 'No queda sitio en la memoria del juego para cambiar la experiencia',
+  leaders: { viola: 'Violeta', grant: 'Lino', korrina: 'Corelia', ramos: 'Amaro', clemont: 'Lem', valerie: 'Valeria', olympia: 'Ástrid', wulfric: 'Édel', diantha: 'Dianta' },
   alreadyWide: 'Pokémon X e Y ya se ven en panorámica',
   lumioseStuck:
     'Es un fallo conocido de Pokémon X e Y 1.0 al guardar en las calles de Ciudad Luminalia. Tu partida no se ha perdido: puedes seguir dentro de un edificio de esa misma calle, con tu equipo y todo lo demás como estaba.',

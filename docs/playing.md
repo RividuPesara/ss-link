@@ -54,12 +54,13 @@ Loading a state doesn't touch your save: if you load one and close the app, the 
 
 ## Experience for the rest of the team
 
-In HeartGold, SoulSilver, Platinum, Diamond, Pearl or the Spanish Black and White, **Ajustes → Partida** (settings → game) lets you choose how much experience goes to the Pokémon that don't battle: from 50 to 100% of what each one that does battle earns, and those lose nothing. It's off by default, applies to all your saves and can be changed in the middle of a battle.
+In HeartGold, SoulSilver, Platinum, Diamond, Pearl, X, Y or the Spanish Black and White, **Ajustes → Partida** (settings → game) lets you choose how much experience goes to the Pokémon that don't battle: from 50 to 100% of what each one that does battle earns, and those lose nothing. It's off by default, applies to all your saves and can be changed in the middle of a battle.
 
 - The game does the rest: the message for each one, levels, moves and evolutions.
 - Effort values are given in full. Eggs, fainted Pokémon and those at level 100 earn nothing.
 - In Black and White, the game then adjusts each one's share to its level, as it does with the Exp. Share item: a low-level Pokémon may earn more than the one that battles.
-- While this is on, the Exp. Share item has no extra effect.
+- While this is on, the Exp. Share item has no extra effect. In X and Y, your choice replaces the half that the Exp. Share gives, whether it's on or off; with the option off, the Exp. Share works as usual.
+- In X and Y, Pokémon you catch count too, as the game always does.
 - In battles with a partner, each player uses their own setting, and the Pokémon that don't take part in the battle earn experience too.
 
 ## Rematches
@@ -131,11 +132,12 @@ What works:
 - Seeing each other on the map, X and Y players together, with emotes and the follow arrow, and talking to a friend with A (see «Friends on the map» below). For now, the menu that opens only tells you that you can't battle each other yet.
 - Healing your team, the constant Repel and instant text, as in the DS games. With «Todos» nothing comes out as you walk: no hordes, nothing from the flowers, and nothing jumps out of rustling bushes, shadows or ceilings. «Débiles» works like the item, so Pokémon lying in wait still jump out.
 - Playing the story as partners, X and Y together (see «Playing the story as partners» below).
+- Experience for the rest of the team (see above) and the level cap: with all eight badges, up to Diantha's level.
 
 What doesn't yet:
 
 - Battling together or against each other.
-- Difficulty, experience for the rest of the team and the level cap.
+- Difficulty.
 - Music at its own pace: when you speed up the game, the sound speeds up too.
 
 Widescreen isn't needed here: the 3DS's top screen is already wide.

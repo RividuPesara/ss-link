@@ -14,6 +14,8 @@ Se quiere que los Pokémon que no combaten ganen una parte de la experiencia (is
 
 **En Blanco y Negro es lo mismo, en otra función.** Calcula de una vez lo que gana cada uno del equipo, y los tres puntos están en ella: el objeto Repartir Experiencia, los que no lucharon y el tope de nivel (ADR 0056), con un solo bloque para las dos capacidades. La parte se pone **antes** del ajuste por nivel que hace el juego: uno de nivel bajo puede cobrar más que el que lucha, como con Repartir Experiencia en esa generación. Los huevos se descartan preguntando al juego.
 
+**En X e Y el juego ya reparte**: con su Repartir Exp. encendido, los que no luchan ganan la mitad, y quien lucha cobra siempre entero. Con nuestra opción puesta manda ella, esté como esté el objeto, y nunca se suman; apagada, el objeto hace lo suyo. Es un solo punto, donde el juego decide esa mitad, y vale igual al capturar. El código va en `DllBattle`, idéntica en los dos juegos: en lo que sobra de la última página de su propio código, unos 3 KB a cero que llegan y se van con ella. En el final del programa solo quedan 92 bytes, y la memoria pedida a la consola (`OwnMemory`) haría depender esto de una llamada al juego. Lo mantiene `CodeHooks`, de `system-3ds`, sin esperas: la pieza aparece entera (ADR 0074).
+
 **Apagar no quita el código: pone a cero los datos que lee.** Con ellos a cero hace lo mismo que el original.
 
 **El código recién cargado se cambia con `Memory.write`.** El juego lo acaba de escribir, y con eso el emulador ha tirado lo que tuviera traducido. Solo si ya estaba en marcha hace falta `writeCode` (ADR 0037).

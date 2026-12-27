@@ -4,6 +4,7 @@ import {
   PLAYER_BATTLE, POKEDEX, POSITION, REMATCH, REPEL, SPRITES, STORY, WILD_ENCOUNTERS,
 } from '@ss-link/family-pokemon';
 import { battleReader } from './battle';
+import { GameExp } from './exp/exp';
 import { games } from './game';
 import { ENGINE_ID, identifyGen6 } from './identify';
 import { mapItems } from './items/map-items';
@@ -29,10 +30,10 @@ const versions = loadVersions();
 
 /** Lo que aún no hace este motor. */
 const NOT_YET = [
-  DUO_BATTLE, EXP_SHARE, LEVEL_CAP, PLAYER_BATTLE, REMATCH,
+  DUO_BATTLE, PLAYER_BATTLE, REMATCH,
 ];
 
-/** Motor Pokémon (6.ª generación): X e Y. Cambian el juego los amigos en el mapa y, si se piden, la historia en pareja, la cura, el repelente y el texto instantáneo. */
+/** Motor Pokémon (6.ª generación): X e Y. Cambian el juego los amigos en el mapa y, si se piden, la historia en pareja, la cura, el repelente, el texto instantáneo, el reparto de la experiencia y el tope de nivel. */
 export const gen6Engine: EnginePlugin = {
   kind: 'engine',
   games,
@@ -56,7 +57,10 @@ export const gen6Engine: EnginePlugin = {
     const overworld = 'unavailable' in rom ? rom : 'version' in game ? createOverworld(game, () => map) : game;
     const battle = 'version' in game ? battleReader(game) : game;
     const fighting = () => !isUnavailable(battle) && !isUnavailable(battle.read());
+    const exp = 'version' in game ? new GameExp(game) : game;
     const provided = [
+      ctx.capabilities.provide(EXP_SHARE, exp, 'engine'),
+      ctx.capabilities.provide(LEVEL_CAP, exp, 'engine'),
       ctx.capabilities.provide(BATTLE, battle, 'engine'),
       ctx.capabilities.provide(FRIEND_INTERACTION, 'talk' in overworld ? overworld.talk : overworld, 'engine'),
       ctx.capabilities.provide(ON_SCREEN, overworld, 'engine'),

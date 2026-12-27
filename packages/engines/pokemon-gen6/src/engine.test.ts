@@ -1,5 +1,5 @@
 import { CapabilityRegistry, type CoreEvents, type Emulator, EMULATOR, EventBus, isUnavailable, type Locale, MEMORY, PortRegistry, ROM, type SessionContext, WIDE_VIEW } from '@ss-link/core';
-import { type Actor, BATTLE, type BattleReader, EXP_SHARE, FRIEND_INTERACTION, type FriendInteraction, INSTANT_TEXT, type Overworld, OVERWORLD, PARTY, PARTY_CARE, POKEDEX, type Pokedex, POSITION, REPEL, STORY } from '@ss-link/family-pokemon';
+import { type Actor, BATTLE, type BattleReader, DUO_BATTLE, EXP_SHARE, FRIEND_INTERACTION, type FriendInteraction, INSTANT_TEXT, LEVEL_CAP, type Overworld, OVERWORLD, PARTY, PARTY_CARE, POKEDEX, type Pokedex, POSITION, REPEL, STORY } from '@ss-link/family-pokemon';
 import { rawPk6 } from '@ss-link/family-pokemon/testing';
 import { cartridge, garcFile } from '@ss-link/system-3ds/testing';
 import { describe, expect, test } from 'vitest';
@@ -232,8 +232,8 @@ describe('la historia (ADR 0030)', () => {
 
 describe('lo que aún no hay', () => {
   test('se dice, en el idioma de la app', () => {
-    expect(open().capabilities.get(EXP_SHARE)).toEqual(absent('Pokémon X e Y'));
-    expect(open(undefined, undefined, 'en').capabilities.get(EXP_SHARE)).toEqual(absent('Pokémon X and Y'));
+    expect(open().capabilities.get(DUO_BATTLE)).toEqual(absent('Pokémon X e Y'));
+    expect(open(undefined, undefined, 'en').capabilities.get(DUO_BATTLE)).toEqual(absent('Pokémon X and Y'));
   });
 
   test('la panorámica no hace falta: ya se ven a lo ancho', () => {
@@ -245,6 +245,10 @@ describe('lo que aún no hay', () => {
       expect(open(undefined, undefined, 'es', new Uint8Array(0x200)).capabilities.get<unknown>(key), key.id).not.toHaveProperty('unavailable');
       expect(open().capabilities.get<unknown>(key), key.id).toEqual(absent('ROM'));
     }
+  });
+
+  test('el reparto y el tope no necesitan la ROM', () => {
+    for (const key of [EXP_SHARE, LEVEL_CAP]) expect(open().capabilities.get<unknown>(key), key.id).not.toHaveProperty('unavailable');
   });
 
   test('sin memoria o con una versión desconocida, tampoco equipo ni posición', () => {

@@ -148,6 +148,12 @@ pnpm --filter @ss-link/tools n3ds -- "ruta/a/la.rom.3ds" copia-de-main salida
 pnpm --filter @ss-link/tools aids-xy -- "ruta/a/la.rom.3ds" copia-de-main salida
 ```
 
+`tools/n3ds/exp.ts` comprueba el reparto de la experiencia y el tope de nivel (ADR 0044 y 0056), en X y en Y, y compara lo que gana cada uno con la cuenta hecha aparte, según la ROM. `reparto`: con y sin el Repartir Exp. del juego, con un huevo y un debilitado, contra una horda, al capturar y con un estado guardado de la otra manera. `tope`: una horda del nivel 30 deja a todos justo en el nivel del tope, el siguiente combate no da nada, y sigue igual tras guardar y abrir otra vez. El equipo y las hordas los prepara en la memoria. La partida tiene que estar entre hierba, sin medallas y con Poké Balls. Cada parte tarda un minuto como mucho.
+
+```bash
+pnpm --filter @ss-link/tools exp-xy -- "ruta/a/la.rom.3ds" copia-de-main salida [--casos=reparto|tope]
+```
+
 ## Comprobar la partida guardada
 
 `tools/story/saves.ts` guarda tres veces con el juego real, un paso más allá cada vez, y comprueba que el motor lee el último guardado y que las dos copias del cartucho valen (ADR 0043). Sirve para HG/SS, Platino, Diamante, Perla, Blanco y Negro. `story` da jefes y, además, saca la lista de lo que cambia en la partida guardada frente a la misma sin dar nada: falla si hay algo que esos jefes no dan. En Blanco y Negro, lo que enseña la bolsa se mira en las capturas `1-mochila`.

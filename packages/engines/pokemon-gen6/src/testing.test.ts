@@ -1,13 +1,17 @@
 import { expect, test } from 'vitest';
 import { monCare6 } from '@ss-link/family-pokemon';
 import { rawPk6 } from '@ss-link/family-pokemon/testing';
+import { lz11 } from '@ss-link/system-3ds';
+import type { MapFile } from './map-file';
 import { pokemon } from './readers';
 import { GAME_DATA } from './test/fake-game';
 import { FakeMap } from './test/fake-map';
+import { mapFile } from './test/fake-rom';
 import { FakeStory } from './test/fake-story';
-import { editTeamXY, progressXY, trashLists } from './testing';
+import { editTeamXY, fillTeamXY, onlyHordesXY, progressXY, trashLists } from './testing';
 import { texts } from './texts';
 import { loadVersions } from './versions';
+import { tableGroups } from './wild/table';
 
 /** Como están en el juego: seis huecos por lista, con hasta qué número de cien sale cada uno. */
 const LISTS = [
@@ -33,6 +37,23 @@ test('cambia el equipo en marcha y el juego lo sigue dando por bueno', () => {
   const read = (slot: number) => monCare6(pokemon({ memory: game.memory, region: 'main', version: loadVersions()[0], texts: texts.es }, 0x08ce_1c5c + slot * 4)!);
   expect(read(0)).toMatchObject({ hp: 18, status: 0 });
   expect(read(1)).toMatchObject({ hp: 1, status: 8, moves: [{ pp: 0 }, { pp: 0 }] });
+});
+
+test('completa el equipo con copias del último, y las hordas van a su sitio de la tabla', () => {
+  const game = new FakeMap();
+  const mon = rawPk6({ egg: false });
+  game.party([mon, mon, mon]);
+  game.count(1);
+  expect(fillTeamXY(game.memory, 3)).toBe(true);
+  const seen: number[] = [];
+  expect(editTeamXY(game.memory, (one) => void seen.push(one.exp()))).toBe(true);
+  expect(seen).toHaveLength(3);
+
+  const slots = (species: number) => [[species, 5] as const];
+  game.zone(259, lz11(mapFile({ horde: { kind: 5, slots: slots(22) } }))!);
+  expect(onlyHordesXY(game.memory, 263, 30)).toBe(true);
+  const { mons, rate } = tableGroups({ wild: game.bytes(game.wildTable, 0x188) } as MapFile)!.find((g) => g.method === 'horde')!;
+  expect([rate, mons]).toEqual([100, [expect.objectContaining({ species: 263, min: 30, max: 30 })]]);
 });
 
 test('pone la partida en marcha en un momento de la historia', () => {

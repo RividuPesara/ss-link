@@ -47,6 +47,17 @@ describe('las pruebas que tocan', () => {
     expect(tests('tools/overworld/cli.ts')).toEqual(['IPGS:overworld', 'EK2A:overworld-xy']);
   });
 
+  test('la experiencia de Kalos se comprueba en X y en Y, en dos partes que corren a la vez', () => {
+    const both = ['EK2A:reparto-xy', 'EK2A:tope-xy', 'EKJA:reparto-xy', 'EKJA:tope-xy'];
+    for (const file of ['packages/engines/pokemon-gen6/src/exp/code.ts', 'tools/n3ds/exp.ts']) expect(tests(file), file).toEqual(both);
+    for (const file of ['packages/systems/3ds/src/code-hooks.ts', 'packages/engines/pokemon-gen6/src/game.ts']) expect(tests(file), file).toEqual(expect.arrayContaining(['EK2A:tope-xy', 'EKJA:tope-xy']));
+    expect(tests('packages/families/pokemon/src/exp.ts')).toContain('EK2A:reparto-xy');
+    for (const id of both) {
+      expect(systemOf(id)).toBe('3ds');
+      expect(exists(id)).toBe(true);
+    }
+  });
+
   test('las ayudas de Kalos se comprueban en X y en Y', () => {
     for (const id of ['EKJA:aids-xy', 'EK2A:aids-xy']) {
       for (const file of ['party-care', 'repel', 'instant-text', 'map-file', 'game', 'readers', 'overworld/field']) expect(tests(`packages/engines/pokemon-gen6/src/${file}.ts`), file).toContain(id);
