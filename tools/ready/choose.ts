@@ -8,6 +8,9 @@
 /** SoulSilver, Platino, Diamante y Negra, en español: un juego de cada programa. */
 const [HG, PT, DP, BW] = ['IPGS', 'CPUS', 'ADAS', 'IRBS'];
 
+/** Pokémon Y, con la partida en español, y X, en inglés: los dos juegos de 3DS. */
+const [Y, X] = ['EK2A', 'EKJA'];
+
 const on = (code: string, ...names: string[]) => names.map((name) => `${code}:${name}`);
 
 /** Lo principal de cada juego, para lo que lo toca todo. */
@@ -18,7 +21,7 @@ const GENERAL = {
   [BW]: on(BW, 'ganar', 'salvaje', 'sala', 'story', 'saves', 'names'),
 };
 const GEN4 = [...GENERAL[HG], ...on(PT, 'ganar', 'saves')];
-export const WIDE: readonly string[] = [...on(HG, 'ganar', 'sala', 'salvaje', 'overworld', 'saves'), ...on(PT, 'ganar'), ...on(BW, 'ganar', 'sala', 'saves')];
+export const WIDE: readonly string[] = [...on(HG, 'ganar', 'sala', 'salvaje', 'overworld', 'saves'), ...on(PT, 'ganar'), ...on(BW, 'ganar', 'sala', 'saves'), ...on(Y, 'n3ds')];
 
 const LOOK = {
   app: 'Cambia algo que se ve en la app: míralo con `pnpm --filter @ss-link/tools app` (docs/probar-la-app.md).',
@@ -30,7 +33,6 @@ const LOOK = {
   challenge: 'Si cambian los combates entre jugadores: `tools/duo-battle/reto.ts`.',
   sound: 'Si cambia el sonido acelerado: `pnpm --filter @ss-link/tools sound`, y escúchalo.',
   diamond: 'Si cambia lo que se lee del combate en Diamante o Perla: `battle`, con otra partida. Con la fija, el primer rival no cae a tiempo.',
-  n3ds: 'Si cambia la 3DS: `headless` con Pokémon X e Y y `tools/headless/plan-xy.json` (docs/herramientas.md). Aún no hay prueba que lo haga.',
   core: 'Descarga antes el núcleo nuevo (`pnpm fetch-core`): estas pruebas usan el que haya en cores/.',
   addresses: 'Si cambian direcciones o huellas, pasa todos los casos de `duo-battle` en esa versión (docs/herramientas.md, «Cuánto se prueba»).',
 };
@@ -58,7 +60,8 @@ const RULES: Rule[] = [
   { files: /^tools\/names\//, tests: on(HG, 'names') },
   { files: /^tools\/overworld\//, tests: on(HG, 'overworld') },
   { files: /^tools\/rematch\//, tests: [...on(HG, 'revancha', 'revancha-mas'), ...on(BW, 'revancha')] },
-  { files: /^tools\/sprites\//, tests: on(HG, 'sprites') },
+  { files: /^tools\/sprites\//, tests: [...on(HG, 'sprites'), ...on(Y, 'n3ds')] },
+  { files: /^tools\/n3ds\//, tests: on(Y, 'n3ds') },
   { files: /^tools\/states\//, tests: on(HG, 'states') },
   { files: /^tools\/story\/scenes/, look: LOOK.scenes },
   { files: /^tools\/story\//, tests: on(HG, 'story', 'saves') },
@@ -127,7 +130,7 @@ const RULES: Rule[] = [
   { files: /^(packages\/adapters\/network-websocket|apps\/rooms-server)\//, tests: on(HG, 'sala', 'sala-corte') },
   { files: /^packages\/adapters\/ui-bridge-electron\//, look: LOOK.app },
   { files: /^packages\/adapters\/libretro-desktop\//, tests: [...WIDE, ...on(HG, 'states')] },
-  { files: /^packages\/(systems\/3ds|engines\/pokemon-gen6|families\/pokemon\/src\/gen6)\//, look: LOOK.n3ds },
+  { files: /^packages\/(systems\/3ds|engines\/pokemon-gen6|families\/pokemon\/src\/gen6)\//, tests: [...on(Y, 'n3ds'), ...on(X, 'n3ds')] },
   { files: /^apps\/desktop\/src\/engine\/sound/, look: LOOK.sound },
   { files: /^apps\/desktop\/src\/engine\//, tests: on(HG, 'states'), look: LOOK.app },
   { files: /^apps\/desktop\/src\/plugins\.ts$/, tests: WIDE },

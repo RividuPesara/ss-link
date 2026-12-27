@@ -153,7 +153,7 @@ export function paletteImage(width: number, height: number, colors: readonly num
       let n = (Math.floor(y / 8) * (w / 8) + Math.floor(x / 8)) * 64;
       for (let b = 0; b < 3; b++) n += (((x >> b) & 1) << (2 * b)) | (((y >> b) & 1) << (2 * b + 1));
       if (wide) pixels[n] = pixel(x, y);
-      else pixels[n >> 1] |= pixel(x, y) << ((n & 1) * 4);
+      else pixels[n >> 1] |= pixel(x, y) << ((~n & 1) * 4); // el primero, en los bits altos
     }
   const image = padded(concat([halves(2, colors.length, ...colors), pixels]), 8);
   const footer = concat([letters('CLIM'), halves(0xfeff, 0x14), words(0x0202_0000, image.length + 0x28, 1), letters('imag'), words(16), halves(width, height), words(7, image.length)]);

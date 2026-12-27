@@ -13,6 +13,7 @@
     "scan": "tsx scan/cli.ts",
     "sprites": "tsx sprites/cli.ts",
     "names": "tsx names/cli.ts",
+    "n3ds": "tsx n3ds/cli.ts",
     "wild": "tsx wild/cli.ts",
     "sound": "tsx sound/cli.ts",
     "typecheck": "tsc --noEmit",

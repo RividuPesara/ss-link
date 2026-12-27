@@ -4,6 +4,7 @@
 //   --plan   solo dice qué correría      --only   solo esas pruebas con el juego, sin las comprobaciones
 // Las partidas son copias de las fijas de `.pruebas/fijas/<código>.sav`, en el clon principal. Las ROMs se buscan por su
 // código en `.pruebas/roms` y en Descargas; SS_LINK_ROMS dice otra carpeta.
+import { coreFile } from '@ss-link/adapter-libretro-desktop';
 import { execFileSync, spawn } from 'node:child_process';
 import { copyFileSync, existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
@@ -12,7 +13,7 @@ import { type CaseResult, forkCase, SLOTS, takeSlot } from '../duo-battle/batch'
 import { choose } from './choose';
 import { findRoms, findSaves } from './games';
 import { type Job, ownEnv, runAll } from './run';
-import { codeOf, exists, launch } from './tests';
+import { codeOf, exists, launch, systemOf } from './tests';
 
 const root = resolve(__dirname, '..', '..');
 const CHECKS = ['lint', 'typecheck', 'test', 'build'];
@@ -56,7 +57,7 @@ async function main(): Promise<boolean> {
   const clone = dirname(git('rev-parse', '--path-format=absolute', '--git-common-dir'));
   const fixed = join(clone, '.pruebas', 'fijas');
   const saves = findSaves(fixed);
-  const roms = tests.length ? findRoms([process.env.SS_LINK_ROMS ?? '', join(clone, '.pruebas', 'roms'), join(homedir(), 'Downloads')].filter(Boolean)) : new Map<string, string>();
+  const roms = tests.length ? await findRoms([process.env.SS_LINK_ROMS ?? '', join(clone, '.pruebas', 'roms'), join(homedir(), 'Downloads')].filter(Boolean)) : new Map<string, string>();
   const ready = tests.filter((id) => roms.has(codeOf(id)) && saves.has(codeOf(id)));
   const missing = tests.filter((id) => !ready.includes(id));
   // Quien pide una prueba por su nombre quiere verla correr: sin ella no hay «Todo bien».
@@ -73,7 +74,8 @@ async function main(): Promise<boolean> {
     tell();
     return true;
   }
-  if (ready.length && !existsSync(join(root, 'cores', 'melondsds_libretro.dll'))) throw new Error('Falta el núcleo en cores/: cópialo del clon principal o usa `pnpm fetch-core`');
+  const lacking = [...new Set(ready.map((id) => coreFile(systemOf(id))))].filter((core) => !existsSync(join(root, 'cores', core)));
+  if (lacking.length) throw new Error(`Falta ${lacking.join(' y ')} en cores/: cópialo del clon principal o usa \`pnpm fetch-core\``);
 
   const work = mkdtempSync(join(tmpdir(), 'ss-link-ready-'));
   process.on('exit', () => rmSync(work, { recursive: true, force: true }));

@@ -94,6 +94,12 @@ describe('las imágenes con paleta', () => {
     expect(at(image, 2, 5)).toEqual([0, 0, 0, 0]);
   });
 
+  test('de cada byte con dos puntos, el primero va en los 4 bits altos', () => {
+    const image = paletteImage(8, 8, [CLEAR, RED], () => 0);
+    image[2 + 2 + 2 * 2] = 0x10; // detrás de la paleta: su tipo, cuántos colores y los dos colores
+    expect([at(paletteBitmap(image)!, 0, 0)[3], at(paletteBitmap(image)!, 1, 0)[3]]).toEqual([255, 0]);
+  });
+
   test('un punto con un color que no está en la paleta es transparente', () => {
     expect(at(paletteBitmap(paletteImage(8, 8, [RED], () => 3))!, 0, 0)).toEqual([0, 0, 0, 0]);
   });

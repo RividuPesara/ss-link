@@ -172,7 +172,7 @@ export function paletteBitmap(bytes: Uint8Array): { width: number; height: numbe
     for (let x = 0; x < width; x++) {
       let n = (Math.floor(y / TILE) * (stored / TILE) + Math.floor(x / TILE)) * TILE * TILE;
       for (let b = 0; b < 3; b++) n += (((x >> b) & 1) << (2 * b)) | (((y >> b) & 1) << (2 * b + 1));
-      const color = wide ? bytes[pixels + n] : (bytes[pixels + (n >> 1)] >> ((n & 1) * 4)) & 0xf;
+      const color = wide ? bytes[pixels + n] : (bytes[pixels + (n >> 1)] >> ((~n & 1) * 4)) & 0xf;
       const c = color < colors ? v.getUint16(4 + color * 2, true) : 0;
       if (c & 1) rgba.set([to8(c >> 11), to8((c >> 6) & 31), to8((c >> 1) & 31), 255], (y * width + x) * 4);
     }
