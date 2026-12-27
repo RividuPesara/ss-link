@@ -126,10 +126,11 @@ What works:
 - Playing and saving, with save states, speed from 0.5× to 5× if your PC keeps up, and 2× or 3× resolution. The left stick of your controller is the circle pad; on the keyboard, it's `I`, `J`, `K` and `L`.
 - «Tu equipo» (your team), with each Pokémon's icon, moves, ability, nature and stats, named as in your game. Click a Pokémon and open **Movimientos** to see what it learns by level, with descriptions in the language of your save. During battle, you can follow your team's current HP, see which Pokémon are on the field and inspect wild Pokémon, including hordes.
 - The room, the chat, and the teams and locations of friends who also play X or Y. You can share a room with friends who play the DS games, but only to chat.
+- Seeing each other on the map, X and Y players together, with emotes and the follow arrow (see «Friends on the map» below).
 
 What doesn't yet:
 
-- Seeing each other on the map, battling together or against each other, and sharing the story.
+- Talking to a friend on the map with A, battling together or against each other, and sharing the story.
 - The wild encounter list and items on the map.
 - Difficulty, experience for the rest of the team, the level cap, healing, the constant Repel, instant text and widescreen.
 - Music at its own pace: when you speed up the game, the sound speeds up too.
@@ -146,7 +147,7 @@ The first time you see each place or battle, the game may slow down for a moment
 
 If you open a 3DS game that ss-link doesn't know, you can play it, but without the features that need to understand it.
 
-**Friends on the map.** In HeartGold, SoulSilver, Platinum, Diamond or Pearl, in any language the app recognizes, and in the Spanish Black and White, the other players in the room who are in your region walk around in your game like any other character. In HeartGold and SoulSilver their Pokémon follows them, Shiny ones included. You see them if they are on your map or, outdoors, up to 20 tiles away. You can walk through them. Everyone in the room is always visible: the only way into a room is with its code.
+**Friends on the map.** In HeartGold, SoulSilver, Platinum, Diamond or Pearl, in any language the app recognizes, in the Spanish Black and White, and in X and Y, the other players in the room who are in your region walk around in your game like any other character. In HeartGold and SoulSilver their Pokémon follows them, Shiny ones included. You see them if they are on your map or, outdoors, up to 20 tiles away. You can walk through them. Everyone in the room is always visible: the only way into a room is with its code. In X and Y, friends look like the default boy or girl without the hat, not in the clothes they chose, and you don't see them while they surf or ride a Pokémon.
 
 - While you are in a menu, a conversation or a battle, they disappear and then come back. That way they never end up in your save. In Black and White they stay with menus and conversations open, and they don't end up in your save either.
 - Someone using Surf is seen on the water, riding their Pokémon. Someone using Fly isn't seen while flying: they appear where they land. On a bike, surfing or wherever the game doesn't let the Pokémon out, you see them without it.

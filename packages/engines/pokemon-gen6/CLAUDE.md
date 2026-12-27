@@ -1,6 +1,6 @@
 # @ss-link/engine-pokemon-gen6
 
-Motor Pokémon (6.ª generación): X e Y (capa `engine`: depende de `core`, `family-pokemon` y `system-3ds`). **En el juego en marcha solo lee**: escribir y llamar a funciones del juego ya se puede (ADR 0074), pero este motor aún no lo usa.
+Motor Pokémon (6.ª generación): X e Y (capa `engine`: depende de `core`, `family-pokemon` y `system-3ds`). Cambia el juego en marcha solo `overworld/`, que además ejecuta código en él (ADR 0074); lo demás **solo lee**.
 
 - **X e Y son un programa y dos juegos**: cómo son sus objetos por dentro está en `game.ts` (`program`), y las direcciones de cada ROM, en `versions/*.json`. En las dos ROMs europeas 1.0 son iguales. Nunca «si es X».
 - `identifyGen6`: huella → código completo («no verificada») → prefijo `EKJ`/`EK2`, y solo en 3DS. Con solo el prefijo no se lee nada: `scanParty` recorre la memoria entera, y en la 3DS no se puede.
@@ -19,7 +19,14 @@ Motor Pokémon (6.ª generación): X e Y (capa `engine`: depende de `core`, `fam
 - `BATTLE` (ADR 0024): desde el segmento de datos de `DllBattle`, el puntero de `+0x472C` lleva al contexto. El grupo de cada entrenador se reordena con el campo y el índice original se conserva. Los datos del combatiente se superponen a su PK6. Detalles y contrastes en [la investigación](https://github.com/SamuelFriasNieto/ss-link/blob/7602601d/docs/combate-xy.md).
 - `POKEDEX`: en los datos de la partida, `+0x13654` (en el archivo, `0x15000`). Se comprueba la firma y se reúnen los cuatro grupos de vistos y las dos procedencias de los capturados. Comprobado en la Ruta 2, también al ver una especie nueva sin guardar.
 - `LEARNSETS`: la ficha personal da el índice de la primera forma con datos propios. Las 721 listas base y las 77 de formas se contrastaron con `personal_xy` y `lvlmove_xy.pkl` de PKHeX en los dos juegos. La descripción sale del archivo 15 del idioma de la partida.
+- **El mapa** (`overworld/`, ADR 0028): `OVERWORLD` y `ON_SCREEN`. Los números están en `game.ts` (`program.map`) y son iguales en X y en Y; de cada ROM solo cambian `loopSite` y `loopStep`, el `bl` del bucle principal al que se engancha `GameCaller`.
+  - `commands.ts`: las funciones del juego, por su huella, y nuestro código, en una página pedida a la consola. `field.ts`: el mapa en marcha y sus 32 huecos de personaje. `zones.ts`: los exteriores de cada mapa (`area` de `Actor`), de la tabla de zonas de la ROM. `overworld.ts`: a quién crear, mover o quitar, una orden por fotograma.
+  - **Ninguno nuestro puede existir sin `unsaved` ni sin `stays`**: con la primera no entra en la partida, y sin la segunda el juego se cuelga al pasar andando a otra zona.
+  - No quites a nadie con `0x3D5818`, que descarga también su modelo: se cuelga.
+  - Sin modelo es `drawing` a 0. La marca `0x800000` de `more` solo dice que está fuera de la pantalla.
+  - Antes de crear: el jugador ha podido moverse, no hay evento en marcha, quedan más de seis huecos y caben los datos de un modelo (`largestFree`). Sin ese sitio, el juego se para.
+  - Quien hace Surf o va montado en un Pokémon manda `hidden`, y todavía no se dibuja a nadie así. Luminalia no se ha probado.
 - `SPRITES` (`sprites.ts`): los iconos, de 40×30. El de cada especie, forma y hembra sale de una tabla del código del juego copiada en `icons.json`; el dibujo reflejado que también hay en ella no se usa.
-- Con el juego real, `pnpm --filter @ss-link/tools n3ds` comprueba todo esto, y `pnpm ready` lo pasa solo.
+- Con el juego real, `pnpm --filter @ss-link/tools n3ds` comprueba todo esto menos el mapa, que es de `tools overworld`, y `pnpm ready` lo pasa solo.
 - Lo demás está declarado como ausente (`NOT_YET`, en `index.ts`). Al hacer una capacidad, sácala de ahí.
 - Fuentes: [RE-DEX](https://github.com/Recoi1/RE-DEX) (MIT), `docs/re/x-field-move-models.md`, para el jugador. El equipo en vivo y las rutas desde direcciones fijas se encontraron con el juego (#412): andando, cruzando puertas, con combates, una captura y un reinicio en Y, y casi todo repetido en X.

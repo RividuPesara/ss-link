@@ -13,6 +13,8 @@ Sistema Nintendo 3DS (capa `system`, solo depende de `@ss-link/core`).
 - `program.ts`: `programTails`, lo que sobra de la última página del código y de los datos del programa: unos cientos de bytes que nadie más toca.
 - `game-call.ts`: `GameCaller` pide al juego que ejecute una función, con ocho datos enteros como mucho, y recoge lo que contesta. Se engancha a un `bl` del bucle principal, que da cada motor. `start` da false si hay otra a medias; mira `running` y `result` en cada fotograma. Un estado cargado puede perder la llamada: entonces no está pendiente y su resultado es null.
 - `own-memory.ts`: `OwnMemory` consigue memoria solo nuestra, pidiéndosela a la consola desde el juego. Llama a `ready` en cada fotograma, antes de usarla: cargar un estado puede quitarla. La primera palabra es la marca.
+- `heap.ts`: `largestFree`, el trozo libre más grande de uno de los montones de memoria del juego (los de la biblioteca de Nintendo), por su número.
+- `camera.ts`: `project`, dónde cae un punto del mapa en la pantalla de arriba con la matriz del juego.
 - `testing` tiene también `GappyMemory`, una memoria con huecos, `putModules` y `runArm`, el intérprete que ejecuta en los tests el código que se mete en un juego.
 - `@ss-link/system-3ds/testing` hace cartuchos de mentira, también cifrados y con archivos dentro. Está escrito a partir de lo mismo que el lector: un error de los dos solo se ve con el juego (`tools/n3ds`).
 - No sabe nada de juegos concretos. Nada de `node:*`, Electron ni DOM.

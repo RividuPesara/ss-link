@@ -12,7 +12,7 @@
 - **The guide is built in.** Which wild Pokémon and items are nearby, what each Pokémon will learn, and who you are up against.
 - **Plus what you expect from a good emulator:** speed from 0.5× to 5×, save states, controller support, widescreen and seven themes.
 
-It works with Pokémon HeartGold, SoulSilver, Platinum, Diamond and Pearl, and with the Spanish versions of Black and White. **Pokémon X and Y** (3DS) are just starting: you can play, save and share a room where you see each other's team and location, and [the rest is on its way](docs/playing.md#pokemon-x-and-y). You need your own ROM: there are none here, and we won't tell you where to get one. This is a fan project, not affiliated with Nintendo, Game Freak or The Pokémon Company.
+It works with Pokémon HeartGold, SoulSilver, Platinum, Diamond and Pearl, and with the Spanish versions of Black and White. **Pokémon X and Y** (3DS) are just starting: you can play, save and share a room where you see each other on the map, with each other's team and location, and [the rest is on its way](docs/playing.md#pokemon-x-and-y). You need your own ROM: there are none here, and we won't tell you where to get one. This is a fan project, not affiliated with Nintendo, Game Freak or The Pokémon Company.
 
 **The app and the website are only in Spanish for now.** We want to translate them, and [you can help](https://github.com/SamuelFriasNieto/ss-link/issues/354). Your game can be in another language.
 

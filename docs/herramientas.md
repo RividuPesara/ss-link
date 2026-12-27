@@ -169,6 +169,8 @@ Los amigos y sus Pokémon son personajes de verdad dentro del juego, y no deben 
 pnpm --filter @ss-link/tools overworld -- "ruta/a/la.rom.nds" copia.sav "$TEMP/ss-link/capturas" --dialogo --interaccion
 ```
 
+Con una ROM de X o Y y su archivo `main` pasa los suyos (`tools/overworld/xy.ts`): aparecer, andar, correr, siete a la vez, menús, estados, la zona de al lado y vuelta, la tienda de Pueblo Acuarela con su tendero, un combate salvaje, y guardar y reabrir. Está hecho para las partidas fijas (`EKJA`, `EK2A`), que empiezan en la Ruta 2: con otra para nada más empezar. Tarda unos 40 segundos.
+
 ## Comprobar los combates en pareja
 
 `tools/duo-battle` abre dos juegos sin ventana, con el motor y el panel de amigos de la app, y lleva a uno hasta un entrenador de la Torre Bellsprout para pelearlo en pareja (ADR 0038). Comprueba ganar, perder, a solas, subir de nivel y evolucionar, que se vaya cualquiera de los dos y, con el servidor de salas local, cortes de conexión. Cada partida tiene que seguir siendo la suya. Nunca escribe en los `.sav`, pero dales **copias**. En Blanco y Negro valen todos menos `sala-salvaje-radar`.
