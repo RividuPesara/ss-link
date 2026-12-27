@@ -1,14 +1,13 @@
 // El reparto de la experiencia (ADR 0044) y el tope de nivel (ADR 0056) a solas. Son dos opciones que cambian la misma cuenta
 // del juego, así que comparten el código: cada una deja su dato.
 import { type Memory, type MemoryPiece, type Unavailable, unavailable } from '@ss-link/core';
-import { capFor, type ExpShare, isSharePercent, shareFactor, type LevelCap, type LevelCapInfo } from '@ss-link/family-pokemon';
+import { capFor, type ExpShare, isSharePercent, type Leaders, shareFactor, type LevelCap, type LevelCapInfo } from '@ss-link/family-pokemon';
 import { CALLER_SIZE, CodeHooks, freeMemory, type Hooks, type HookSite, type Overlay } from '@ss-link/system-nds';
 import { program } from '../game';
 import { ROOM_SIZE } from '../overworld/room';
 import { BLOCK_SIZE, buildHooks, DATA_AT, DATA_SIZE, dataOf, type ExpCode, findSites, MARK } from './code';
-import { LEADERS } from './leaders';
+import { leadersIn } from './leaders';
 import type { Texts } from '../texts';
-
 
 export interface ExpDeps {
   memory: Memory;
@@ -30,11 +29,13 @@ export class GameExp implements ExpShare, LevelCap {
   private code: ExpCode | 'reading' | null = 'reading';
   private hooks: Hooks | null = null;
   private readonly keeper: CodeHooks;
+  private readonly leaders: Leaders;
   private percent = 0;
   private limit: number | null = null;
   private pair: PairHook | null = null;
 
   constructor(private readonly deps: ExpDeps) {
+    this.leaders = leadersIn(deps.texts);
     this.keeper = new CodeHooks(deps.memory, deps.region, { mark: MARK, at: DATA_AT, size: DATA_SIZE });
     deps.battleCode().then(
       (overlay) => (this.code = overlay && findSites(overlay)),
@@ -49,7 +50,7 @@ export class GameExp implements ExpShare, LevelCap {
 
   apply(offset: number | null): LevelCapInfo | Unavailable {
     const badges = this.deps.badges();
-    const info = capFor(LEADERS, badges ?? 0, badges === null ? null : offset);
+    const info = capFor(this.leaders, badges ?? 0, badges === null ? null : offset);
     this.limit = info.limit;
     const can = this.update();
     return can === true ? info : can;

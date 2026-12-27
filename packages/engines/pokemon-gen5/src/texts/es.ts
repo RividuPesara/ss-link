@@ -31,6 +31,18 @@ export const es = {
   noExpRoom: 'No queda sitio en la memoria del juego para cambiar la experiencia',
   noVersus: 'Esta versión del juego no permite combatir entre jugadores',
   /** Los jefes de la historia en pareja: cómo se llaman, y lo que dan. */
+  /** Los del tope de nivel: a quién se espera con cada número de medallas. */
+  leaders: {
+    striaton: 'Millo, Zeo o Maíz',
+    lenora: 'Aloe',
+    burgh: 'Camus',
+    elesa: 'Camila',
+    clay: 'Yakón',
+    skyla: 'Gerania',
+    brycen: 'Junco',
+    opelucid: 'Lirio o Iris',
+    ghetsis: 'Ghechis',
+  },
   story: {
     bosses: {
       'n-accumula': 'N en Pueblo Terracota',

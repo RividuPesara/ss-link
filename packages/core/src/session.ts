@@ -19,8 +19,7 @@ export function systemFor(path: string, plugins: Pick<Plugins, 'systems'>): Syst
 /**
  * Identifica una ROM (ADR 0008): el sistema por extensión y cabecera; el motor, por la mejor
  * coincidencia (exacta > código > prefijo). null si ningún sistema la reconoce; falla, con el motivo, si es de una consola
- * pero no sirve. No carga el archivo entero (ADR 0072). `locale` es el
- * idioma de ese motivo (ADR 0075).
+ * pero no sirve. No carga el archivo entero (ADR 0072). `locale` es el idioma de ese motivo (ADR 0075).
  */
 export async function identifyRom(rom: RomFile, path: string, plugins: Plugins, locale: Locale = 'es'): Promise<SessionIdentity | null> {
   const ext = extensionOf(path);

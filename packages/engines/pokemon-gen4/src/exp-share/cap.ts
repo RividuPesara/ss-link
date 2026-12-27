@@ -133,7 +133,7 @@ export class GameLevelCap implements LevelCap {
   private leaders: Leaders | null;
 
   constructor(private program: ExpProgram, private memory: Memory, private region: string, private badges: () => number | null, rom: RomReader, overlay: Promise<Overlay | null>, private texts: Texts) {
-    this.leaders = leadersOf(program);
+    this.leaders = leadersOf(program, texts);
     Promise.all([overlay, growth(rom, program.archives)]).then(([code, thresholds]) => {
       this.sites = code && findCap(code);
       this.thresholds = thresholds;

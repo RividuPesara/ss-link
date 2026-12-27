@@ -17,7 +17,7 @@ const [hgss, pt, dp] = [dataFor('heart-gold'), dataFor('platinum'), dataFor('dia
 });
 
 test('cuenta las dos regiones, no baja con Fredo y respeta los extremos', () => {
-  const cap = (badges: number, offset: number | null) => capFor(leadersOf(hgss)!, badges, offset);
+  const cap = (badges: number, offset: number | null) => capFor(leadersOf(hgss, texts.es)!, badges, offset);
   expect(cap(0, -10)).toEqual({ leader: 'Pegaso', level: 13, limit: 3 });
   expect(cap(1, 0).limit).toBe(17);
   expect(cap(63, 0)).toEqual({ leader: 'Fredo', level: 34, limit: 35 });
@@ -28,7 +28,7 @@ test('cuenta las dos regiones, no baja con Fredo y respeta los extremos', () => 
 });
 
 test('en Sinnoh sigue el orden en que se vence a los líderes, y con las ocho medallas espera la campeona', () => {
-  const cap = (badges: number) => capFor(leadersOf(pt)!, badges, 0);
+  const cap = (badges: number) => capFor(leadersOf(pt, texts.es)!, badges, 0);
   // El orden de los bits no es el de la historia: Fantina, la tercera, da el quinto.
   const won = [0, 1, 4, 2, 3, 5, 6, 7].map((_, i, order) => order.slice(0, i + 1).reduce((bits, bit) => bits | (1 << bit), 0));
   expect([0, ...won].map((badges) => cap(badges).limit)).toEqual([14, 22, 26, 32, 37, 41, 44, 50, 62]);
@@ -38,8 +38,8 @@ test('en Sinnoh sigue el orden en que se vence a los líderes, y con las ocho me
 
 test('en Diamante, con los niveles de sus equipos: Fantina es la quinta', () => {
   const won = [0, 1, 2, 3, 4, 5, 6, 7].map((n) => (1 << (n + 1)) - 1);
-  expect([0, ...won].map((badges) => capFor(leadersOf(dp)!, badges, 0).limit)).toEqual([14, 22, 30, 30, 36, 39, 42, 49, 66]);
-  expect(capFor(leadersOf(dp)!, 0b1111, 0).leader).toBe('Fantina');
+  expect([0, ...won].map((badges) => capFor(leadersOf(dp, texts.es)!, badges, 0).limit)).toEqual([14, 22, 30, 30, 36, 39, 42, 49, 66]);
+  expect(capFor(leadersOf(dp, texts.es)!, 0b1111, 0).leader).toBe('Fantina');
 });
 
 /** La comprobación del nivel 100 y la suma, como en HG/SS y Platino, o como en Diamante. */
@@ -146,4 +146,10 @@ test.each([
   ram[gate + 4] ^= 1;
   rule.apply(-10);
   expect(ram[gate]).toBe(100);
+});
+
+test('el siguiente líder, en el idioma de la sesión (ADR 0075)', () => {
+  expect(capFor(leadersOf(hgss, texts.en)!, 0, 0)).toEqual({ leader: 'Falkner', level: 13, limit: 13 });
+  expect(capFor(leadersOf(pt, texts.en)!, 0, 0).leader).toBe('Roark');
+  expect(capFor(leadersOf(dp, texts.en)!, 255, 0).leader).toBe('Cynthia');
 });

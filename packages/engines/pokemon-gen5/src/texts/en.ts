@@ -32,6 +32,17 @@ export const en: Texts = {
   noExp: "This version of the game doesn't support changing experience",
   noExpRoom: "There is no room in the game's memory to change experience",
   noVersus: "This version of the game doesn't support battles between players",
+  leaders: {
+    striaton: 'Cilan, Chili or Cress',
+    lenora: 'Lenora',
+    burgh: 'Burgh',
+    elesa: 'Elesa',
+    clay: 'Clay',
+    skyla: 'Skyla',
+    brycen: 'Brycen',
+    opelucid: 'Drayden or Iris',
+    ghetsis: 'Ghetsis',
+  },
   story: {
     bosses: {
       'n-accumula': 'N in Accumula Town',

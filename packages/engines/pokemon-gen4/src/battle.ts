@@ -31,7 +31,6 @@ const PLAYER2 = 2;
 const FOE = 1;
 const FOE2 = 3;
 
-
 /** Recorrer los 4 MiB de memoria cuesta varios milisegundos: no se repite en cada lectura (como en save-block.ts). */
 const RETRY_MS = 5000;
 
