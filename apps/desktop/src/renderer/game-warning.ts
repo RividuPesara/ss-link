@@ -1,11 +1,6 @@
 // El aviso de arriba de la columna: solo cuando algo del juego cargado no va a funcionar, y por qué.
-import type { EngineMatch, FeatureStatus } from '@ss-link/core';
-
-const LEVEL: Record<string, string> = {
-  none: 'Este juego no se reconoce: algunas funciones no van a estar.',
-  code: 'Esta versión del juego no está comprobada: puede que algo no funcione bien.',
-  prefix: 'Esta versión del juego no está comprobada: puede que algo no funcione bien.',
-};
+import type { EngineMatch, FeatureStatus, Locale } from '@ss-link/core';
+import { featureName, texts } from '../texts';
 
 const sentence = (text: string) => (/[.!?…]$/.test(text) ? text : `${text}.`);
 
@@ -17,16 +12,19 @@ export function gameWarnings({
   level,
   features,
   now = {},
+  locale,
 }: {
   level: EngineMatch['level'] | null;
   features: FeatureStatus[];
   now?: Readonly<Record<string, string | null>>;
+  locale: Locale;
 }): string[] {
-  const game = LEVEL[level ?? 'none'];
+  const t = texts[locale].warning;
+  const game = level === null ? t.unknownGame : level === 'exact' ? null : t.unverified;
   const missing = features.map((f) => {
-    if (!f.available) return `${f.name}: ${f.reason ? sentence(f.reason) : 'no está disponible.'}`;
+    if (!f.available) return `${featureName(f, locale)}: ${f.reason ? sentence(f.reason) : t.unavailable}`;
     const reason = now[f.id];
-    return reason ? `${f.name}: ${sentence(reason)}` : null;
+    return reason ? `${featureName(f, locale)}: ${sentence(reason)}` : null;
   });
   return [...(game ? [game] : []), ...missing.filter((m): m is string => m !== null)];
 }

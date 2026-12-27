@@ -30,6 +30,7 @@ export function RoomCard({ room, locale, appVersion, chat, game, channel, hidden
     <section ref={toGame.ref} className={off ? 'room off' : 'room'} onChange={toGame.after(() => {})}>
       <RoomPanel
         room={room}
+        locale={locale}
         appVersion={appVersion}
         store={window.localStorage}
         game={game}
@@ -37,7 +38,7 @@ export function RoomCard({ room, locale, appVersion, chat, game, channel, hidden
         // Quitado tu equipo, sigue montado: al volver a ponerlo no espera al siguiente mensaje.
         you={mine ? (compact) => <div hidden={hidden.includes(you.id)}><you.Ui channel={mine} locale={locale} compact={compact} /></div> : undefined}
         friends={theirs ? (people, compact) => <friends.Ui channel={theirs} locale={locale} people={people} compact={compact} actions={(p) => every && <each.Ui channel={every} locale={locale} id={p.id} />} /> : undefined}
-        chat={chat && !hidden.includes('chat') && <ChatPanel chat={chat} />}
+        chat={chat && !hidden.includes('chat') && <ChatPanel chat={chat} locale={locale} />}
       />
     </section>
   );

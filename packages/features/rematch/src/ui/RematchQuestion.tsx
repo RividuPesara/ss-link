@@ -1,22 +1,24 @@
-import type { UiChannel } from '@ss-link/core';
+import type { Locale, UiChannel } from '@ss-link/core';
 import { Dialog } from '@ss-link/family-pokemon/ui';
 import type { RematchMsg, RematchRequest } from '../messages';
+import { texts } from '../texts';
 import { useRematch } from './useRematch';
 
 /** La pregunta, encima del juego (también a pantalla completa). Mientras está, el entrenador espera. */
-export function RematchQuestion({ channel }: { channel: UiChannel<RematchMsg | RematchRequest> }) {
+export function RematchQuestion({ channel, locale }: { channel: UiChannel<RematchMsg | RematchRequest>; locale: Locale }) {
+  const t = texts[locale].question;
   const ask = useRematch(channel)?.ask;
   if (!ask) return null;
   const answer = (yes: boolean) => channel.post({ t: 'answer', yes });
   return (
-    <Dialog title="¿Volver a combatir?" onEscape={() => answer(false)}>
-      <p>{ask.leader ? 'Ya has vencido a este líder. Lleva su equipo de siempre: ganas experiencia y dinero, pero no se repiten ni la medalla ni la MT.' : 'Ya has vencido a este entrenador. Lleva su equipo de siempre.'}</p>
+    <Dialog title={t.title} onEscape={() => answer(false)}>
+      <p>{ask.leader ? t.leader : t.trainer}</p>
       <div className="actions">
         <button type="button" onClick={() => answer(false)}>
-          Ahora no
+          {t.no}
         </button>
         <button type="button" className="primary" onClick={() => answer(true)}>
-          Combatir
+          {t.yes}
         </button>
       </div>
     </Dialog>
