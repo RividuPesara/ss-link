@@ -40,7 +40,7 @@ describe('las pruebas que tocan', () => {
 
   test('los amigos en el mapa de Kalos se comprueban en X y en Y', () => {
     for (const id of ['EKJA:overworld-xy', 'EK2A:overworld-xy']) {
-      for (const file of ['packages/engines/pokemon-gen6/src/overworld/field.ts', 'packages/engines/pokemon-gen6/src/game.ts', 'packages/engines/pokemon-gen6/versions/x-eu.json', 'packages/systems/3ds/src/heap.ts', 'packages/systems/3ds/src/game-call.ts', 'tools/overworld/xy.ts']) expect(tests(file), file).toContain(id);
+      for (const file of ['packages/engines/pokemon-gen6/src/overworld/field.ts', 'packages/engines/pokemon-gen6/src/game.ts', 'packages/engines/pokemon-gen6/versions/x-eu.json', 'packages/systems/3ds/src/heap.ts', 'packages/engines/pokemon-gen6/src/rom-files.ts', 'packages/systems/3ds/src/game-call.ts', 'packages/systems/3ds/src/code-hooks.ts', 'tools/overworld/xy.ts']) expect(tests(file), file).toContain(id);
       expect(systemOf(id)).toBe('3ds');
     }
     expect(tests('packages/features/friends-on-map/src/logic/index.ts')).toContain('EK2A:overworld-xy');
