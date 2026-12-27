@@ -291,9 +291,11 @@ export class LibretroCore {
       case ENV.GET_CAN_DUPE:
         if (data) koffi.encode(data, 'bool', true);
         return !!data;
-      case ENV.SET_MESSAGE:
-        if (data) this.message = koffi.decode(koffi.decode(data, 'void *'), 'char', -1);
-        return !!data;
+      case ENV.SET_MESSAGE: {
+        const text = data && koffi.decode(data, 'void *');
+        if (text) this.message = koffi.decode(text, 'char', -1);
+        return !!text;
+      }
       case ENV.GET_SYSTEM_DIRECTORY:
         if (data) koffi.encode(data, 'void *', this.systemDir);
         return !!data;

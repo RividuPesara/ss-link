@@ -37,6 +37,7 @@
         "tools/headless",
         "tools/layers",
         "tools/wild",
+        "tools/n3ds",
         "tools/names",
         "tools/overworld",
         "tools/ready",

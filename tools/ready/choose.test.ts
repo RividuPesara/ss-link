@@ -45,6 +45,10 @@ describe('las pruebas que tocan', () => {
     for (const file of ['rematch/script.ts', 'games/bw/rematch.ts', 'testing/rematch-test.ts']) expect(tests(gen5 + file)).toEqual(['IRBS:revancha', 'IRBS:revancha-mas']);
   });
 
+  test('los textos de la 5.ª, que también usa la 6.ª, en las dos', () => {
+    for (const file of ['msg.ts', 'text5.ts']) expect(tests('packages/families/pokemon/src/gen5/' + file)).toEqual(expect.arrayContaining(['IRBS:names', 'EK2A:n3ds']));
+  });
+
   test('una herramienta de pruebas se prueba a sí misma', () => {
     expect(tests('tools/sprites/compare.ts')).toEqual(['IPGS:sprites', 'EK2A:n3ds']);
     expect(tests('tools/n3ds/cli.ts')).toEqual(['EK2A:n3ds']);
