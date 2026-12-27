@@ -21,7 +21,7 @@ Además, hay ROMs de 3DS cifradas. Son de la consola, pero no se pueden jugar, y
 **En la 3DS también se escribe**, a trozos y todo o nada: uno que toque un hueco no escribe nada. Medido con Pokémon X e Y:
 
 - `write` y `writeCode` van por `sslink_write`, que hace que Azahar olvide el código traducido de ese trozo. Cuesta menos de 1 µs, así que vale igual para datos en cada fotograma. Cambiar código no necesita guardar y cargar un estado, como en la DS (ADR 0037).
-- `checkpoint` es un estado del núcleo (13,3 MB): para el juego 0,5 s al guardarlo y 0,8 al volver. Se acepta porque solo se usa al empezar un combate en pareja o para deshacerlo (ADR 0039).
+- `checkpoint` es un estado del núcleo (13,3 MB): para el juego 0,5 s al guardarlo y 0,8 al volver. Se acepta porque solo se usa al empezar un combate en pareja o para deshacerlo (ADR 0039). No lleva la partida guardada, que es un archivo: si el juego guarda antes de volver, la partida se queda con lo nuevo. Quien lo use no puede dejar guardar mientras tanto.
 
 **La partida de la 3DS va por `saveRam`, como la de DS**, aunque Azahar la escriba solo en una carpeta que imita la tarjeta SD. El perfil dice dónde está (`GameSave`), y ni el puerto ni la app cambian:
 

@@ -102,7 +102,8 @@ export interface Memory {
   /**
    * Guarda este momento del juego, en la memoria del PC, y devuelve cómo volver a él (ADR 0039). Null si no se
    * puede. `back` deja el juego como estaba, y false, sin cambiar nada, si ya no se puede. No es un estado de guardado:
-   * no sale de aquí, y es para deshacer algo que se ha empezado y no puede acabar. En la 3DS para el juego 0,5 s, y 0,8 al volver (ADR 0074).
+   * no sale de aquí, y es para deshacer algo que se ha empezado y no puede acabar. Puede parar el juego cerca de un segundo, y en la
+   * 3DS no deshace una partida guardada entre medias (ADR 0074).
    */
   checkpoint(): { back(): boolean } | null;
 }

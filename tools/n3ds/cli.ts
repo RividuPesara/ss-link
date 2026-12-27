@@ -151,7 +151,9 @@ async function writing({ emu, run }: Awaited<ReturnType<typeof play>>): Promise<
   if (!known || !site) return;
 
   const zones = emu.zones().sort((a, b) => a.address - b.address);
-  const last = zones.find((zone, i) => zones[i + 1] && zones[i + 1].address > zone.address + zone.length)!;
+  const last = zones.find((zone, i) => zones[i + 1] && zones[i + 1].address > zone.address + zone.length);
+  check(!!last, 'hay un hueco en la memoria');
+  if (!last) return;
   const edge = last.address + last.length - 4;
   const before = read(edge)!.raw;
   check(!emu.write('main', edge, new Uint8Array(8).fill(0xaa)) && Buffer.compare(read(edge)!.raw, before) === 0, 'lo que cruza un hueco no se escribe');
