@@ -55,12 +55,13 @@ const RULES: Rule[] = [
   { files: /^tools\/((adr|app|chains|coop|harness|layers|ready|release|scaffold|scan)\b|[^/]+\.json$|vitest)/ },
 
   { files: /^(tools\/battle\/xy|packages\/engines\/pokemon-gen6\/src\/battle)\./, tests: [...on(Y, 'battle-xy'), ...on(X, 'battle-xy')] },
+  { files: /^(tools\/overworld\/xy\.|packages\/engines\/pokemon-gen6\/src\/overworld\/|packages\/systems\/3ds\/src\/(camera|heap)\.)/, tests: [...on(Y, 'overworld-xy'), ...on(X, 'overworld-xy')] },
 
   // Cada herramienta, a sí misma.
   { files: /^tools\/duo-battle\//, tests: [...on(HG, 'ganar', 'solo', 'sala', 'salvaje', 'reparto'), ...on(BW, 'ganar')] },
   { files: /^tools\/battle\//, tests: on(HG, 'battle') },
   { files: /^tools\/names\//, tests: on(HG, 'names') },
-  { files: /^tools\/overworld\//, tests: on(HG, 'overworld') },
+  { files: /^tools\/overworld\//, tests: [...on(HG, 'overworld'), ...on(Y, 'overworld-xy')] },
   { files: /^tools\/rematch\//, tests: [...on(HG, 'revancha', 'revancha-mas'), ...on(BW, 'revancha')] },
   { files: /^tools\/sprites\//, tests: [...on(HG, 'sprites'), ...on(Y, 'n3ds')] },
   { files: /^tools\/n3ds\//, tests: on(Y, 'n3ds') },
@@ -126,13 +127,15 @@ const RULES: Rule[] = [
   { files: /^packages\/families\/pokemon\/src\/exp\./, tests: [...on(HG, 'reparto', 'ganar'), ...on(BW, 'reparto')] },
   { files: /^packages\/features\/[^/]+\/src\/(ui|desktop)\//, look: LOOK.app },
   { files: /^packages\/features\/friend-panel\//, tests: [...on(HG, 'sala', 'sala-corte', 'sala-salvaje', 'sala-liga', 'solo-app'), ...on(BW, 'sala')], look: LOOK.app },
-  { files: /^packages\/features\/friends-on-map\//, tests: on(HG, 'overworld', 'sala'), look: LOOK.app },
+  { files: /^packages\/features\/friends-on-map\//, tests: [...on(HG, 'overworld', 'sala'), ...on(Y, 'overworld-xy')], look: LOOK.app },
   { files: /^packages\/features\/encounter-panel\//, tests: on(HG, 'battle'), look: LOOK.app },
   { files: /^packages\/features\//, look: LOOK.app },
   { files: /^packages\/adapters\/storage-fs\//, tests: on(HG, 'states') },
   { files: /^(packages\/adapters\/network-websocket|apps\/rooms-server)\//, tests: on(HG, 'sala', 'sala-corte') },
   { files: /^packages\/adapters\/ui-bridge-electron\//, look: LOOK.app },
   { files: /^packages\/adapters\/libretro-desktop\//, tests: [...WIDE, ...on(HG, 'states')] },
+  // Lo que usa el mapa y además lo demás.
+  { files: /^packages\/(engines\/pokemon-gen6\/(versions\/|src\/(game|readers|rom-files)\.)|systems\/3ds\/src\/(game-call|code-hooks|own-memory|arm-asm|arm-finder|program)\.)/, tests: [...on(Y, 'n3ds', 'overworld-xy'), ...on(X, 'n3ds', 'overworld-xy')] },
   { files: /^packages\/(systems\/3ds|engines\/pokemon-gen6|families\/pokemon\/src\/gen6)\//, tests: [...on(Y, 'n3ds'), ...on(X, 'n3ds')] },
   { files: /^apps\/desktop\/src\/engine\/sound/, look: LOOK.sound },
   { files: /^apps\/desktop\/src\/engine\//, tests: on(HG, 'states'), look: LOOK.app },

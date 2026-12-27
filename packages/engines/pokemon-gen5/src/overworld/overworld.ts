@@ -26,9 +26,12 @@ const STEPS: Record<ActorPace, [number, number, number]> = {
   run: [ORDER.run, ORDER.step4, ORDER.step2],
   bike: [ORDER.step8, ORDER.step4, ORDER.step2],
   surf: [ORDER.step8, ORDER.step4, ORDER.step2],
+  // En los juegos de este motor no los hay.
+  skate: [ORDER.run, ORDER.step4, ORDER.step2],
+  ride: [ORDER.run, ORDER.step4, ORDER.step2],
 };
 /** Donde no hay casillas: cuánto se avanza en cada fotograma. */
-const SPEED: Record<ActorPace, number> = { walk: TILE / 16, run: TILE / 8, bike: TILE / 4, surf: TILE / 8 };
+const SPEED: Record<ActorPace, number> = { walk: TILE / 16, run: TILE / 8, bike: TILE / 4, surf: TILE / 8, skate: TILE / 8, ride: TILE / 8 };
 /** Y, con retraso, al menos esta parte de lo que falta. */
 const CATCH_UP = 1 / 8;
 /** Lo que llega por la sala va a saltos: sin moverse este rato, es que se ha parado. */

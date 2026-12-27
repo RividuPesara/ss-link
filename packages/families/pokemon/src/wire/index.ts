@@ -159,7 +159,7 @@ export type WireActor = { protocol: 1 } & Actor;
 
 const FACINGS: readonly unknown[] = ['up', 'down', 'left', 'right'] satisfies Facing[];
 const LOOKS: readonly unknown[] = ['boy', 'girl'] satisfies ActorLook[];
-const PACES: readonly unknown[] = ['walk', 'run', 'bike', 'surf'] satisfies ActorPace[];
+const PACES: readonly unknown[] = ['walk', 'run', 'bike', 'surf', 'skate', 'ride'] satisfies ActorPace[];
 
 /** En cuántas partes se divide una casilla en el sitio exacto, y la altura máxima, unas 127 casillas. */
 const EXACT = 16;
@@ -168,7 +168,7 @@ const MAX_HEIGHT = 0x7ff;
 const pickExact = ({ x, y, height }: ExactPlace): ExactPlace => ({ x, y, height });
 const pickFollower = ({ species, form, female, shiny, x, y, facing }: Follower): Follower => ({ species, form, female, shiny, x, y, facing });
 
-export const toWireActor = ({ world, mapId, x, y, outdoors, facing, look, pace, follower, exact }: Actor): WireActor => ({
+export const toWireActor = ({ world, mapId, x, y, outdoors, facing, look, pace, area, follower, exact }: Actor): WireActor => ({
   protocol: WIRE_PROTOCOL,
   world,
   mapId,
@@ -178,6 +178,7 @@ export const toWireActor = ({ world, mapId, x, y, outdoors, facing, look, pace, 
   facing,
   look,
   pace,
+  ...(area !== undefined ? { area } : {}),
   ...(follower ? { follower: pickFollower(follower) } : {}),
   ...(exact ? { exact: pickExact(exact) } : {}),
 });
@@ -207,11 +208,12 @@ function parseExact(e: unknown, tile: WirePosition): ExactPlace | null {
 export function parseWireActor(x: unknown): WireActor | null {
   const at = parseWirePosition(x);
   if (!at) return null;
-  const { outdoors, facing, look, pace } = x as Obj;
+  const { outdoors, facing, look, pace, area } = x as Obj;
   if (typeof outdoors !== 'boolean' || !FACINGS.includes(facing) || !LOOKS.includes(look) || !PACES.includes(pace)) return null;
+  if (area !== undefined && !isInt(area, 0, MAX_COORD)) return null;
   const follower = parseFollower((x as Obj).follower);
   const exact = parseExact((x as Obj).exact, at);
-  return { ...at, outdoors, facing: facing as Facing, look: look as ActorLook, pace: pace as ActorPace, ...(follower ? { follower } : {}), ...(exact ? { exact } : {}) };
+  return { ...at, outdoors, facing: facing as Facing, look: look as ActorLook, pace: pace as ActorPace, ...(area !== undefined ? { area } : {}), ...(follower ? { follower } : {}), ...(exact ? { exact } : {}) };
 }
 
 const toBase64 = (bytes: Uint8Array) => btoa(Array.from(bytes, (b) => String.fromCharCode(b)).join(''));

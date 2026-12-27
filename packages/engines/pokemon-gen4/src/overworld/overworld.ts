@@ -26,6 +26,9 @@ const STEPS: Record<ActorPace, [number, number, number]> = {
   run: [ORDER.run, ORDER.step4, ORDER.step2],
   bike: [ORDER.step8, ORDER.step4, ORDER.step2],
   surf: [ORDER.step8, ORDER.step4, ORDER.step2],
+  // En los juegos de este motor no los hay.
+  skate: [ORDER.run, ORDER.step4, ORDER.step2],
+  ride: [ORDER.run, ORDER.step4, ORDER.step2],
 };
 /** Más lejos de su sitio que esto, se le pone allí directamente. */
 const MAX_BEHIND = 3;

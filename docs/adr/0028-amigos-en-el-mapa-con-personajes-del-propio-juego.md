@@ -40,6 +40,14 @@ El usuario quiere ver a los demás jugadores de la sala andando por su mapa, com
 - **Donde no se anda por casillas** (Ciudad Porcelana, algunos puentes) no hay órdenes que dar: se escribe la posición de cada amigo en cada fotograma, con el sitio exacto que manda (ADR 0029).
 - **El Pokémon de Surf es un efecto suelto:** no se va con su personaje, y si se queda sigue escribiendo en su hueco. Se quita antes que a él. Como el juego solo tiene un modelo para todos, los efectos apuntan a una función nuestra que lo coloca antes de cada dibujo.
 
+**El motor de la 6.ª** (`packages/engines/pokemon-gen6/src/overworld/`) sigue al de la 5.ª: los amigos siguen en el mapa mientras se guarda, con la marca del juego que los deja fuera de la partida, puesta en la misma llamada que los crea. Cambia esto:
+
+- **Llevan los modelos de Calem y Serena como rivales** (147 y 148), que son los del aspecto de fábrica sin sombrero. Los del jugador se montan por piezas con su ropa y ocupan mucho más.
+- **Los modelos se piden al crear a cada uno**, y eso gasta memoria del juego: antes se comprueba que cabe uno más, y se dejan siempre seis huecos de personaje para los suyos.
+- **No se usa la función que quita a un personaje y descarga su modelo**: lo descarga cuando aún se está dibujando, y con uno pedido así el juego se cuelga. Se usa la que solo quita al personaje. Lo mismo hace el juego con los de una zona al pasar andando a otra, así que los nuestros llevan la marca de los que se quedan.
+- **Al volver de un combate siguen, pero sin modelo**, porque el juego solo carga los de los suyos. Se quitan y se hacen otra vez.
+- **No hay órdenes de andar que dar:** se escribe dónde está cada uno en cada fotograma, a paso constante hacia lo último que mandó.
+
 **`Memory.read` y `SessionContext.memory` pueden leer solo un trozo** (`MemoryPart`). Esto lee en cada fotograma, y copiar los 4 MB costaba 0,65 ms cada vez.
 
 ## Alternativas consideradas
@@ -58,6 +66,7 @@ El usuario quiere ver a los demás jugadores de la sala andando por su mapa, com
 - Comprobado con Platino España y Europa (inglés): lo mismo, y también la Plaza Amistad, bajar al Subsuelo (que guarda la partida) y, en España, dos apps en una sala con Surf y con Vuelo. Desde que se abre el menú, se van en 64 fotogramas y la partida no empieza a escribirse hasta los 336.
 - Comprobado con Diamante España: lo mismo, con el Subsuelo, y dos apps en una sala, las dos con Diamante (también con Surf) y una con Platino. Falta Vuelo. Los tiempos son los de Platino. Con Perla Europa (inglés), lo mismo sin el Subsuelo, y dos apps, una con cada edición.
 - Comprobado con Blanco y Negro España, guardando de verdad: con siete amigos en el mapa, la partida que queda no lleva ninguno, y sin la marca sí. También andar, correr, bici, casas, cambio de zona, menús, bolsa, combates, estados, Vuelo, Surf con el jugador también en el agua, Ciudad Porcelana, la Calle Victoria, cinco puentes y la Zona Nexo sin conexión. **Falta** la C-Gear encendida.
+- Comprobado con X e Y Europa: lo que repite `tools/overworld`, con siete amigos y guardando de verdad. **Falta** Luminalia, donde se va sobre raíles, y los que van en patines, en bici, haciendo Surf o montados.
 - **Diamante y Platino se ven entre ellos:** comparten mundo, y los mapas 0 a 558 son el mismo sitio en los dos salvo el 454 y el 464, que Platino usa para otra cosa. Esos dos están en `hiddenMaps` de Diamante: allí no se ve a nadie, tampoco entre dos Diamante.
 - `tools/overworld` repite esa comprobación con el juego real. Hay que pasarla al tocar `overworld/` o al subir de versión del núcleo.
 - Cuesta 0,17 ms por fotograma con siete amigos.
