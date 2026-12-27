@@ -502,11 +502,13 @@ export type WildPeriod = 'morning' | 'day' | 'night' | 'spring' | 'summer' | 'au
  * Cómo se encuentra un grupo de salvajes (ADR 0060). Lista cerrada que crece con cada juego: quien la enseñe debe tener un
  * nombre genérico para un método que no conozca. Los de la segunda línea son de Blanco y Negro: la hierba oscura, donde pueden
  * salir de dos en dos, y los sitios que aparecen un momento (la hierba que se mueve, el polvo de las cuevas, la sombra de
- * los puentes y las ondas del agua, con Surf o con la caña).
+ * los puentes y las ondas del agua, con Surf o con la caña). Los de la tercera, de X e Y: las flores de cada color, el terreno
+ * difícil (hierba alta, pantano, arena o nieve) y las hordas.
  */
 export type WildMethod =
   | 'grass' | 'surf' | 'rock-smash' | 'old-rod' | 'good-rod' | 'super-rod'
-  | 'dark-grass' | 'shaking-grass' | 'dust-cloud' | 'bridge-shadow' | 'rippling-surf' | 'rippling-rod';
+  | 'dark-grass' | 'shaking-grass' | 'dust-cloud' | 'bridge-shadow' | 'rippling-surf' | 'rippling-rod'
+  | 'yellow-flowers' | 'purple-flowers' | 'red-flowers' | 'rough-terrain' | 'horde';
 
 /** Un objeto que puede llevar un salvaje: su número en el juego y la probabilidad, en tanto por ciento. */
 export interface WildItem {
@@ -520,7 +522,7 @@ export interface WildMon {
   species: number;
   min: number;
   max: number;
-  /** Probabilidad, en tanto por ciento, de que salga en este grupo. */
+  /** Probabilidad, en tanto por ciento, de que salga en este grupo. En una horda salen varios a la vez: pueden sumar más de 100. */
   chance: number;
   /** Vacío si no lleva ninguno o aún no se sabe. */
   items: WildItem[];
@@ -541,6 +543,8 @@ export interface WildGroup {
   variant?: WildVariant;
   /** Solo con `variant`, si se sabe: está pasando ahora en la partida. */
   active?: boolean;
+  /** Solo si sale en lugar de otro grupo, como una horda: cuántas veces, en tanto por ciento, de cada encuentro. */
+  rate?: number;
   /** De más a menos probable. */
   mons: WildMon[];
 }

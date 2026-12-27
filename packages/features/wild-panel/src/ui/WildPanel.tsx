@@ -9,9 +9,9 @@ import { bySpecies, canSearch, hereFirst, type Hit, searchAreas } from './search
 /** Un método, una variante o un momento de un juego que esta versión de la app aún no conoce (ADR 0060). */
 const methodName = (t: Texts, m: WildMethod): string => (Object.hasOwn(t.methods, m) ? t.methods[m] : t.other);
 const variantName = (t: Texts, v: WildVariant): string => (Object.hasOwn(t.variants, v) ? t.variants[v] : t.other);
-/** El método y, si solo es lo que cambia algo del juego, qué lo cambia y si es hoy. */
-const groupName = (t: Texts, { method, variant, active }: WildGroup): string =>
-  variant ? `${methodName(t, method)} · ${variantName(t, variant)}${active === undefined ? '' : ` ${active ? t.today : t.notToday}`}` : methodName(t, method);
+/** El método y, si solo es lo que cambia algo del juego, qué lo cambia y si es hoy. Si sale en lugar de otro, cuántas veces. */
+const groupName = (t: Texts, { method, variant, active, rate }: WildGroup): string =>
+  rate !== undefined ? `${methodName(t, method)} (${t.percent(`${rate}`)})` : variant ? `${methodName(t, method)} · ${variantName(t, variant)}${active === undefined ? '' : ` ${active ? t.today : t.notToday}`}` : methodName(t, method);
 const periodName = (t: Texts, p: WildPeriod): string | null => (Object.hasOwn(t.periods, p) ? t.periods[p] : null);
 
 const lookOf = (species: number): MonLook => ({ species, form: 0, egg: false });

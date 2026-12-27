@@ -31,3 +31,15 @@ export function romStore(rom: RomReader): RomStore {
     once: (key, load) => remember(key, load).catch(() => null),
   };
 }
+
+/** Lo de cada mapa, leído una vez: undefined mientras se lee, y null si no cuadra. Si la lectura falla, se vuelve a intentar. */
+export function perMap<T>(load: (map: number) => Promise<T | null>): (map: number) => T | null | undefined {
+  const known = new Map<number, T | null | undefined>();
+  return (map) => {
+    if (!known.has(map)) {
+      known.set(map, undefined);
+      load(map).then((value) => known.set(map, value), () => known.delete(map));
+    }
+    return known.get(map);
+  };
+}

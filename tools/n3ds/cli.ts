@@ -8,11 +8,12 @@
 // La partida: en el mapa, y donde no haya nadie ni nada delante (se pulsa A de más).
 // Las capturas llevan dibujos del juego: no las subas al repositorio.
 import { isUnavailable, SAVE_REPAIR, type VideoFrame } from '@ss-link/core';
-import { abilityName, GAME_TEXT, LEARNSETS, POKEDEX, lookOf, moveName, type NameKind, speciesName, SPRITES } from '@ss-link/family-pokemon';
+import { abilityName, GAME_TEXT, LEARNSETS, POKEDEX, lookOf, moveName, type NameKind, speciesName, SPRITES, WILD_ENCOUNTERS } from '@ss-link/family-pokemon';
 import { ArmFinder, assemble, callTo, CodeHooks, controlMemory, fingerprint, type GameCall, GameCaller, type Hooks, loadedModules, moduleSegment, OwnMemory, programTails } from '@ss-link/system-3ds';
 import { execFile } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { isDeepStrictEqual } from 'node:util';
 import { brokenStreet, savedOnStreet } from '../engines';
 import { findSprite } from '../sprites/compare';
 import { closeGame, type Game3ds, play } from './play';
@@ -27,6 +28,8 @@ mkdirSync(outDir, { recursive: true });
 
 /** Las especies de la 6.ª generación. */
 const SPECIES = 721;
+/** Los mapas con tabla de salvajes, en X y en Y. */
+const WILD_MAPS = 53;
 /** Más formas de las que tiene ninguna: de la que no existe sale el icono normal. */
 const FORMS = 30;
 /** «Guardar» en el menú: dónde se toca, en la pantalla de abajo. */
@@ -234,6 +237,17 @@ async function main(): Promise<void> {
   }
   const place = start && (await text.place?.(start.mapId));
   check(!!place, `sitio: ${where(start)} → «${place}»`);
+
+  const wild = game.cap.get(WILD_ENCOUNTERS);
+  if (isUnavailable(wild)) throw new Error(wild.reason);
+  const areas = (await wild.all?.()) ?? [];
+  const nameless = (await Promise.all(areas.map((a) => text.place?.(a.mapId)))).filter((name) => !name).length;
+  check(areas.length === WILD_MAPS && !nameless, `salvajes en ${areas.length} mapas, ${nameless} sin nombre`);
+  wild.here(); // se empiezan a leer
+  await new Promise((r) => setTimeout(r, 500));
+  const around = wild.here();
+  const groups = isUnavailable(around) ? [] : around.groups;
+  check(groups.length > 0 && isDeepStrictEqual(groups, areas.find((a) => a.mapId === start?.mapId)?.groups), `aquí: ${groups.map((g) => `${g.method}, ${g.mons.map((m) => `${speciesName(m.species)} ${m.chance} %`).join(', ')}`).join(' · ')}`);
 
   const dex = game.cap.get(POKEDEX);
   if (isUnavailable(dex)) throw new Error(dex.reason);

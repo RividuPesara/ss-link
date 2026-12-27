@@ -7,6 +7,8 @@ export interface Texts {
   noBattle: string;
   noMap: string;
   noRom: string;
+  noWild: string;
+  readingWild: string;
   notYet: string;
   lumioseStuck: string;
 }
@@ -19,6 +21,8 @@ export const es: Texts = {
   noBattle: 'No hay combate en curso',
   noMap: 'Aún no has entrado en el mapa',
   noRom: 'No se puede leer la ROM',
+  noWild: 'No se pueden leer los salvajes de este mapa',
+  readingWild: 'Leyendo los salvajes del mapa',
   notYet: 'Todavía no se puede en Pokémon X e Y',
   lumioseStuck:
     'Es un fallo conocido de Pokémon X e Y 1.0 al guardar en las calles de Ciudad Luminalia. Tu partida no se ha perdido: puedes seguir dentro de un edificio de esa misma calle, con tu equipo y todo lo demás como estaba.',
