@@ -1,12 +1,14 @@
 // Ayudas de tools/ (ADR 0003).
 import type { Memory } from '@ss-link/core';
 import { crc16, editPartyPk6 } from '@ss-link/family-pokemon';
-import { moduleSegment } from '@ss-link/system-3ds';
+import { GameCaller, moduleSegment } from '@ss-link/system-3ds';
+import { findDuoCode } from './duo-battle/functions';
+import { PLACES } from './duo-battle/program';
 import { program, saveFile, streets, trashCans } from './game';
 import { wildPart } from './map-file';
 import { type MapCharacter, readField } from './overworld/field';
 import { isOurs } from './overworld/overworld';
-import { bytes, follow, modules, pokemon, started, teamSlots } from './readers';
+import { bytes, follow, modules, pokemon, readProgram, started, teamSlots } from './readers';
 import { BOSSES } from './story/bosses';
 import { texts } from './texts';
 import { loadVersions } from './versions';
@@ -46,6 +48,10 @@ export function editTeamXY(memory: Memory, change: (mon: TeamMonEdit, slot: numb
           view.setUint8(0x62, 10);
         },
         exp: () => view.getUint32(0x10, true),
+        become(species, item) {
+          view.setUint16(0x08, species, true);
+          view.setUint16(0x0a, item, true);
+        },
       }, i));
     return edited !== null && memory.write(game.region, follow(game, mon + data)!, edited.subarray(0, dataSize)) && memory.write(game.region, follow(game, mon + battle)!, edited.subarray(dataSize));
   });
@@ -63,6 +69,8 @@ export interface TeamMonEdit {
   strong(move: number): void;
   /** Su experiencia. */
   exp(): number;
+  /** De otra especie, con ese objeto. */
+  become(species: number, item: number): void;
 }
 
 /** Hasta `size` en el equipo en marcha, copias del último. False si no hay equipo. */
@@ -106,6 +114,65 @@ export function expShareItemXY(memory: Memory, on: boolean): boolean {
   const context = data && follow(game, data.address + at);
   const config = context && follow(game, context - setup);
   return !!config && memory.write(game.region, config + 0x8c, Uint8Array.of(Number(on)));
+}
+
+/** El dinero de la partida en marcha. */
+export function moneyXY(memory: Memory): number {
+  const game = gameOf(memory);
+  const at = started(game);
+  const data = typeof at === 'number' && follow(game, at + program.gameData);
+  const raw = data && bytes(game, data + program.story.blocks.misc.memory + 8, 4);
+  return raw ? new DataView(raw.slice().buffer).getUint32(0, true) : 0;
+}
+
+/**
+ * Un combate contra entrenadores, como los que abre el guion de un mapa, sin tener que ir hasta ellos. Con el mapa libre y los
+ * combates en pareja ya puestos en el juego: los datos van en su memoria. `end` es donde acaba el programa; `ally`, el
+ * entrenador que pelea al lado del jugador.
+ */
+export async function challengeXY(memory: Memory, end: number, trainers: readonly number[], run: (frames: number) => Promise<void>, ally = 0): Promise<boolean> {
+  const game = gameOf(memory);
+  const { loopSite: site, loopStep: to, gamePointer } = game.version;
+  const code = findDuoCode(readProgram(game, end)!);
+  const manager = follow(game, gamePointer);
+  if (!code || !manager) return false;
+  const data = new Uint8Array(0x14);
+  data[0] = ally ? 1 : 0;
+  [ally, ...trainers].forEach((id, i) => new DataView(data.buffer).setUint16(2 + i * 2, id, true));
+  memory.write(game.region, PLACES.event, data);
+  const caller = new GameCaller(memory, game.region, { site, to, block: end });
+  for (let i = 0; i < 60 && !caller.start({ func: code.trainerEvent, args: [manager, PLACES.event] }); i++) await run(1);
+  for (let i = 0; i < 60 && caller.running(); i++) await run(1);
+  return !!caller.result();
+}
+
+/** En los datos del entrenador, el bit 0 dice que ya puede megaevolucionar (PKHeX, `MyStatus6`). */
+const MEGA_UNLOCKED = 0x14a;
+
+/** La partida en marcha ya puede megaevolucionar, como desde la Torre Maestra. */
+export function allowMegaXY(memory: Memory): boolean {
+  const game = gameOf(memory);
+  const run = started(game);
+  const data = typeof run === 'number' && follow(game, run + program.gameData);
+  const at = data && data + program.story.blocks.trainer.memory + MEGA_UNLOCKED;
+  const now = at && bytes(game, at, 1);
+  return !!now && memory.write(game.region, at, Uint8Array.of(now[0] | 1));
+}
+
+/** Los rivales del combate en marcha, a un PS. False si no lo hay. */
+export function weakenFoesXY(memory: Memory): boolean {
+  const game = gameOf(memory);
+  const { module: name, context: at, slots, perSide, mon } = program.battle;
+  const module = modules(game).get(name);
+  const data = module && moduleSegment(memory, game.region, module, 'data');
+  const context = data && follow(game, data.address + at);
+  if (!context) return false;
+  let any = false;
+  for (const group of [0, 1]) for (let i = 0; i < program.partySize; i++) {
+    const foe = follow(game, context + slots + perSide + (group * program.partySize + i) * 4);
+    if (foe) any = memory.write(game.region, foe + mon.hp, Uint8Array.of(1, 0));
+  }
+  return any;
 }
 
 export { compareSaves, type Given, type SaveChange } from './story/save-diff';

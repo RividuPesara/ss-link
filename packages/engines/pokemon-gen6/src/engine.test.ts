@@ -1,5 +1,5 @@
 import { CapabilityRegistry, type CoreEvents, type Emulator, EMULATOR, EventBus, isUnavailable, type Locale, MEMORY, PortRegistry, ROM, type SessionContext, WIDE_VIEW } from '@ss-link/core';
-import { type Actor, BATTLE, type BattleReader, DUO_BATTLE, EXP_SHARE, FRIEND_INTERACTION, type FriendInteraction, INSTANT_TEXT, LEVEL_CAP, type Overworld, OVERWORLD, PARTY, PARTY_CARE, POKEDEX, type Pokedex, POSITION, REPEL, STORY } from '@ss-link/family-pokemon';
+import { type Actor, BATTLE, type BattleReader, EXP_SHARE, FRIEND_INTERACTION, type FriendInteraction, INSTANT_TEXT, LEVEL_CAP, type Overworld, OVERWORLD, PARTY, PARTY_CARE, POKEDEX, type Pokedex, POSITION, REMATCH, REPEL, STORY } from '@ss-link/family-pokemon';
 import { rawPk6 } from '@ss-link/family-pokemon/testing';
 import { cartridge, garcFile } from '@ss-link/system-3ds/testing';
 import { describe, expect, test } from 'vitest';
@@ -232,8 +232,8 @@ describe('la historia (ADR 0030)', () => {
 
 describe('lo que aún no hay', () => {
   test('se dice, en el idioma de la app', () => {
-    expect(open().capabilities.get(DUO_BATTLE)).toEqual(absent('Pokémon X e Y'));
-    expect(open(undefined, undefined, 'en').capabilities.get(DUO_BATTLE)).toEqual(absent('Pokémon X and Y'));
+    expect(open().capabilities.get(REMATCH)).toEqual(absent('Pokémon X e Y'));
+    expect(open(undefined, undefined, 'en').capabilities.get(REMATCH)).toEqual(absent('Pokémon X and Y'));
   });
 
   test('la panorámica no hace falta: ya se ven a lo ancho', () => {
@@ -358,6 +358,20 @@ describe('combate en curso', () => {
       });
     },
   );
+
+  test('en un combate en pareja, el equipo del jugador es el de su puesto', () => {
+    const { game, read } = fight(1, 5, true);
+    for (const [group, count, mon] of [[0, 1, 0], [2, 1, 4]]) {
+      game.w32(context + 0x74 + group * 0x1c + 0x18, count);
+      game.w32(context + 0x74 + group * 0x1c, fighter(mon));
+    }
+    game.w32(context + 0x10c, fighter(4));
+    game.w32(fighter(4) + 16, 7);
+    game.put(setup + 0x48, [1, 2, 2]);
+    expect(read()).toMatchObject({ player: { active: [0], mons: [{ hp: 7 }] } });
+    game.put(setup + 0x48, [1, 2, 0]);
+    expect(read()).toMatchObject({ player: { active: [0], mons: [{ hp: 15 }] } });
+  });
 
   test('el orden del equipo se conserva al sustituir al derrotado, aunque se repita la especie', () => {
     const { game, read } = fight(0, 2, true);

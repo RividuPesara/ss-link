@@ -1,6 +1,7 @@
 import { unavailable } from '@ss-link/core';
 import { type BattleReader, type BattleSide, decodePartyPk6, type PartyMon } from '@ss-link/family-pokemon';
 import { moduleSegment } from '@ss-link/system-3ds';
+import { SETUP } from './duo-battle/program';
 import { program } from './game';
 import { bytes, follow, type Game, modules, pokemon, running } from './readers';
 
@@ -80,7 +81,7 @@ export function battleReader(game: Game): BattleReader {
       const invalid = unavailable(game.texts.cannotRead);
       if (!context || follow(game, context + layout.owner) !== context - layout.header) return invalid;
       const setup = follow(game, context - layout.setup);
-      const header = setup && bytes(game, setup, 2);
+      const header = setup && bytes(game, setup, SETUP.seat + 1);
       if (!setup || !header || header[0] > 1) return invalid;
       const trainer = header[0] === 1;
       const format = header[1];
@@ -90,7 +91,9 @@ export function battleReader(game: Game): BattleReader {
       const hasPartner = (group: number) => !!follow(game, context + layout.field + group * layout.group + layout.count);
       const allied = hasPartner(2);
       const pairedFoes = hasPartner(3);
-      const player = side(game, context, setup, 0, format === layout.horde || allied ? 1 : width, false);
+      // Entre dos consolas (un combate en pareja), el jugador está en su puesto, que puede ser el de compañero.
+      const seat = header[SETUP.linked] === 1 && header[SETUP.seat] === 2 ? 2 : 0;
+      const player = side(game, context, setup, seat, format === layout.horde || allied ? 1 : width, false);
       const foe = side(game, context, setup, 1, pairedFoes ? 1 : width, trainer);
       if (!player || !foe) return invalid;
       const foes = [foe];

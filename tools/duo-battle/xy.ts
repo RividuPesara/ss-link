@@ -1,0 +1,215 @@
+// Los combates en pareja de Pokémon X e Y (ADR 0038) con dos juegos de verdad, cada uno en su proceso, y el motor de la app. Aquí
+// se hace de jugadores y de sala: los paquetes de los dos llegan a los dos en el mismo orden.
+// Uso (desde la raíz): pnpm --filter @ss-link/tools duo-xy -- <rom> <copia del main> <otra rom> <su copia> <carpeta-salida> [--casos=ganar,perder…] [--cada=600]
+// La primera es quien reta. Las partidas: en la Ruta 2, sin nada delante. El equipo se prepara en la memoria.
+// Sin --casos, todos. Cada caso abre los dos juegos: por separado se pueden correr a la vez.
+// Las capturas llevan dibujos del juego: no las subas al repositorio.
+import type { DuoOutcome } from '@ss-link/family-pokemon';
+import { type ChildProcess, fork } from 'node:child_process';
+import { mkdirSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import type { Order, State, Step, Team, WirePacket } from './xy-game';
+
+const from = process.env.INIT_CWD ?? process.cwd();
+const all = process.argv.slice(2).filter((a) => a !== '--');
+const [romA, savA, romB, savB, outDir] = all.filter((a) => !a.startsWith('--')).map((a) => resolve(from, a));
+const option = (name: string, or: string) => all.find((a) => a.startsWith(`--${name}=`))?.split('=')[1] ?? or;
+const EVERY = Number(option('cada', '600'));
+/** Fotogramas entre entregas, y los que se dan a un combate. */
+const [STEP, LIMIT] = [2, 24_000];
+/** Sin que nadie mande nada ni cambie de estado, está parado. */
+const STALLED = 4000;
+/** Con los dos en el mapa, los que se esperan para darlo por terminado. */
+const QUIET = 200;
+
+/** En la pantalla de abajo: luchar, megaevolucionar y el primer movimiento, con un rato para que se abra cada una. Detrás, dos veces A, para el rival y los textos. */
+const MEGA: ([number, number] | 'wait' | 'A')[] = [[160, 110], 'wait', 'wait', [160, 214], 'wait', [80, 55], 'wait', 'A', 'A'];
+
+interface Case {
+  trainers: number[];
+  /** El entrenador que pelea al lado del jugador, que lo sustituye el compañero. */
+  ally?: number;
+  /** El combate de la historia que se abre pisando una casilla, en vez de uno suelto. */
+  scene?: { map: number; tile: number; vars: [number, number][] };
+  team?: [Team, Team];
+  /** Los rivales, a un PS, a los tantos fotogramas del combate. */
+  weaken?: boolean;
+  answer?: 'alone';
+  /** Quién se va a mitad. */
+  leaves?: 0 | 1;
+  /** La parte de la experiencia para quien no lucha, en cada juego. */
+  share?: [number, number];
+  /** A gana sin nadie en pie: se queda con 1 PS. */
+  fallen?: boolean;
+  result: DuoOutcome['result'] | null;
+}
+/** Entrenadores de verdad y de poco nivel, por su número en la ROM. El 573, de la historia, lleva varios; el 52, uno solo. */
+const CASES: Record<string, Case> = {
+  ganar: { trainers: [49, 55], share: [100, 0], result: 'won' },
+  perder: { trainers: [43, 44], team: ['one-weak', 'one-weak'], result: 'lost' },
+  relevo: { trainers: [36, 50], team: ['one-weak', 'tackle'], fallen: true, result: 'won' },
+  uno: { trainers: [573], weaken: true, result: 'won' },
+  'uno-prestado': { trainers: [52], result: 'won' },
+  solo: { trainers: [36, 50], team: ['lone', 'strong'], answer: 'alone', result: null },
+  'se-va-a': { trainers: [36, 50], team: ['lone', 'strong'], leaves: 0, result: 'void' },
+  'se-va-b': { trainers: [36, 50], team: ['lone', 'strong'], leaves: 1, result: 'void' },
+  acompanante: { trainers: [36, 50], ally: 264, result: 'won' },
+  mega: { trainers: [36, 50], team: ['mega', 'mega'], result: 'won' },
+  escena: { trainers: [], scene: { map: 262, tile: 2, vars: [[16509, 1]] }, weaken: true, result: 'won' },
+};
+const wanted = option('casos', Object.keys(CASES).join()).split(',');
+if (!outDir || wanted.some((c) => !CASES[c])) {
+  console.error(`Uso: pnpm --filter @ss-link/tools duo-xy -- <rom> <copia del main> <otra rom> <su copia> <carpeta-salida> [--casos=${Object.keys(CASES).join(',')}]`);
+  process.exit(1);
+}
+mkdirSync(outDir, { recursive: true });
+
+let failures = 0;
+const check = (ok: boolean, what: string) => {
+  if (!ok) failures++;
+  console.log(`${ok ? 'bien' : 'MAL '} ${what}`);
+};
+
+class Game {
+  private readonly child: ChildProcess;
+  private next = 0;
+  private readonly wait = new Map<number, { ok(v: never): void; no(e: Error): void }>();
+  readonly ready: Promise<unknown>;
+  inbox: WirePacket[] = [];
+  outcomes: DuoOutcome[] = [];
+  phase = '';
+  battle = '';
+  /** Los suyos al empezar, según `BATTLE`, y si alguno ha megaevolucionado. */
+  first = '';
+  mega = false;
+  constructor(readonly name: string, rom: string, sav: string) {
+    this.child = fork(join(__dirname, 'xy-game.ts'), [rom, sav, outDir], { execArgv: process.execArgv, stdio: ['ignore', 'ignore', process.env.XY_DEBUG ? 'inherit' : 'ignore', 'ipc'] });
+    this.ready = new Promise((ok, no) => this.wait.set(0, { ok: ok as never, no }));
+    this.child.on('message', (a: { id: number; result?: unknown; error?: string }) => {
+      const w = this.wait.get(a.id);
+      this.wait.delete(a.id);
+      if (a.error) w?.no(new Error(`${name}: ${a.error}`));
+      else w?.ok(a.result as never);
+    });
+    this.child.on('exit', (code) => this.wait.forEach((w) => w.no(new Error(`${name} se ha cerrado (${code})`))));
+  }
+  ask<T = unknown>(order: Order): Promise<T> {
+    const id = ++this.next;
+    return new Promise<T>((ok, no) => {
+      this.wait.set(id, { ok: ok as never, no });
+      this.child.send({ id, order });
+    });
+  }
+  state = () => this.ask<State>({ op: 'state' });
+  kill = () => this.child.kill();
+}
+
+async function play(title: string): Promise<void> {
+  const c = CASES[title];
+  const games = [new Game('A', romA, savA), new Game('B', romB, savB)];
+  const [a, b] = games;
+  const each = <T>(f: (g: Game, i: number) => Promise<T>) => Promise.all(games.map(f));
+  const shots = (name: string) => each((g) => g.ask({ op: 'shot', name: `${title}-${name}-${g.name}` }));
+  try {
+    await each((g) => g.ready);
+    await each((g, i) => g.ask({ op: 'boot', team: c.team?.[i] ?? 'strong', size: 2, share: c.share?.[i] }));
+    // Lo que cambia por guardar, sin combate, y desde dónde se compara.
+    await each((g) => g.ask({ op: 'saveGame' }));
+    const before = await each((g) => g.state());
+    const can = await each((g) => g.ask({ op: 'expect', partner: true }));
+    check(can.every((x) => x === true), `${title}: los dos pueden (${JSON.stringify(can)})`);
+    if (c.scene) await a.ask({ op: 'scene', ...c.scene });
+    else check(await a.ask<boolean>({ op: 'challenge', trainers: c.trainers, ally: c.ally }), `${title}: hay combate`);
+
+    let [quiet, fought, answered, weakened, left] = [0, -1, false, false, false];
+    let [f, moved] = [0, 0];
+    for (; f < LIMIT && f - moved < (games.some((g) => g.phase === 'busy') ? 3 : 1) * STALLED && quiet <= QUIET; f += STEP) {
+      const turn = Math.floor(f / 24);
+      const pressing = f % 24 < 4;
+      const steps = await each((g) => {
+        const act = c.team?.[0] === 'mega' && g.phase !== 'idle' && !g.mega ? MEGA[turn % MEGA.length] : 'A';
+        const tap = pressing && typeof act === 'object' ? act : null;
+        // En el combate, a luchar; después, solo pasar los textos, sin volver a hablar con nadie.
+        const keys = pressing && act === 'A' ? [answered && g.phase === 'idle' ? 'B' : 'A'] : [];
+        return g.ask<Step>({ op: 'step', frames: STEP, keys, packets: g.inbox.splice(0), ...(tap ? { tap } : {}) });
+      });
+      const packets = steps.flatMap((s) => s.out);
+      if (packets.length || steps.some((s, i) => s.phase !== games[i].phase)) moved = f;
+      if (process.env.XY_LOG) for (const [from, type, data] of packets) console.log(`  f${f} ${games[from].name} manda ${type.toString(16)}, ${Buffer.from(data, 'base64').length} bytes`);
+      if (!left) for (const g of games) g.inbox.push(...packets);
+      for (const [i, g] of games.entries()) {
+        const s = steps[i];
+        const battle = JSON.stringify(s.battle);
+        if (s.phase === 'fighting' && battle !== g.battle && s.battle) {
+          if (process.env.XY_LOG) console.log(`  f${f} ${g.name} lee ${battle}`);
+          g.battle = battle;
+          g.mega ||= /-\d/.test(s.battle.mine);
+          g.first ||= s.battle.mine;
+        }
+        if (s.phase !== g.phase) console.log(`  f${f} ${g.name} ${(g.phase = s.phase)}`);
+        if (s.outcome) {
+          g.outcomes.push(s.outcome);
+          console.log(`  f${f} ${g.name} ${JSON.stringify(s.outcome)}`);
+        }
+      }
+      const { challenge } = steps[0];
+      if (challenge && !answered) {
+        answered = true;
+        console.log(`  f${f} reto ${JSON.stringify(challenge)}`);
+        if (c.answer === 'alone') await a.ask({ op: 'alone' });
+        else {
+          await b.ask({ op: 'join', challenge });
+          await a.ask({ op: 'together' });
+        }
+      }
+      if (fought < 0 && steps.every((s) => s.phase === 'fighting')) fought = f;
+      if (c.weaken && !weakened && fought >= 0 && f > fought + 1200) weakened = (await each((g) => g.ask<boolean>({ op: 'weaken' }))).every(Boolean);
+      if (c.leaves !== undefined && !left && fought >= 0 && f === fought + 1200) {
+        left = true;
+        await shots('antes-de-irse');
+        for (const g of games) g.inbox.length = 0;
+        await each((g) => g.ask({ op: 'gone' }));
+        await each((g) => g.ask({ op: 'expect', partner: false }));
+      }
+      if (f % EVERY === 0) await shots(String(f).padStart(5, '0'));
+      quiet = answered && steps.every((s) => s.phase === 'idle' && !s.busy) ? quiet + STEP : 0;
+    }
+    await shots('final');
+    check(quiet > QUIET, `${title}: los dos acaban libres en el mapa (f${f})`);
+    const after = await each((g) => g.state());
+    const results = games.map((g) => g.outcomes.map((o) => o.result).join());
+    check(results.every((r) => r === (c.result ?? '')), `${title}: el resultado es ${results.join(' y ')}`);
+    if (c.answer !== 'alone') games.forEach((g, i) => check(g.first === before[i].team.map((m) => `${m.species} ${m.hp}`).join(', '), `${title}: BATTLE lee los de ${g.name}: ${g.first}`));
+    if (c.team?.[0] === 'mega') check(games.every((g) => g.mega), `${title}: megaevoluciona uno de cada jugador`);
+    for (const [i, g] of games.entries()) {
+      const [was, now, end] = [before[i], after[i], g.outcomes[0]];
+      const gained = now.team.map((m, n) => m.exp - was.team[n].exp);
+      console.log(`  ${g.name} dinero ${was.money} → ${now.money}, mapa ${was.map} → ${now.map}, PS ${now.team.map((m) => m.hp)}, experiencia +${gained}`);
+      if (c.result === 'won') {
+        check(now.money - was.money === end?.prize && end.prize > 0, `${title}: ${g.name} cobra lo que dice, ${end?.prize}`);
+        check(gained.filter((n) => n > 0).join() === (end?.exp ?? []).map((e) => e.exp).join(), `${title}: ${g.name} gana la experiencia que dice`);
+        check(now.team.some((m) => m.hp > 0) && now.map === (c.scene ? now.map : was.map), `${title}: ${g.name} sigue donde estaba, con alguien en pie`);
+      }
+      if (c.fallen && i === 0) check(now.team[0].hp === 1 && now.team.slice(1).every((m) => m.hp === 0), `${title}: a A le queda uno con 1 PS`);
+      if (c.result === 'lost') check(now.money < was.money && now.map !== was.map && now.team.every((m) => m.hp === m.maxHp), `${title}: ${g.name} pierde dinero y acaba curado en el Centro Pokémon`);
+      if (c.answer !== 'alone' && (c.result === 'void' || c.result === null) && i === 1) check(JSON.stringify(now) === JSON.stringify(was), `${title}: a B no le cambia nada`);
+      if ((c.result === 'void' || c.result === null) && i === 0) check(now.money > was.money, `${title}: A gana el suyo a solas`);
+    }
+    // Lo que el juego escribe en la partida, frente a la de antes.
+    const changes = await each((g) => g.ask<string[]>({ op: 'saveGame', path: join(outDir, `${title}-${g.name}.main`) }));
+    changes.forEach((list, i) => console.log(`  ${games[i].name} guarda: ${list.join('; ') || 'nada'}`));
+  } finally {
+    games.forEach((g) => g.kill());
+  }
+}
+
+async function main() {
+  for (const title of wanted) {
+    const began = Date.now();
+    await play(title).catch((e: Error) => check(false, `${title}: ${e.message}`));
+    console.log(`  ${title}: ${Math.round((Date.now() - began) / 1000)} s`);
+  }
+  console.log(failures ? `${failures} no están bien` : 'todo bien');
+  process.exit(failures ? 1 : 0);
+}
+void main();

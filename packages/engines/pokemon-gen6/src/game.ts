@@ -193,6 +193,9 @@ export const archives = {
   learnsets: 'a/2/1/4',
   moves: 'a/2/1/2',
   descriptions: 15,
+  evolutions: 'a/2/1/5',
+  /** Los entrenadores: su ficha y su equipo. */
+  trainers: { data: 'a/0/3/8', teams: 'a/0/4/0', count: 785 },
   /** Los textos, un paquete por idioma: el que toca lo dice el número de idioma de la partida. El japonés, en sílabas y no en kanji. */
   messages: { 1: 'a/0/7/2', 2: 'a/0/7/4', 3: 'a/0/7/5', 4: 'a/0/7/6', 5: 'a/0/7/7', 7: 'a/0/7/8', 8: 'a/0/7/9' } as Partial<Record<number, string>>,
   /** Cada lista: su archivo en el paquete y cuántos textos tiene. */

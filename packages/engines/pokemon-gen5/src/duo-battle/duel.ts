@@ -3,7 +3,7 @@
 // (generadores) que avanzan un poco en cada fotograma: cada llamada a una función del juego tarda al menos uno en volver.
 import { type Memory, type MemoryPiece, type Unavailable, unavailable } from '@ss-link/core';
 import {
-  type BattleOptions, type BattleResult, decodePartyPk5, type DuoBattle, type DuoChallenge, type DuoMove, type DuoOutcome, type DuoPacket, type DuoPhase, type DuoSettings, type DuoWild, editPartyPk5, fromWire, MON_AT, parseWirePokemon, type PartyMon, PK5_PARTY_SIZE, type PlayerBattle, toWire, type WirePokemon,
+  type BattleOptions, type BattleResult, decodePartyPk5, type DuoBattle, type DuoChallenge, type DuoMove, type DuoOutcome, type DuoPacket, type DuoPhase, type DuoSettings, type DuoWild, editPartyPk5, fromWire, MON_AT, parseWirePokemon, type PartyMon, PK5_PARTY_SIZE, type PlayerBattle, type Previous, spareFor, toWire, type TrainerTeam, type WirePokemon,
 } from '@ss-link/family-pokemon';
 import { CALLER_SIZE, freeMemory, inRam } from '@ss-link/system-nds';
 import { BLOCK_SIZE as EXP_SIZE } from '../exp/code';
@@ -12,13 +12,12 @@ import { program as game } from '../game';
 import { LEAGUE } from '../games/bw/league';
 import type { Field as MapField } from '../overworld/field';
 import { ROOM_SIZE } from '../overworld/room';
-import { BOSSES, extrasFor, type Previous } from './difficulty';
+import { BOSSES, extrasFor } from './difficulty';
 import type { DuoCode } from './functions';
 import { aheadOf, type Progress, seatOf } from './league';
 import { BLOCK_SIZE, buildProgram, type Field, LOG_ENTRY, LOG_MAX, MARK, MAX_ARGS, PATIENCE, PHASE, type Program, QUEUE_SIZE, ROW, STAMP_AT, SYNC } from './program';
 import { isSpecies } from '../species';
 import { LOADED, TABLE } from '../wild/table';
-import { spareFor, type TrainerTeam } from './trainers';
 import { secondWild } from './wild';
 import { caughtPacket, type End, endPacket, fitsVersus, type Gain, type Hello, helloPacket, isOrder, isSafe, OURS, PARTY_SIZE, prizePacket, readEnd, readHello, readOut, readPrize, readScore, readSpent, readSync, scorePacket, spentPacket, sumGains, syncPacket, takeIn, targetOf } from './wire';
 import type { Texts } from '../texts';

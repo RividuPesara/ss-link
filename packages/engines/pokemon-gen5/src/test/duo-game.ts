@@ -1,10 +1,9 @@
 // Un juego de mentira para los combates en pareja: contesta a lo que `Duel` le pide que ejecute y mueve su evento como el juego.
 import type { MemoryPiece } from '@ss-link/core';
-import { decodePartyPk5, editPartyPk5, encodePartyPk5, MON_AT, PK5_PARTY_SIZE, type PartyMon } from '@ss-link/family-pokemon';
+import { decodePartyPk5, editPartyPk5, encodePartyPk5, MON_AT, PK5_PARTY_SIZE, type PartyMon, type TrainerTeam } from '@ss-link/family-pokemon';
 import { partyMon } from '@ss-link/family-pokemon/testing';
 import { blockAt, Duel } from '../duo-battle/duel';
 import { boxAt, type Field, PHASE } from '../duo-battle/program';
-import type { TrainerTeam } from '../duo-battle/trainers';
 import { program } from '../game';
 import type { Field as MapField } from '../overworld/field';
 import { DUO_CODE as C } from './fake-duo';

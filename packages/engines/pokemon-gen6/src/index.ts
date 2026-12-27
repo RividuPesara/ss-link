@@ -4,6 +4,8 @@ import {
   PLAYER_BATTLE, POKEDEX, POSITION, REMATCH, REPEL, SPRITES, STORY, WILD_ENCOUNTERS,
 } from '@ss-link/family-pokemon';
 import { battleReader } from './battle';
+import { Duel } from './duo-battle/duel';
+import { loadTrainers } from './duo-battle/trainers';
 import { GameExp } from './exp/exp';
 import { games } from './game';
 import { ENGINE_ID, identifyGen6 } from './identify';
@@ -12,8 +14,9 @@ import { instantText } from './instant-text';
 import { learnsets } from './learnsets';
 import { gameLanguage } from './language';
 import { createOverworld, type MapSupport, readMapSupport } from './overworld/overworld';
+import { readField } from './overworld/field';
 import { partyCare } from './party-care';
-import { partyReader, pokedex, positionReader, readLanguage, whereIs } from './readers';
+import { partyReader, pokedex, positionReader, readLanguage, started, whereIs } from './readers';
 import { gameRepel } from './repel';
 import { repairSave, stuckWatch } from './save-repair';
 import { spriteReader } from './sprites';
@@ -30,10 +33,10 @@ const versions = loadVersions();
 
 /** Lo que aún no hace este motor. */
 const NOT_YET = [
-  DUO_BATTLE, PLAYER_BATTLE, REMATCH,
+  PLAYER_BATTLE, REMATCH,
 ];
 
-/** Motor Pokémon (6.ª generación): X e Y. Cambian el juego los amigos en el mapa y, si se piden, la historia en pareja, la cura, el repelente, el texto instantáneo, el reparto de la experiencia y el tope de nivel. */
+/** Motor Pokémon (6.ª generación): X e Y. Cambian el juego los amigos en el mapa y, si se piden, los combates y la historia en pareja, la cura, el repelente, el texto instantáneo, el reparto de la experiencia y el tope de nivel. */
 export const gen6Engine: EnginePlugin = {
   kind: 'engine',
   games,
@@ -58,7 +61,11 @@ export const gen6Engine: EnginePlugin = {
     const battle = 'version' in game ? battleReader(game) : game;
     const fighting = () => !isUnavailable(battle) && !isUnavailable(battle.read());
     const exp = 'version' in game ? new GameExp(game) : game;
+    const duel = 'unavailable' in rom ? rom : 'version' in game
+      ? new Duel(game, { end: () => map && map.block, field: () => (typeof started(game) === 'number' ? readField(game) : null), trainers: () => loadTrainers(rom) })
+      : game;
     const provided = [
+      ctx.capabilities.provide(DUO_BATTLE, duel, 'engine'),
       ctx.capabilities.provide(EXP_SHARE, exp, 'engine'),
       ctx.capabilities.provide(LEVEL_CAP, exp, 'engine'),
       ctx.capabilities.provide(BATTLE, battle, 'engine'),

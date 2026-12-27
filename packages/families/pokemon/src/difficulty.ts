@@ -3,6 +3,8 @@
 import type { DuoSettings } from './capabilities';
 
 type Mon = { species: number; level: number };
+/** De quién evoluciona cada especie, y a qué nivel. */
+export type Previous = ReadonlyMap<number, Mon>;
 type Team = { mons: readonly Mon[] };
 
 /** Los jefes, cada uno con los entrenadores de los que salen sus Pokémon de más, en orden (ADR 0047). */
@@ -50,7 +52,7 @@ export async function previousOf(file: (species: number) => Promise<Uint8Array |
 export function extras(
   sources: Sources,
   teams: readonly (Team | null)[],
-  previous: ReadonlyMap<number, Mon>,
+  previous: Previous,
   trainer: number,
   difficulty: DuoSettings['difficulty'],
   capacity: 3 | 6,

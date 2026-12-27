@@ -16,6 +16,8 @@ export const en: Texts = {
   noInstantText: "This version of the game doesn't support instant text",
   noExp: "This version of the game doesn't support changing experience",
   noExpRoom: "There is no room in the game's memory to change experience",
+  noDuo: "This version of the game doesn't support duo battles",
+  noneAble: 'You have no Pokémon left that can battle',
   leaders: { viola: 'Viola', grant: 'Grant', korrina: 'Korrina', ramos: 'Ramos', clemont: 'Clemont', valerie: 'Valerie', olympia: 'Olympia', wulfric: 'Wulfric', diantha: 'Diantha' },
   alreadyWide: 'Pokémon X and Y are already in widescreen',
   lumioseStuck:
