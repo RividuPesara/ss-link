@@ -137,11 +137,11 @@ Bloque `0x400`. Cada hueco son dos u16: objeto y cantidad.
 - Todos los guiones se leen enteros, sin órdenes desconocidas, y el volcado de X y el de Y son iguales.
 - En las dos partidas de prueba (Ruta 2): ID, nombre, variables, y los bolsillos de objetos (9 Poké Balls), clave (Mapa y Holomisor) y medicinas (Poción). Las variables valen lo que dicen los guiones ahí: `V16508` = 7, `V16500` = 3, `V16432` = 1.
 - Las marcas y su sitio, con los objetos del mapa (#448).
+- **Medallas, MT y bayas:** puestas en una copia en memoria, el juego las enseña (la medalla, en Y; la MT83 y dos bayas, en los dos) y las guarda en esos sitios.
 
 **Sin comprobar en el juego**
 
-- **Medallas, MT y bayas:** el sitio es el que da PKHeX. En las partidas de prueba están vacíos.
-- La marca de un entrenador vencido.
+- La marca de un entrenador vencido, tras un combate de verdad.
 - **Las dos partidas de prueba se empezaron en Y** (`0x14004` = 25), también la que se usa con X. Para saber el juego hay que mirar la ROM, no la partida.
 - Recibir un jefe, las escenas de puerta retenidas y las condiciones de «Espera»: salen de leer qué valor tiene cada variable antes del combate.
 - En qué orden deja el juego un objeto nuevo en cada bolsillo.
