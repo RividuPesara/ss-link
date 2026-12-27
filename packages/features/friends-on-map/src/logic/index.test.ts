@@ -385,6 +385,12 @@ describe('lo que sabe la interfaz', () => {
       expect(whereIs(ana, { ...her, mapId: 70, outdoors: false })?.[0].where).toEqual({ kind: 'map' });
     });
 
+    test('en exteriores que no comparten coordenadas, es otro mapa', () => {
+      const [mine, hers] = [{ ...me, area: 1 }, { ...her, mapId: 67, area: 2 }];
+      expect(whereIs(ana, hers, mine)?.[0].where).toEqual({ kind: 'map' });
+      expect(whereIs(ana, { ...hers, area: 1 }, mine)?.[0].where).toMatchObject({ kind: 'near' });
+    });
+
     test('en otro mundo, o con otro juego: cuál', () => {
       expect(whereIs(ana, { ...her, world: 'sinnoh' })?.[0].where).toEqual({ kind: 'game', game: 'Pokémon SoulSilver (IPGE)' });
       expect(whereIs({ ...leo, game: { ...game, familyId: 'otra', label: 'Tetris' } }, null)?.[0]).toEqual({ id: 'p2', name: 'Leo', where: { kind: 'game', game: 'Tetris' } });

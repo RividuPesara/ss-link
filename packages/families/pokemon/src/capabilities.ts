@@ -42,8 +42,11 @@ export interface BattleReader {
 
 export type Facing = 'up' | 'down' | 'left' | 'right';
 export type ActorLook = 'boy' | 'girl';
-/** `surf`: en el agua, con Surf. Una app anterior no lo conoce y lo toma por «no me dibujes» (ADR 0029). */
-export type ActorPace = 'walk' | 'run' | 'bike' | 'surf';
+/**
+ * `surf`: en el agua, con Surf. `skate`: en patines. `ride`: montado en un Pokémon que anda. A una app que no conoce uno,
+ * le dice «no me dibujes» (ADR 0029).
+ */
+export type ActorPace = 'walk' | 'run' | 'bike' | 'surf' | 'skate' | 'ride';
 
 /** Un jugador tal como se ve en el mapa del juego (ADR 0028). */
 export interface Actor {
@@ -54,6 +57,8 @@ export interface Actor {
   y: number;
   /** Está en el mapa grande de exteriores, donde las coordenadas siguen de una zona a la de al lado. */
   outdoors: boolean;
+  /** En un juego con varios mapas grandes de exteriores, en cuál: entre dos distintos, las coordenadas no siguen. */
+  area?: number;
   facing: Facing;
   look: ActorLook;
   pace: ActorPace;
