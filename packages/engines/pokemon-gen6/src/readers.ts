@@ -2,7 +2,7 @@
 // de la clase que se espera: con otro programa (la actualización 1.5) no se enseñan datos de otra cosa.
 import { type Memory, unavailable, type Unavailable } from '@ss-link/core';
 import { Party6, type PartyReader, type PositionReader } from '@ss-link/family-pokemon';
-import { program } from './game';
+import { archives, program } from './game';
 import type { Texts } from './texts';
 import type { GameVersion } from './versions';
 
@@ -25,6 +25,14 @@ function running(game: Game): number | Unavailable {
   if (!at) return unavailable(game.texts.notStarted);
   const data = follow(game, at + program.gameData);
   return data && u32(game, data) === game.version.gameDataClass ? at : unavailable(game.texts.cannotRead);
+}
+
+/** El idioma de la partida, por su número, o null si aún no la hay o la ROM no trae textos en él. */
+export function readLanguage(game: Game): number | null {
+  const at = running(game);
+  const data = typeof at === 'number' && follow(game, at + program.gameData);
+  const language = data && bytes(game, data + program.language, 1)?.[0];
+  return language && language in archives.messages ? language : null;
 }
 
 /** Los 260 bytes de un Pokémon del equipo, o null. */

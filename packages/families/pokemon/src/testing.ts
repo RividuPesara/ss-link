@@ -15,14 +15,19 @@ export function partyMon(m: Pick<PartyMon, 'pid' | 'species' | 'nickname' | 'lev
 }
 
 /** Un archivo de textos de la 5.ª generación, cifrado como lo hace el juego. */
-export function encodeMessages5(texts: readonly string[]): Uint8Array {
+export const encodeMessages5 = (texts: readonly string[]) => messagesFile(texts.map(encodeText5));
+
+/** Uno de la 6.ª: lo mismo, con el fin de cada texto en un cero. */
+export const encodeMessages6 = (texts: readonly string[]) =>
+  messagesFile(texts.map((t) => Uint16Array.from([...Array.from({ length: t.length }, (_, i) => t.charCodeAt(i)), 0])));
+
+function messagesFile(units: readonly Uint16Array[]): Uint8Array {
   const section = 16;
-  const units = texts.map(encodeText5);
-  let at = 4 + texts.length * 8;
+  let at = 4 + units.length * 8;
   const size = at + units.reduce((n, u) => n + u.length * 2, 0);
   const dv = new DataView(new ArrayBuffer(section + size));
   dv.setUint16(0, 1, true);
-  dv.setUint16(2, texts.length, true);
+  dv.setUint16(2, units.length, true);
   dv.setUint32(4, size, true);
   dv.setUint32(12, section, true);
   dv.setUint32(section, size, true);
@@ -44,7 +49,7 @@ export function encodeMessages5(texts: readonly string[]): Uint8Array {
  * 0x13fff eligen el orden BCDA, el único que hace; el PID elegiría ABCD. `plainBattle`: con la parte de combate sin cifrar,
  * como en las copias a medias.
  */
-export function rawPk6({ species = 653, key = 0x12001, plainBattle = false, item = 17, ability = 66, move = 52 } = {}): Uint8Array {
+export function rawPk6({ species = 653, key = 0x12001, plainBattle = false, item = 17, ability = 66, move = 52, sex = 0 } = {}): Uint8Array {
   if (key >>> 13 !== 9) throw new Error('Con esa clave el orden es otro');
   const buf = new Uint8Array(260);
   const dv = new DataView(buf.buffer);
@@ -54,7 +59,7 @@ export function rawPk6({ species = 653, key = 0x12001, plainBattle = false, item
   put(10, item);
   buf.set([ability, 4], 0x14);
   dv.setUint32(0x18, 123, true);
-  buf.set([14, 16, 1, 2, 3, 4, 5, 6], 0x1c);
+  buf.set([14, 16 | (sex << 1), 1, 2, 3, 4, 5, 6], 0x1c);
   'Fénix'.split('').forEach((c, i) => put(0x40 + i * 2, c.charCodeAt(0)));
   put(0x5a, 10);
   put(0x5e, move);

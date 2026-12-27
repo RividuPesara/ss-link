@@ -4,6 +4,8 @@ import { checksum, crypt, shuffle, STAT_ORDER } from '../pk45';
 const BLOCK_SIZE = 56;
 const BOX_SIZE = 8 + 4 * BLOCK_SIZE;
 export const MAX_SPECIES_GEN6 = 721;
+/** El sexo: 0, macho; 2, no tiene. */
+const FEMALE = 1;
 export const PK6_PARTY_SIZE = 260;
 
 export type PartyMon6 = PartyMon & { generation: 6 };
@@ -56,6 +58,7 @@ export function decodePartyPk6(raw: Uint8Array): PartyMon6 | null {
     item: u16(0x0a),
     ability: buf[0x14],
     ...(buf[0x15] === 4 ? { hiddenAbility: true } : {}),
+    ...((buf[0x1d] >>> 1 & 3) === FEMALE ? { female: true } : {}),
     form: buf[0x1d] >>> 3,
     egg: !!(ivWord & (1 << 30)),
   };

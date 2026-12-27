@@ -37,6 +37,7 @@ export class FakeGame {
     this.w32(GAME_DATA, version.gameDataClass);
     this.w32(CONTEXT + 0x14, PARTY);
     this.party([rawPk6()]);
+    this.language(7);
     this.modules('DllField');
     this.place({ map: 259, x: 459, y: 467 });
   }
@@ -67,6 +68,9 @@ export class FakeGame {
   }
 
   count = (n: number) => this.w32(PARTY + 0x18, n);
+
+  /** El idioma de la partida; 7 es español. */
+  language = (n: number) => this.put(GAME_DATA + 0x129dd, [n]);
 
   /** Las piezas del programa que hay cargadas, en una lista enlazada que empieza por la fija. */
   modules(...names: string[]) {

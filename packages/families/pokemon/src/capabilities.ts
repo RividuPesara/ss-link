@@ -430,7 +430,10 @@ export type NameKind = 'move' | 'ability' | 'item';
 export interface GameText {
   /** De qué generación es la ROM (sin ella, la 4.ª): unos pocos números de objeto no son lo mismo en las dos. */
   generation?: Generation;
-  /** Los nombres del juego, por número, tal como los escribe la ROM (ADR 0042). Null si no se pueden leer. */
+  /**
+   * Los nombres del juego, por número, tal como los escribe la ROM (ADR 0042). Null si no se pueden leer. Puede tardar en
+   * contestar: si la ROM trae varios idiomas, hasta que el juego carga la partida, que es la que dice cuál.
+   */
   names(kind: NameKind): Promise<readonly string[] | null>;
   /**
    * El nombre del sitio (ciudad, ruta o edificio) de ese mapa, el de `POSITION`, tal como lo escribe la ROM, o null si no

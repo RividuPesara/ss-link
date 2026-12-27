@@ -22,6 +22,10 @@ test('lee cada Pokémon sin modificar sus bytes', () => {
   expect(raws).toEqual(before);
 });
 
+test('dice si es hembra; un macho o uno sin sexo, no', () => {
+  expect([0, 1, 2].map((sex) => decodePartyPk6(rawPk6({ sex }))?.female)).toEqual([undefined, true, undefined]);
+});
+
 test('uno a medio descifrar sigue como en la lectura anterior, y si no la hay se omite', () => {
   const party = new Party6();
   const other = rawPk6({ species: 656, key: 0x12777 });

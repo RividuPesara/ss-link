@@ -6,5 +6,6 @@ export const en: Texts = {
   notStarted: "The save hasn't started yet (are you on the title screen?)",
   noParty: "You don't have a team yet",
   noMap: "You haven't entered the map yet",
+  noRom: "The ROM can't be read",
   notYet: "This isn't supported in Pokémon X and Y yet",
 };

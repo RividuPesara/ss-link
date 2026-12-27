@@ -1,35 +1,17 @@
 import type { Locale, RomHeader, RomReader, SystemPlugin } from '@ss-link/core';
+import { ascii, type Game, openGame, UNIT, view } from './cartridge';
 import { texts } from './texts';
 
-/** Las cabeceras miden sus posiciones en bloques de este tamaño. */
-const UNIT = 0x200;
-/** Del cartucho (NCSD): su marca, y dónde empieza el juego. */
-const CARTRIDGE = { size: 0x200, magic: 0x100, game: 0x120 } as const;
+export { type Garc, lz11, openGarc, paletteBitmap, type RomFiles, romFiles } from './files';
+
 /** Del juego (NCCH). `ownerId` está en la parte que se cifra: si repite el identificador del título, es que se lee. */
-const GAME = { size: 0x408, magic: 0x100, titleId: 0x118, productCode: 0x150, flags: 0x18f, files: 0x1a0, ownerId: 0x400 } as const;
+const GAME = { titleId: 0x118, productCode: 0x150, flags: 0x18f, files: 0x1a0, ownerId: 0x400 } as const;
 const NOT_ENCRYPTED = 0x04;
 const PRODUCT_CODE = /^[A-Z]{3}-[A-Z]-([A-Z0-9]{4})$/;
 /** La lista de archivos del programa (ExeFS): 8 fichas de 16 bytes. Lo que hay en ella se cuenta desde su final. */
 const FILES = { size: 0x200, entries: 8, entry: 16 } as const;
 /** El icono (SMDH): sus nombres cortos, uno por idioma y en UTF-16. El segundo es el inglés. */
 const ICON = { english: 0x208, nameSize: 0x80 } as const;
-
-const view = (bytes: Uint8Array) => new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-const ascii = (bytes: Uint8Array, at: number, length: number) => String.fromCharCode(...bytes.subarray(at, at + length)).replace(/\0+$/, '');
-
-interface Game {
-  /** Dónde empieza en el archivo. */
-  at: number;
-  header: Uint8Array;
-}
-
-async function openGame(rom: RomReader): Promise<Game | null> {
-  const cartridge = await rom.read(0, CARTRIDGE.size);
-  if (cartridge.length < CARTRIDGE.size || ascii(cartridge, CARTRIDGE.magic, 4) !== 'NCSD') return null;
-  const at = view(cartridge).getUint32(CARTRIDGE.game, true) * UNIT;
-  const header = await rom.read(at, GAME.size);
-  return header.length === GAME.size && ascii(header, GAME.magic, 4) === 'NCCH' ? { at, header } : null;
-}
 
 const titleIdOf = ({ header }: Game) => view(header).getBigUint64(GAME.titleId, true);
 

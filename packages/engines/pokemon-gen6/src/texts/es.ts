@@ -5,6 +5,7 @@ export interface Texts {
   notStarted: string;
   noParty: string;
   noMap: string;
+  noRom: string;
   notYet: string;
 }
 
@@ -14,5 +15,6 @@ export const es: Texts = {
   notStarted: 'La partida aún no ha empezado (¿estás en la pantalla de título?)',
   noParty: 'Todavía no hay equipo',
   noMap: 'Aún no has entrado en el mapa',
+  noRom: 'No se puede leer la ROM',
   notYet: 'Todavía no se puede en Pokémon X e Y',
 };

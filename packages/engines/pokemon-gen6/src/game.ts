@@ -37,6 +37,20 @@ export const program = {
     /** X, altura y Z, en coma flotante. */
     position: 0x38,
   },
+  /** En los datos de la partida, el idioma en que se juega: el que se eligió al empezarla. */
+  language: 0x129dd,
   /** Lo que mide una casilla. */
   tile: 18,
+} as const;
+
+/** Los archivos de la ROM, y lo que se usa de cada uno. Iguales en X y en Y. */
+export const archives = {
+  /** Los textos, un paquete por idioma: el que toca lo dice el número de idioma de la partida. El japonés, en sílabas y no en kanji. */
+  messages: { 1: 'a/0/7/2', 2: 'a/0/7/4', 3: 'a/0/7/5', 4: 'a/0/7/6', 5: 'a/0/7/7', 7: 'a/0/7/8', 8: 'a/0/7/9' } as Partial<Record<number, string>>,
+  /** Cada lista: su archivo en el paquete y cuántos textos tiene. */
+  texts: { move: { file: 13, count: 618 }, ability: { file: 34, count: 189 }, item: { file: 96, count: 718 }, place: { file: 72, count: 170 } },
+  /** Los datos de cada mapa; `table`, el archivo que junta los de todos, de `size` bytes cada uno, con el número de su sitio en `place`. */
+  maps: { archive: 'a/0/1/2', table: 360, count: 360, size: 56, place: 0x1c, placeMask: 0x1ff },
+  /** Los iconos. Cuál es el de cada Pokémon lo dice el código del juego (`0x0053EA98`): está copiado en `icons.json`. */
+  icons: 'a/0/9/3',
 } as const;
