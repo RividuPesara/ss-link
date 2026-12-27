@@ -365,6 +365,7 @@ export function App({ locale }: { locale: Locale }) {
       await window.sslink.changeGame();
       setSession(null);
       setClient(null);
+      setStuck(null);
       clearNotices();
       setError(null);
     } catch (err) {

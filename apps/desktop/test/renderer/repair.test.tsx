@@ -81,3 +81,15 @@ test('si no se puede, dice por qué y deja volver a intentarlo', async () => {
   expect(button('Recuperar partida').disabled).toBe(false);
   expect(calls).toEqual([]);
 });
+
+test('al volver al selector no se queda el diálogo: ya no hay motor que conteste', async () => {
+  const game = await stuckGame();
+  fireEvent.click(button('Ahora no'));
+  fireEvent.click(button('Volver a los juegos'));
+  let closed = () => {};
+  window.sslink.changeGame = () => new Promise<void>((done) => (closed = done));
+  fireEvent.click(button('Volver al selector'));
+  game.engine({ t: 'stuck', about: ABOUT }); // llega mientras se cierra
+  await act(async () => closed());
+  expect(screen.queryByText(ABOUT)).toBeNull();
+});

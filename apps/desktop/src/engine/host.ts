@@ -368,7 +368,7 @@ export class EngineHost {
     const order = validStateOrder(m);
     if (!order) return Promise.resolve();
     const run = this.stateOrders.then(() => {
-      if (!this.session || this.stopped) return;
+      if (!this.session || this.stopped || !this.key) return; // sin clave, la partida ya está reparada y este juego se cierra
       switch (order.action) {
         case 'save':
           return this.saveState(order.slot);

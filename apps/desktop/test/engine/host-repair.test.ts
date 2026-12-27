@@ -94,3 +94,13 @@ test.each([BAK, SAV])('si no se puede escribir %s, lo dice y se puede volver a p
   expect(s.storage.data.get(SAV)).toEqual(good);
   expect(s.storage.data.get(BAK)).toEqual(bad);
 });
+
+test('tras reparar, cargar un estado no pone el juego otra vez en marcha: lo guardado en él se perdería', async () => {
+  const s = await start();
+  await s.host.handle({ t: 'state', action: 'save', slot: 1 });
+  await s.repair();
+  const frames = s.emulator.frames;
+  await s.host.handle({ t: 'state', action: 'load', slot: 1 });
+  s.advance(100);
+  expect(s.emulator.frames).toBe(frames);
+});
