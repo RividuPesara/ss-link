@@ -106,7 +106,9 @@ export function App({ locale }: { locale: Locale }) {
   const [controls, setControls] = useState(() => loadControls(window.localStorage));
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [changing, setChanging] = useState<'confirm' | 'saving' | null>(null);
-  const modal = settingsOpen || !!changing;
+  /** El juego se ha atascado al cargar la partida (ADR 0077): qué ha pasado, si se está reparando y por qué no se ha podido. */
+  const [stuck, setStuck] = useState<{ about: string; working: boolean; failed?: string } | null>(null);
+  const modal = settingsOpen || !!changing || !!stuck;
   const [padName, setPadName] = useState<string | null>(null);
   /** Para quien lee fuera de React (el bucle del mando, los atajos): siempre al día. */
   const live = useRef({ t, controls, settingsOpen, shownWide, filter: settings.filter, resolution: settings.resolution });
@@ -124,6 +126,7 @@ export function App({ locale }: { locale: Locale }) {
     window.sslink.onEngineCrashed((code) => {
       setError(live.current.t.app.crashed(code));
       setChanging(null);
+      setStuck(null);
       setStatus('');
       setClient(null); // ese motor ya no existe: la sala deja de anunciar su juego
       setSession(null);
@@ -173,6 +176,8 @@ export function App({ locale }: { locale: Locale }) {
         saveFailed.current = false;
         if (playing.current) saveLastGame(window.localStorage, playing.current, last.at(m.at));
       }),
+      client.on('stuck', ({ about }) => setStuck(about === null ? null : { about, working: false })),
+      client.on('repaired', (m) => (m.ok ? void reopen() : setStuck((s) => s && { ...s, working: false, failed: m.text }))),
       client.on('states', ({ slots, canUndo }) => setSession((s) => s && { ...s, states: { slots, canUndo } })),
       ...FEATURES.map((id) =>
         client.channel<unknown>(id).on((m) => {
@@ -369,6 +374,17 @@ export function App({ locale }: { locale: Locale }) {
     }
   }
 
+  /** Vuelve a abrir el mismo juego, con la partida que hay ahora en el disco. */
+  async function reopen() {
+    const id = playing.current;
+    setStuck(null);
+    try {
+      if (id) await load(await window.sslink.library.path(id)); // el proceso principal cierra antes el que hay
+    } catch (err) {
+      setError(romError(err));
+    }
+  }
+
   async function load(path: string | null) {
     if (!path) return;
     setError(null);
@@ -501,6 +517,22 @@ export function App({ locale }: { locale: Locale }) {
             <p>{t.changeGame.detail}</p>
             <button autoFocus disabled={changing === 'saving'} onClick={() => setChanging(null)}>{t.cancel}</button>
             <button className="primary" disabled={changing === 'saving'} onClick={changeGame}>{changing === 'saving' ? t.changeGame.saving : t.changeGame.confirm}</button>
+          </div>
+        </div>
+      )}
+      {stuck && (
+        <div className="modal-backdrop">
+          <div className="modal" role="dialog" aria-modal="true" aria-label={t.repair.title}
+            onKeyDown={(e) => { if (e.key === 'Escape' && !stuck.working) setStuck(null); }}>
+            <strong>{t.repair.title}</strong>
+            <p>{stuck.about}</p>
+            <p>{t.repair.detail}</p>
+            {stuck.failed && <p className="error">{stuck.failed}</p>}
+            <button autoFocus disabled={stuck.working} onClick={() => setStuck(null)}>{t.repair.later}</button>
+            <button className="primary" disabled={stuck.working} onClick={() => {
+              setStuck({ about: stuck.about, working: true });
+              client?.send({ t: 'repair' });
+            }}>{stuck.working ? t.repair.working : t.repair.confirm}</button>
           </div>
         </div>
       )}

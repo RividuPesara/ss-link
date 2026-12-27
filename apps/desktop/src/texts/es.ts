@@ -60,6 +60,14 @@ export const es = {
     saving: 'Guardando…',
     confirm: 'Volver al selector',
   },
+  /** El juego se ha atascado al cargar la partida (ADR 0077). Entre medias va la explicación de su motor. */
+  repair: {
+    title: 'El juego se ha quedado atascado',
+    detail: 'Antes de cambiarla se guarda una copia de la partida, y después se vuelve a abrir el juego. Si prefieres no tocarla, puedes cargar un estado guardado o abrir otra vez el juego.',
+    later: 'Ahora no',
+    confirm: 'Recuperar partida',
+    working: 'Recuperando…',
+  },
   update: {
     ready: (version: string) => `La versión ${version} está lista. Se usará la próxima vez que abras la app.`,
     news: 'Novedades',
@@ -409,6 +417,12 @@ export const es = {
       `no se pudo hacer la copia de seguridad de antes del estado (${why}); la partida guardada no se ha tocado. ` +
       'Libera espacio o cierra el programa que tenga abierto el .sav.estado.bak; se reintenta en unos segundos',
     duoBattle: 'No puedes cambiar de juego durante un combate en pareja.',
+    /** Por qué no se ha reparado la partida. */
+    repair: {
+      notStuck: 'El juego ya no está atascado: no hace falta cambiar la partida',
+      unknown: 'Esta partida no se sabe reparar: no se ha tocado',
+      failed: (why: string) => `No se pudo recuperar la partida (${why}). Libera espacio o cierra el programa que la tenga abierta, y vuelve a intentarlo`,
+    },
     /** Cómo ha ido una orden de estados de guardado. */
     states: {
       saveInDuo: 'No se puede guardar un estado en mitad de un combate en pareja',

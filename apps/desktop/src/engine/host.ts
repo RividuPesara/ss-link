@@ -9,6 +9,7 @@ import {
   peerHello,
   PortRegistry,
   ROM,
+  SAVE_REPAIR,
   STORAGE,
   startSession,
   UI_BRIDGE,
@@ -18,6 +19,7 @@ import {
   type Memory,
   type Plugins,
   type RomFile,
+  type SaveRepair,
   type Session,
   type SoundPacing,
   type Storage,
@@ -173,6 +175,9 @@ export class EngineHost {
   private wideView: WideView | null = null;
   private wide: number | null = null;
   private drawnWide: number | null = null;
+  /** Quien sabe reparar la partida si el juego se atasca al cargarla (ADR 0077), y si lo está. */
+  private saveRepair: SaveRepair | null = null;
+  private stuck = false;
   private stopped = false;
   /** Lo último que ha pulsado la ventana, y la orden `drive` en marcha: mientras dura, manda ella. */
   private input: InputState = { buttons: 0, pointer: { x: 0, y: 0, pressed: false } };
@@ -239,6 +244,7 @@ export class EngineHost {
       return;
     }
     if (m.t === 'state') return this.stateOrder(m);
+    if (m.t === 'repair') return this.repairOrder();
     if (m.t === 'plugin' || m.t === 'room' || m.t === 'net') {
       for (const cb of this.pluginListeners) cb(m); // cada adaptador se queda con los suyos
       return;
@@ -295,6 +301,8 @@ export class EngineHost {
       this.session = startSession(id, plugins, ports, this.deps.locale);
       const wideView = this.session.ctx.capabilities.get(WIDE_VIEW);
       this.wideView = isUnavailable(wideView) ? null : wideView;
+      const saveRepair = this.session.ctx.capabilities.get(SAVE_REPAIR);
+      this.saveRepair = isUnavailable(saveRepair) ? null : saveRepair;
 
       post({ t: 'av', av });
       post({
@@ -372,6 +380,40 @@ export class EngineHost {
     });
     this.stateOrders = run.catch((err) => console.error('Error en una orden de estados:', err));
     return run;
+  }
+
+  /** Reparar la partida. Va en la cola de los estados: cargar uno a la vez dejaría en el disco la partida equivocada. */
+  private repairOrder(): Promise<void> {
+    const run = this.stateOrders.then(() => this.repairSave());
+    this.stateOrders = run.catch((err) => console.error('Error al reparar la partida:', err));
+    return run;
+  }
+
+  /**
+   * Cambia el `.sav` del disco por el reparado, con el original copiado antes en `.sav.reparada.bak`. Va aparte para no
+   * pisar `.sav.bak`, que es de una sesión anterior. El juego en marcha tiene la de antes: si sale bien, ya no avanza ni guarda.
+   */
+  private async repairSave(): Promise<void> {
+    if (!this.session || this.stopped || !this.key) return;
+    const failed = (text: string) => this.deps.post({ t: 'repaired', ok: false, text });
+    if (!this.saveRepair?.stuck()) return failed(this.t.repair.notStuck);
+    this.settling = true;
+    try {
+      await this.saving; // detrás de las escrituras que ya estén en cola
+      const original = await this.deps.storage.get(this.key);
+      const fixed = original && this.saveRepair.repair(original);
+      if (!fixed) {
+        this.settling = false;
+        return failed(this.t.repair.unknown);
+      }
+      await this.deps.storage.put(`${this.key}.reparada.bak`, original);
+      await this.deps.storage.put(this.key, fixed);
+    } catch (err) {
+      this.settling = false;
+      return failed(this.t.repair.failed(this.why(err)));
+    }
+    this.key = ''; // sin clave no se guarda nada
+    this.deps.post({ t: 'repaired', ok: true });
   }
 
   private stateDone(ok: boolean, text: string): void {
@@ -618,6 +660,10 @@ export class EngineHost {
     if (this.tickAcc < 1 - 1e-9) return; // 1/3 + 1/3 + 1/3 no llega a 1 por el redondeo
     this.tickAcc = Math.max(0, this.tickAcc - 1);
     session.ctx.events.emit('frame', ++this.ticks);
+    const stuck = this.saveRepair?.stuck() ?? false;
+    if (stuck === this.stuck) return;
+    this.stuck = stuck;
+    this.deps.post({ t: 'stuck', about: stuck ? this.saveRepair!.about : null });
   }
 
   /** Apunta la tanda que empezó en `t`. Cada medio segundo, el regulador mira si el juego está llegando a su velocidad. */

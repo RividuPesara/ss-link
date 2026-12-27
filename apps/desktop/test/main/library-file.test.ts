@@ -62,8 +62,9 @@ test('los estados y las copias de seguridad sin .sav también reservan su nombre
   mkdirSync(join(s.root, 'saves'));
   writeFileSync(join(s.root, 'saves/Juego (2).sav.bak'), 'anterior');
   writeFileSync(join(s.root, 'saves/Juego (3).sav.estado.bak'), 'anterior');
+  writeFileSync(join(s.root, 'saves/Juego (4).sav.reparada.bak'), 'anterior');
   await s.lib.migrate();
-  expect((await s.lib.add(s.path, true))?.save).toBe('Juego (4)');
+  expect((await s.lib.add(s.path, true))?.save).toBe('Juego (5)');
   expect(readFileSync(join(dir, '1.state'), 'utf8')).toBe('estado');
 });
 

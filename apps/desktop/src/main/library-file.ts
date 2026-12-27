@@ -87,7 +87,7 @@ export function desktopLibrary(root: string, ask: LibraryStore['ask'], locale: L
     stateAndBackupNames() {
       const names = list(join(root, 'states'));
       for (const file of list(saves)) {
-        const backup = /^(.+)\.sav(?:\.estado)?\.bak$/i.exec(file);
+        const backup = /^(.+)\.sav(?:\.estado|\.reparada)?\.bak$/i.exec(file);
         if (backup) names.push(backup[1]);
       }
       return names;

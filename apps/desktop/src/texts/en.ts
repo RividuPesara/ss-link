@@ -56,6 +56,13 @@ export const en: Texts = {
     saving: 'Saving…',
     confirm: 'Back to the home screen',
   },
+  repair: {
+    title: 'The game is stuck',
+    detail: "Your save is backed up before it's changed, and then the game opens again. If you'd rather not touch it, you can load a save state or open the game again.",
+    later: 'Not now',
+    confirm: 'Recover save',
+    working: 'Recovering…',
+  },
   update: {
     ready: (version) => `Version ${version} is ready. It will be used the next time you open the app.`,
     news: "What's new",
@@ -389,6 +396,11 @@ export const en: Texts = {
       `the backup from before the state couldn't be made (${why}); your save hasn't been touched. ` +
       'Free up some space or close the program that has the .sav.estado.bak open; it will try again in a few seconds',
     duoBattle: "You can't change games during a battle with your partner.",
+    repair: {
+      notStuck: "The game isn't stuck any more: there's no need to change your save",
+      unknown: "This save can't be repaired: it hasn't been touched",
+      failed: (why) => `Couldn't recover your save (${why}). Free up some space or close the program that has it open, and try again`,
+    },
     states: {
       saveInDuo: "You can't save a state in the middle of a battle with your partner",
       cannotSave: "A state can't be saved right now",
