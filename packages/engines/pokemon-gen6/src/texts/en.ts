@@ -1,0 +1,10 @@
+import type { Texts } from './es';
+
+export const en: Texts = {
+  noMemory: "The game's memory isn't available",
+  cannotRead: "This version of the game can't be read",
+  notStarted: "The save hasn't started yet (are you on the title screen?)",
+  noParty: "You don't have a team yet",
+  noMap: "You haven't entered the map yet",
+  notYet: "This isn't supported in Pokémon X and Y yet",
+};

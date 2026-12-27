@@ -1,7 +1,7 @@
 import { plugins as appPlugins } from '../../apps/desktop/src/plugins';
 // Arranca un juego sin ventana con una COPIA de la partida, sigue un plan de pulsaciones y vuelca RAM y capturas. En cada
 // captura imprime lo que lee el motor (mapa, casilla, equipo, combate y objetos del mapa), para comprobar una versión sin abrir la app.
-// Uso (desde la raíz): pnpm --filter @ss-link/tools headless -- <rom> <copia.sav> <carpeta-salida> <plan.json> [--panoramica] [--resolucion=2] [--leer=0x08C79DA8:16]
+// Uso (desde la raíz): pnpm --filter @ss-link/tools headless -- <rom> <copia.sav> <carpeta-salida> <plan.json> [--panoramica] [--resolucion=2] [--leer=0x005E9E90:4]
 // Con una ROM de 3DS, <copia.sav> es el archivo `main` de su partida, y cada volcado son varios archivos: uno por zona de memoria en uso.
 // Con --leer (se puede repetir), cada captura dice además esos bytes de la memoria del juego.
 // Con --panoramica pide 16:9 (ADR 0064) y en cada captura dice qué lleva la imagen: si la lleva, sale apretada a lo ancho.
@@ -16,6 +16,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { join, resolve } from 'node:path';
 import { readGame } from '../../apps/desktop/src/engine/reading';
 import { romFile } from '../../apps/desktop/src/engine/rom-file';
+import { unreleased } from '../engines';
 import { inputState } from './input';
 import { parsePlan } from './plan';
 import { png } from './png';
@@ -33,13 +34,12 @@ const resolution = Number(process.argv.find((a) => a.startsWith('--resolucion=')
 const watched = process.argv.filter((a) => a.startsWith('--leer=')).map((a) => parseWatch(a.slice('--leer='.length)));
 const wide = process.argv.includes('--panoramica') ? 16 / 9 : null;
 if (!planPath || !Number.isInteger(resolution) || resolution < 1) {
-  console.error('Uso: pnpm --filter @ss-link/tools headless -- <rom> <copia.sav> <carpeta-salida> <plan.json> [--panoramica] [--resolucion=2] [--leer=0x08C79DA8:16]');
+  console.error('Uso: pnpm --filter @ss-link/tools headless -- <rom> <copia.sav> <carpeta-salida> <plan.json> [--panoramica] [--resolucion=2] [--leer=0x005E9E90:4]');
   process.exit(1);
 }
 
 const root = resolve(__dirname, '..', '..');
-// La app aún no ofrece la 3DS (#403): aquí se añade para poder probarla.
-const plugins = { ...appPlugins, systems: [...appPlugins.systems, n3dsSystem], features: [] };
+const plugins = { ...appPlugins, systems: [...appPlugins.systems, ...unreleased.systems], engines: [...appPlugins.engines, ...unreleased.engines], features: [] };
 const system = systemFor(romPath, plugins);
 if (!system) throw new Error(`Ningún sistema reconoce ${romPath}`);
 const touch = system.screens.find((s) => s.touch);

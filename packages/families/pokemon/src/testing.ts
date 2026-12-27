@@ -1,6 +1,7 @@
 // Ayudas para los tests de quien usa la familia. No es parte de la API de la app: importa `@ss-link/family-pokemon/testing`.
 import { encodeText5 } from './gen5/text5';
 import type { PartyMon, StatSet } from './mon';
+import { crypt } from './pk45';
 
 const flat = (n: number): StatSet => ({ hp: n, atk: n, def: n, spa: n, spd: n, spe: n });
 
@@ -36,4 +37,38 @@ export function encodeMessages5(texts: readonly string[]): Uint8Array {
     at += u.length * 2;
   });
   return new Uint8Array(dv.buffer);
+}
+
+/**
+ * Un Pokémon del equipo de la 6.ª generación (PK6, 260 bytes), cifrado como lo hace el juego. Las claves de 0x12000 a
+ * 0x13fff eligen el orden BCDA, el único que hace; el PID elegiría ABCD. `plainBattle`: con la parte de combate sin cifrar,
+ * como en las copias a medias.
+ */
+export function rawPk6({ species = 653, key = 0x12001, plainBattle = false, item = 17, ability = 66, move = 52 } = {}): Uint8Array {
+  if (key >>> 13 !== 9) throw new Error('Con esa clave el orden es otro');
+  const buf = new Uint8Array(260);
+  const dv = new DataView(buf.buffer);
+  const put = (at: number, value: number) => dv.setUint16(at, value, true);
+  dv.setUint32(0, key, true);
+  put(8, species);
+  put(10, item);
+  buf.set([ability, 4], 0x14);
+  dv.setUint32(0x18, 123, true);
+  buf.set([14, 16, 1, 2, 3, 4, 5, 6], 0x1c);
+  'Fénix'.split('').forEach((c, i) => put(0x40 + i * 2, c.charCodeAt(0)));
+  put(0x5a, 10);
+  put(0x5e, move);
+  buf.set([33, 0, 20], 0x62);
+  dv.setUint32(0x74, 31 | (7 << 15) | (1 << 30), true);
+  let sum = 0;
+  for (let i = 8; i < 232; i += 2) sum += dv.getUint16(i, true);
+  put(6, sum);
+  const a = buf.slice(8, 64);
+  buf.copyWithin(8, 64, 232);
+  buf.set(a, 176);
+  crypt(buf, 8, 232, key);
+  buf[0xec] = 5;
+  [18, 20, 10, 9, 13, 12, 10].forEach((v, i) => put(0xf0 + i * 2, v));
+  if (!plainBattle) crypt(buf, 232, 260, key);
+  return buf;
 }

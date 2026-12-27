@@ -31,9 +31,11 @@ describe('las pruebas que tocan', () => {
   });
 
   test('la 3DS no pasa las pruebas de DS: se mira a mano', () => {
-    const { tests, look } = choose(['packages/systems/3ds/src/index.ts']);
-    expect(tests).toEqual([]);
-    expect(look.join()).toMatch(/plan-xy/);
+    for (const file of ['packages/systems/3ds/src/index.ts', 'packages/engines/pokemon-gen6/src/readers.ts', 'packages/engines/pokemon-gen6/versions/x-eu.json', 'packages/families/pokemon/src/gen6/party.ts']) {
+      const { tests, look } = choose([file]);
+      expect(tests, file).toEqual([]);
+      expect(look.join(), file).toMatch(/plan-xy/);
+    }
   });
 
   test('la revancha, en un juego de cada programa, y sus líderes sin pasar por lo demás de su juego', () => {

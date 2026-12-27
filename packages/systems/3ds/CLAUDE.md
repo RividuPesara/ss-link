@@ -1,6 +1,6 @@
 # @ss-link/system-3ds
 
-Sistema Nintendo 3DS (capa `system`, solo depende de `@ss-link/core`). La app aún no lo registra: lo usa `tools/headless` (#403).
+Sistema Nintendo 3DS (capa `system`, solo depende de `@ss-link/core`). La app aún no lo registra: lo usan el motor `pokemon-gen6` y `tools/headless` (#413).
 
 - `n3dsSystem`: extensiones `.3ds` y `.cci`, la región `main` y sus dos pantallas dentro de la imagen de 400×480. La táctil mide 320×240 y va centrada. Tiene joystick (`stick`, ADR 0076).
 - **La memoria son zonas sueltas** (ADR 0074): `main` va de `0x00100000` a `0x40000000` y tiene huecos. Pide siempre un trozo: la región entera es null, y un trozo que toque un hueco, también.

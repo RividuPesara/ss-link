@@ -1,0 +1,12 @@
+{
+  "id": "y-eu",
+  "label": "Pokémon Y (Europa)",
+  "sha1": "530b51e972e52adccde5b33943897bbeece74a80",
+  "gameCode": "EK2A",
+  "gameId": "y",
+  "gamePointer": "0x005E9E90",
+  "modulesPointer": "0x005D0E88",
+  "gameDataClass": "0x0059AE00",
+  "pokemonClass": "0x00598A50",
+  "characterClass": "0x005996A8"
+}

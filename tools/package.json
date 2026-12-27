@@ -38,6 +38,7 @@
     "@ss-link/system-3ds": "workspace:*",
     "@ss-link/engine-pokemon-gen4": "workspace:*",
     "@ss-link/engine-pokemon-gen5": "workspace:*",
+    "@ss-link/engine-pokemon-gen6": "workspace:*",
     "@ss-link/family-pokemon": "workspace:*",
     "@ss-link/adapter-libretro-desktop": "workspace:*",
     "@ss-link/adapter-storage-fs": "workspace:*"

@@ -1,0 +1,16 @@
+# @ss-link/engine-pokemon-gen6
+
+Motor Pokémon (6.ª generación): X e Y (capa `engine`: depende de `core`, `family-pokemon` y `system-3ds`). **Solo lee**: en la 3DS aún no se escribe (ADR 0074). La app todavía no lo registra (#413); lo añade `tools/headless`, desde `unreleased` (`tools/engines.ts`).
+
+- **X e Y son un programa y dos juegos**: cómo son sus objetos por dentro está en `game.ts` (`program`), y las direcciones de cada ROM, en `versions/*.json`. En las dos ROMs europeas 1.0 son iguales. Nunca «si es X».
+- `identifyGen6`: huella → código completo («no verificada») → prefijo `EKJ`/`EK2`, y solo en 3DS. Con solo el prefijo no se lee nada: `scanParty` recorre la memoria entera, y en la 3DS no se puede.
+- **Se llega a todo desde direcciones fijas del programa** (`0x005…`), y se lee siempre a trozos. Lo primero de cada objeto dice de qué clase es (`gameDataClass`…): si no es la esperada, es otro programa, como el de la actualización 1.5, y se dice que esa versión no se sabe leer.
+- `PARTY`: `[gamePointer]` `+0x1C` es el juego en marcha; en `+0x14`, el equipo: seis punteros y la cantidad en `+0x18`. Los 232 bytes de cada Pokémon y los 28 de combate están en sitios distintos.
+  - **`0x08C79DA8`, la dirección que dan otros proyectos, no es el equipo en vivo**: es la copia de la partida, y solo cambia al guardar. Con ella no se ven ni los PS ni lo recién capturado.
+  - En combate, el juego lucha con una copia y la vuelca al acabar, como en la 4.ª generación (#127). Mientras tanto, los PS son los de antes.
+- `POSITION`: el mapa va en una pieza del programa que se carga y se quita (`DllField`), así que se busca por su nombre en la lista que empieza en `[modulesPointer]`. En sus datos, `+0x7E4` es una copia de cómo está el jugador: el mapa y X, altura y Z, con 18 unidades por casilla.
+  - En los combates y en pantallas como la del equipo no está `DllField`: se da la última leída. Se olvida en el título (`DllTitle`, `DllStartMenu`) y al reiniciar.
+  - Al volver de un combate y en algunas escenas la copia está a cero un rato. El mapa 0 existe (el pueblo del principio): lo que se descarta es la posición.
+  - Los exteriores comparten coordenadas de un mapa a otro; cada interior tiene las suyas.
+- Lo demás está declarado como ausente (`NOT_YET`, en `index.ts`). Al hacer una capacidad, sácala de ahí.
+- Fuentes: [RE-DEX](https://github.com/Recoi1/RE-DEX) (MIT), `docs/re/x-field-move-models.md`, para el jugador. El equipo en vivo y las rutas desde direcciones fijas se encontraron con el juego (#412): andando, cruzando puertas, con combates, una captura y un reinicio en Y, y casi todo repetido en X.

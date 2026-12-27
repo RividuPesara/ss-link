@@ -2,7 +2,8 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { EngineMatch } from '@ss-link/core';
 import { expect, test } from 'vitest';
-import { helper, testing } from './engines';
+import { helper, testing, unreleased } from './engines';
+import { plugins } from '../apps/desktop/src/plugins';
 import { UnavailableTest } from './game';
 
 const match = (engineId: string, gameId = 'platinum') => ({ engineId, gameId, label: 'Un juego', level: 'exact' }) as EngineMatch;
@@ -42,6 +43,13 @@ test('la historia se prueba con lo mismo en los dos motores', () => {
     expect(storyTest(of).scenes).not.toHaveLength(0);
     expect(savesTest(of).copies).toHaveLength(2);
   }
+});
+
+// Al ofrecer la 3DS (#413), salen de `unreleased` y pasan a la app.
+test('lo que la app aún no ofrece está aparte, y no a medias', () => {
+  expect(unreleased.engines.map((e) => e.systemId)).toEqual(unreleased.systems.map((s) => s.id));
+  const inApp = [...plugins.systems, ...plugins.engines].map((p) => p.id);
+  for (const p of [...unreleased.systems, ...unreleased.engines]) expect(inApp).not.toContain(p.id);
 });
 
 test('ninguna herramienta elige el motor a mano', () => {
