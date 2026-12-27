@@ -158,7 +158,7 @@ describe('show: los amigos', () => {
     expect({ facing, action }).toEqual({ facing: 3, action: 26 });
     expect(game.animated.at(-1)).toEqual([26, 2]); // a la animación, la dirección se le dice al revés
     run(30);
-    expect(game.friends).toMatchObject([{ position: centre(458, 467), facing: 3, action: 0 }]);
+    expect(game.friends).toMatchObject([{ position: centre(458, 467), facing: 3, action: 1 }]); // con la 0 se queda a medio paso
     expect(game.created).toBe(1);
   });
 

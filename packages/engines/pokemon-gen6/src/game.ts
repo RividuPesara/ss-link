@@ -91,8 +91,8 @@ export const program = {
       drawing: 0x97c,
       finished: 2,
     },
-    /** Sin moverse del sitio: quieto, andar (dura 16 fotogramas) y correr (8). */
-    actions: { stand: 0, walk: 26, run: 27 },
+    /** Sin moverse del sitio: de pie, andar (dura 16 fotogramas) y correr (8). La 0 para la animación donde esté, a medio paso. */
+    actions: { stand: 1, walk: 26, run: 27 },
     /** El modelo que lleva el jugador. */
     looks: { 2: 'boy', 1: 'girl' } as Partial<Record<number, 'boy' | 'girl'>>,
     /**

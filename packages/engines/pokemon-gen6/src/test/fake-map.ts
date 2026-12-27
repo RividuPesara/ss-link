@@ -57,7 +57,7 @@ export class FakeMap extends FakeGame {
     [FUNCTIONS.remove[0], ([at]) => this.w32(at + 4, 0)],
     [FUNCTIONS.place[0], ([at, from]) => (this.placed++, this.put(at + 0xe8, this.bytes(from, 0x2c)))],
     [FUNCTIONS.turn[0], ([at, facing]) => this.w16(at + 0x8fe, facing)],
-    [FUNCTIONS.animate[0], ([at, code, facing]) => (this.animated.push([code, facing]), this.w16(at + 0x8fc, code), this.w32(at + 0x900, code ? 1 : 0))],
+    [FUNCTIONS.animate[0], ([at, code, facing]) => (this.animated.push([code, facing]), this.w16(at + 0x8fc, code), this.w32(at + 0x900, code === 1 ? 2 : code ? 1 : 0))],
   ]);
 
   constructor() {

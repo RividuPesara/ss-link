@@ -142,7 +142,8 @@ async function friendsOnTheMap(game: Game3ds, rom: string, dir: string, check: (
     if (i === 2) shot('2-andando');
   }
   await run(30);
-  check(walked && stands(beside(2, 1)) && ours()[0].at === first && ours()[0].action === 0, 'anda cuatro casillas siendo el mismo, y se para');
+  check(walked && stands(beside(2, 1)) && ours()[0].at === first && ours()[0].action === 1, 'anda cuatro casillas siendo el mismo, y se para');
+  shot('2-parado');
   let ran = true;
   for (let i = 1; i <= 4; i++) {
     await put(beside(2 - i, 1, { facing: 'left', pace: 'run' }), RUN);
