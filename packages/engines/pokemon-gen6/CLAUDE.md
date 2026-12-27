@@ -23,6 +23,7 @@ Motor Pokémon (6.ª generación): X e Y (capa `engine`: depende de `core`, `fam
   - `commands.ts`: las funciones del juego, por su huella, y nuestro código, en una página pedida a la consola. `field.ts`: el mapa en marcha y sus 32 huecos de personaje. `zones.ts`: los exteriores de cada mapa (`area` de `Actor`), de la tabla de zonas de la ROM. `overworld.ts`: a quién crear, mover o quitar, una orden por fotograma.
   - **Ninguno nuestro puede existir sin `unsaved` ni sin `stays`**: con la primera no entra en la partida, y sin la segunda el juego se cuelga al pasar andando a otra zona.
   - No quites a nadie con `0x3D5818`, que descarga también su modelo: se cuelga.
+  - De pie es la acción 1: la 0 para la animación donde esté, a medio paso. Al cambiar de casilla hay que ponérsela y pedir que mire el suelo: si no, conserva la sombra (o la falta de ella) de donde nació.
   - Sin modelo es `drawing` a 0. La marca `0x800000` de `more` solo dice que está fuera de la pantalla.
   - Antes de crear: el jugador ha podido moverse, no hay evento en marcha, quedan más de seis huecos y caben los datos de un modelo (`largestFree`). Sin ese sitio, el juego se para.
   - Quien hace Surf o va montado en un Pokémon manda `hidden`, y todavía no se dibuja a nadie así. Luminalia no se ha probado.

@@ -12,14 +12,18 @@ const PROGRAM = 0x0010_0000;
 /**
  * Las funciones, por sus primeras instrucciones: la que crea un personaje y carga su modelo si no lo está, como hace el
  * juego en sus escenas (la otra, `0x3D41D8`, se para si falta); la que lo quita, y el juego suelta su modelo poco después
- * (la que además lo descarga, `0x3D5818`, se queda esperando con uno cargado así); y las que lo ponen en un sitio, lo
- * giran y le dan una acción.
+ * (la que además lo descarga, `0x3D5818`, se queda esperando con uno cargado así); las que lo ponen en un sitio, lo
+ * giran y le dan una acción; y las que miran el suelo de su casilla, dicen si ahí hay sombra (en la hierba alta, no) y se
+ * la hacen si no tenía.
  */
 const PRINTS = {
   create: fingerprint('e92d41f0 e1a04000 e2847b06'),
   remove: fingerprint('e92d40f0 e1a04000 e3a01001 e59008ac'),
   place: fingerprint('e92d4010 e1a04000 ec910a08 e28000e8'),
   turn: fingerprint('e92d4070 e1a04000 e1a05001 e2841028'),
+  tread: fingerprint('e92d40f0 e1a04000 e3e00000 ed2d8b02 e24dd084'),
+  shade: fingerprint('e52d4004 e59018ac e2802b02'),
+  shadow: fingerprint('e92d4010 e1a04000 e59f3080 e59418ac'),
   animate: fingerprint('e92d4070 e3520008 e1a04000'),
 };
 type Functions = Record<keyof typeof PRINTS | 'reserve', number>;
@@ -66,8 +70,8 @@ counted:
   str r1, [r0, #status]
   pop {r4, r5, r6, pc}`;
 
-/** Lo de cada uno en la lista de `UPDATE`: quién, su marca, hacia dónde mira (o nada), qué hace (o nada) y dónde está. */
-const ENTRY = { size: 0x40, at: 0, tag: 4, facing: 8, action: 12, actionFacing: 16, transform: 20 } as const;
+/** Lo de cada uno en la lista de `UPDATE`: quién, su marca, hacia dónde mira (o nada), qué hace (o nada), dónde está y su casilla. */
+const ENTRY = { size: 0x48, at: 0, tag: 4, facing: 8, action: 12, actionFacing: 16, transform: 20, newX: 64, newZ: 68 } as const;
 const NOTHING = -1;
 /** Recibe la lista: cuántos son, y lo de cada uno. Si en ese hueco ya no está quien era, lo salta. */
 const UPDATE = `
@@ -92,6 +96,27 @@ one:
   add r1, r4, #transform
   ldr r12, =placeCharacter
   blx r12
+  ldr r1, [r4, #newX]
+  ldr r2, [r4, #newZ]
+  ldr r3, [r6, #tileX]
+  cmp r1, r3
+  bne tread
+  ldr r3, [r6, #tileZ]
+  cmp r2, r3
+  beq turn
+tread:
+  str r1, [r6, #tileX]
+  str r2, [r6, #tileZ]
+  mov r0, r6
+  ldr r12, =treadTile
+  blx r12
+  mov r0, r6
+  ldr r12, =shadeCharacter
+  blx r12
+  mov r0, r6
+  ldr r12, =shadowCharacter
+  blx r12
+turn:
   ldr r1, [r4, #facing]
   cmn r1, #1
   beq act
@@ -135,11 +160,12 @@ export interface Change {
 }
 
 function ourCode(functions: Functions): { bytes: Uint8Array; create: number; update: number } {
-  const { status, used, ready, noCollision, stays, more, unsaved, id } = C;
-  const { size: entrySize, tag, facing, action, actionFacing, transform } = ENTRY;
+  const { status, used, ready, noCollision, stays, more, unsaved, id, tileX, tileZ } = C;
+  const { size: entrySize, tag, facing, action, actionFacing, transform, newX, newZ } = ENTRY;
   const { bytes, labels } = assemble(`${CREATE}\n${UPDATE}`, OWN.at + OWN.code, {
-    slots: SLOTS, slotSize: C.size, status, used, ready, kept: noCollision | stays, more, unsaved, id, entrySize, tag, facing, action, actionFacing, transform,
+    slots: SLOTS, slotSize: C.size, status, used, ready, kept: noCollision | stays, more, unsaved, id, entrySize, tag, facing, action, actionFacing, transform, newX, newZ, tileX, tileZ,
     createCharacter: functions.create, placeCharacter: functions.place, turnCharacter: functions.turn, animateCharacter: functions.animate,
+    treadTile: functions.tread, shadeCharacter: functions.shade, shadowCharacter: functions.shadow,
   });
   return { bytes, create: labels.create, update: labels.update };
 }
@@ -209,6 +235,8 @@ export class MapCommands {
       view.setUint32(at + ENTRY.actionFacing, (facing ?? who.facing) ^ 1, true); // la animación la quiere al revés
       raw.set(who.transform, at + ENTRY.transform);
       position.forEach((v, axis) => view.setFloat32(at + ENTRY.transform + C.position + axis * 4, v, true));
+      view.setFloat32(at + ENTRY.newX, Math.floor(position[0] / program.tile), true);
+      view.setFloat32(at + ENTRY.newZ, Math.floor(position[2] / program.tile), true);
     });
     const list = OWN.at + OWN.list;
     return !this.running() && this.memory.write(this.region, list, raw) && this.caller.start({ func: this.code.update, args: [list] });

@@ -79,6 +79,9 @@ export const program = {
       /** Su número y, en la misma palabra, su zona. */
       id: 0x0c,
       model: 0x10,
+      /** La casilla en la que el juego cree que está: X y Z, las dos `float`. */
+      tileX: 0xc0,
+      tileZ: 0xc8,
       /** Cómo está puesto, y dentro, dónde: X, altura y Z. */
       transform: 0xe8,
       transformSize: 0x2c,

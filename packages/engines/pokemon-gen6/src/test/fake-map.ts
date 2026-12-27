@@ -23,6 +23,9 @@ const FUNCTIONS = {
   place: [0x003d_0748, 0xe92d4010, 0xe1a04000, 0xec910a08, 0xe28000e8],
   turn: [0x003d_33d4, 0xe92d4070, 0xe1a04000, 0xe1a05001, 0xe2841028],
   animate: [0x003d_6ff0, 0xe92d4070, 0xe3520008, 0xe1a04000],
+  tread: [0x003d_1c9c, 0xe92d40f0, 0xe1a04000, 0xe3e00000, 0xed2d8b02, 0xe24dd084],
+  shade: [0x003d_8604, 0xe52d4004, 0xe59018ac, 0xe2802b02],
+  shadow: [0x003d_8aa8, 0xe92d4010, 0xe1a04000, 0xe59f3080, 0xe59418ac],
 } as const;
 
 export interface FakeCharacter {
@@ -32,6 +35,9 @@ export interface FakeCharacter {
   model: number;
   /** X, altura y Z. */
   position: number[];
+  /** La casilla en la que el juego cree que está, y aquella cuyo suelo ha mirado: de él sale si lleva sombra. */
+  tile: number[];
+  ground: number[] | undefined;
   facing: number;
   action: number;
   /** El juego la metería en la partida al guardar. */
@@ -50,12 +56,19 @@ export class FakeMap extends FakeGame {
   /** Lo último que se le pasó a la función de animar: el código y la dirección. */
   animated: [number, number][] = [];
 
+  private readonly grounds = new Map<number, number[]>();
+  /** Cuántas veces ha rehecho una sombra. */
+  shaded = 0;
+
   private readonly calls = new Map<number, (r: Uint32Array) => number | void>([
     [version.loopStep, () => 0],
     [FUNCTIONS.reserve[0], ([, at, , size]) => (this.put(at, new Uint8Array(size)), 0)],
     [FUNCTIONS.spawn[0], ([manager, header, zone]) => (manager === MANAGER ? this.spawn(header, zone) : 0)],
     [FUNCTIONS.remove[0], ([at]) => this.w32(at + 4, 0)],
     [FUNCTIONS.place[0], ([at, from]) => (this.placed++, this.put(at + 0xe8, this.bytes(from, 0x2c)))],
+    [FUNCTIONS.tread[0], ([at]) => void this.grounds.set(at, this.tileOf(at))],
+    [FUNCTIONS.shade[0], () => void this.shaded++],
+    [FUNCTIONS.shadow[0], () => 0],
     [FUNCTIONS.turn[0], ([at, facing]) => this.w16(at + 0x8fe, facing)],
     [FUNCTIONS.animate[0], ([at, code, facing]) => (this.animated.push([code, facing]), this.w16(at + 0x8fc, code), this.w32(at + 0x900, code === 1 ? 2 : code ? 1 : 0))],
   ]);
@@ -85,6 +98,7 @@ export class FakeMap extends FakeGame {
   bytes = (address: number, length: number) => this.memory.read('main', { address, length })!.raw;
   r32 = (address: number) => new DataView(this.bytes(address, 4).buffer).getUint32(0, true);
   private rf = (address: number) => new DataView(this.bytes(address, 4).buffer).getFloat32(0, true);
+  private tileOf = (at: number) => [this.rf(at + 0xc0), this.rf(at + 0xc8)];
   private r16 = (address: number) => this.r32(address & ~3) >>> ((address & 2) * 8) & 0xffff;
 
   /** Entra en un mapa con el jugador y otros dos personajes suyos. El juego quita a todos y crea a los de la zona. */
@@ -144,6 +158,8 @@ export class FakeMap extends FakeGame {
       zone: this.r16(at + 0x0e),
       model: this.r16(at + 0x10),
       position: [0, 4, 8].map((o) => this.rf(at + 0xec + o)),
+      tile: this.tileOf(at),
+      ground: this.grounds.get(at),
       facing: this.r16(at + 0x8fe),
       action: this.r16(at + 0x8fc),
       saved: !(this.r32(at + 8) & 0x10_0000),
@@ -166,6 +182,9 @@ export class FakeMap extends FakeGame {
     this.w16(slot + 0x10, this.r16(header + 2));
     this.w16(slot + 0x8fe, this.r16(header + 0x0c));
     this.w32(slot + 0x97c, MODEL);
+    this.f32(slot + 0xc0, this.r16(header + 0x28));
+    this.f32(slot + 0xc8, this.r16(header + 0x2a));
+    this.grounds.set(slot, this.tileOf(slot));
     [this.r16(header + 0x28) * 18 + 9, this.rf(header + 0x2c), this.r16(header + 0x2a) * 18 + 9].forEach((v, i) => this.f32(slot + 0xec + i * 4, v));
     return slot;
   }

@@ -176,6 +176,13 @@ describe('show: los amigos', () => {
     expect([game.animated.length, game.placed]).toEqual([animated, placed]);
   });
 
+  test('al cambiar de casilla, el juego mira el suelo de la nueva: en la hierba alta no hay sombra', () => {
+    put();
+    put({ x: 459 }, 60);
+    expect(game.friends).toMatchObject([{ tile: [459, 467], ground: [459, 467] }]);
+    expect(game.shaded).toBe(2); // una por casilla, no por fotograma
+  });
+
   test.each([['run', 27], ['skate', 27], ['bike', 27], ['ride', 27]] as const)('con paso `%s`, corre', (pace, action) => {
     put();
     friends = new Map([['ana', actor(459, 467, { pace })]]);
