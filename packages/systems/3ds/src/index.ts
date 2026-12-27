@@ -60,3 +60,8 @@ export const n3dsSystem: SystemPlugin = {
   stick: true,
   readHeader,
 };
+
+export { ArmFinder, type Fingerprint, fingerprint } from './arm-finder';
+export { assemble, type Assembled, callTo, jumpTo } from './arm-asm';
+export { CodeHooks, type Hooks, type HookSite } from './code-hooks';
+export { loadedModules, moduleSegment } from './modules';

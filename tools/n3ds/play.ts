@@ -54,10 +54,13 @@ export async function play(romPath: string, saved: Uint8Array, outDir: string) {
   };
   const cap = session.ctx.capabilities;
   let frames = 0;
+  const listeners = new Set<() => void>();
+  const onFrame = (listener: () => void) => (listeners.add(listener), () => void listeners.delete(listener));
   const run = async (n: number) => {
     for (let i = 0; i < n; i++) {
       emu.runFrame(i === n - 1);
       session.ctx.events.emit('frame', ++frames);
+      for (const listener of listeners) listener();
     }
     await new Promise((r) => setImmediate(r));
   };
@@ -93,5 +96,5 @@ export async function play(romPath: string, saved: Uint8Array, outDir: string) {
   // Avisa de que la partida viene de otra consola, y hasta que se cierra el aviso el menú no se abre.
   await run(200);
   for (let i = 0; i < 4; i++) await press('A', 60);
-  return { cap, emu, party, position, press, run, shot, touch, image: () => frame };
+  return { cap, emu, onFrame, party, position, press, run, shot, touch, image: () => frame };
 }

@@ -1,14 +1,15 @@
 // Comprueba Pokémon X e Y (motor de la 6.ª generación) con el juego real y una COPIA de una partida: arranca hasta el mapa y mira
 // el equipo, la posición y los nombres y el sitio en el idioma de esa partida; saca de la ROM los iconos de todas las
 // especies y formas, y busca los de tu equipo, píxel a píxel, en la pantalla de guardar; vuelve a un estado; escribe
-// datos y código en el juego y vuelve atrás; y guarda desde el
-// menú, apaga y sigue con lo guardado. Con otra copia, apuntada en una calle de Luminalia, repara la partida (ADR 0077),
-// sigue dentro del edificio y sale a esa calle.
+// datos y código en el juego y vuelve atrás; mantiene un salto en la pieza del mapa mientras el juego la quita y la vuelve
+// a poner; y guarda desde el menú, apaga y sigue con lo guardado. Con otra copia, apuntada en una calle de Luminalia,
+// repara la partida (ADR 0077), sigue dentro del edificio y sale a esa calle.
 // Uso (desde la raíz): pnpm --filter @ss-link/tools n3ds -- <rom> <copia del archivo main> <carpeta-salida>
 // La partida: en el mapa, y donde no haya nadie ni nada delante (se pulsa A de más).
 // Las capturas llevan dibujos del juego: no las subas al repositorio.
 import { isUnavailable, SAVE_REPAIR, type VideoFrame } from '@ss-link/core';
 import { abilityName, GAME_TEXT, LEARNSETS, POKEDEX, lookOf, moveName, type NameKind, speciesName, SPRITES } from '@ss-link/family-pokemon';
+import { ArmFinder, assemble, callTo, CodeHooks, fingerprint, type Hooks, loadedModules, moduleSegment } from '@ss-link/system-3ds';
 import { execFile } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -37,6 +38,18 @@ const TEAM = { x: 40, y: 345, width: 320, height: 55 };
  * dónde se ponen el código de prueba y su contador. Que ese sitio esté libre no está demostrado: se vuelve atrás enseguida.
  */
 const LOOP = { site: 0x106730, to: 0x15f860, code: 0x53bf00, counter: 0x661f00 };
+/**
+ * El mapa: la lista de piezas del programa, el nombre de la suya y, en ella, una función que el juego llama varias veces
+ * por segundo y el sitio desde donde la llama (el `bl`). Iguales en X y en Y.
+ */
+const FIELD = {
+  modules: 0x5d0e88,
+  name: 'DllField',
+  called: fingerprint('e92d4ff8 e1a04000 e2800b0e e5d000eb e3500000 05940040 03700001'),
+  caller: fingerprint('e1a00004 eb...... e28dd018 e1a00007 e8bd87f0'),
+};
+/** «Pokémon» en el menú: quita el mapa de la memoria. */
+const TEAM_SCREEN = [60, 60] as const;
 /** Con esto, solo arranca y mira que sigue en ese sitio. */
 const SAME = '--sigue-en=';
 /** Con esto, repara la partida y sale del edificio en el que la deja. */
@@ -58,20 +71,18 @@ function part({ rgba, width }: VideoFrame, area: typeof TEAM) {
 }
 
 const words = (...values: number[]) => new Uint8Array(Uint32Array.from(values).buffer);
-/** Un salto de ARM: `b` (0xea) o `bl` (0xeb). */
-const jump = (op: number, from: number, to: number) => ((op << 24) | (((to - from - 8) >> 2) & 0xffffff)) >>> 0;
-/** Suma `step` al contador y sigue con lo que el juego iba a hacer. */
-const counting = (step: number) =>
-  // push {r0, r1}; ldr r0, =counter; ldr r1, [r0]; add r1, #step; str r1, [r0]; pop {r0, r1}; b to
-  words(0xe92d0003, 0xe59f0010, 0xe5901000, 0xe2811000 | step, 0xe5801000, 0xe8bd0003, jump(0xea, LOOP.code + 24, LOOP.to), LOOP.counter);
+/** Suma `step` al contador y sigue con lo que el juego iba a hacer, en `next`. */
+const counting = (at: number, step: number, counter: number, next: number) =>
+  assemble(`push {r0, r1}\nldr r0, =counter\nldr r1, [r0]\nadd r1, r1, #${step}\nstr r1, [r0]\npop {r0, r1}\nb next`, at, { counter, next }).bytes;
+const inLoop = (step: number) => counting(LOOP.code, step, LOOP.counter, LOOP.to);
 
 /** Escribe datos y código en el juego, mira que lo ejecuta y vuelve atrás. */
 async function writing({ emu, run }: Awaited<ReturnType<typeof play>>): Promise<void> {
   const read = (address: number, length = 4) => emu.read('main', { address, length });
   const count = () => read(LOOP.counter)?.u32(LOOP.counter) ?? NaN;
-  const [site, block, counter] = [read(LOOP.site), read(LOOP.code, counting(1).length), read(LOOP.counter)];
+  const [site, block, counter] = [read(LOOP.site), read(LOOP.code, inLoop(1).length), read(LOOP.counter)];
   const free = (view: typeof block) => !!view?.raw.every((b) => !b);
-  const known = site?.u32(LOOP.site) === jump(0xeb, LOOP.site, LOOP.to) && free(block) && free(counter);
+  const known = !!site && Buffer.compare(site.raw, callTo(LOOP.site, LOOP.to)) === 0 && free(block) && free(counter);
   check(known, 'el bucle del juego y el sitio de la prueba, como se esperaba');
   if (!known || !site) return;
 
@@ -87,17 +98,66 @@ async function writing({ emu, run }: Awaited<ReturnType<typeof play>>): Promise<
   check(!!moment, 'guardar el momento');
   if (!moment) return;
   check(emu.write('main', LOOP.counter, words(1000)) && count() === 1000, 'escribir y leer lo escrito');
-  const hook = { address: LOOP.site, bytes: words(jump(0xeb, LOOP.site, LOOP.code)) };
-  const put = emu.writeCode('main', [{ address: LOOP.code, bytes: counting(1) }, hook]);
+  const hook = { address: LOOP.site, bytes: callTo(LOOP.site, LOOP.code) };
+  const put = emu.writeCode('main', [{ address: LOOP.code, bytes: inLoop(1) }, hook]);
   await run(60);
   check(put && count() === 1060, `el juego ejecuta código nuestro: ${count() - 1000} veces en 60 fotogramas`);
-  const changed = emu.writeCode('main', [{ address: LOOP.code, bytes: counting(3) }]);
+  const changed = emu.writeCode('main', [{ address: LOOP.code, bytes: inLoop(3) }]);
   await run(60);
   check(changed && count() === 1240, `y el nuevo, si se cambia: ${count() - 1060} en otros 60, de tres en tres`);
   const back = moment.back();
-  const undone = Buffer.compare(read(LOOP.site)!.raw, site.raw) === 0 && free(read(LOOP.code, counting(1).length));
+  const undone = Buffer.compare(read(LOOP.site)!.raw, site.raw) === 0 && free(read(LOOP.code, inLoop(1).length));
   await run(60);
   check(back && undone && count() === 0, 'volver atrás deja el juego como estaba, y sigue');
+}
+
+/** Un salto en la función del mapa de `FIELD`, que cuenta en los datos del bloque. Null si no está como se espera. */
+function fieldHooks(finder: ArmFinder): Hooks | null {
+  const called = finder.only(FIELD.called);
+  const caller = called && finder.only(FIELD.caller, (at) => finder.callAt(at + 4) === called || finder.callAt(at + 4) === LOOP.code + FIELD_DATA.code);
+  if (!called || !caller) return null;
+  const code = counting(LOOP.code + FIELD_DATA.code, 1, LOOP.code + FIELD_DATA.at, called);
+  const site = caller + 4;
+  return {
+    block: { address: LOOP.code, bytes: Uint8Array.from([...words(FIELD_DATA.mark, 0), ...code]) },
+    sites: [{ address: site, game: callTo(site, called), ours: callTo(site, LOOP.code + FIELD_DATA.code) }],
+  };
+}
+const FIELD_DATA = { mark: 0x4b4c5353, at: 4, size: 4, code: 8 };
+
+/** Mantiene un salto en la pieza del mapa mientras el juego la quita y la vuelve a poner, y vuelve atrás. */
+async function hooking({ emu, onFrame, press, run, touch }: Awaited<ReturnType<typeof play>>): Promise<void> {
+  const moment = emu.checkpoint();
+  if (!moment) return check(false, 'guardar el momento');
+  const hooks = new CodeHooks(emu, 'main', FIELD_DATA);
+  const count = () => emu.read('main', { address: LOOP.code + FIELD_DATA.at, length: 4 })?.u32(LOOP.code + FIELD_DATA.at) ?? NaN;
+  const piece = () => loadedModules(emu, 'main', FIELD.modules).get(FIELD.name);
+  let put = false;
+  const stop = onFrame(() => {
+    const at = piece();
+    // Los datos que se dejan son los que hay: el contador lo lleva el código.
+    put = hooks.keep(at === undefined ? null : moduleSegment(emu, 'main', at, 'code'), (code) => fieldHooks(new ArmFinder(code)), words(count()));
+  });
+  const more = async (what: string) => {
+    const before = count();
+    await run(60);
+    check(put && count() > before, `${what}: ${count() - before} veces en 60 fotogramas`);
+  };
+  await run(1);
+  await more('un salto en la pieza del mapa');
+  const inside = emu.saveState();
+  await press('X', 120);
+  await touch(TEAM_SCREEN, 200);
+  check(piece() === undefined && !put, 'en la pantalla del equipo, el juego quita esa pieza');
+  for (let i = 0; i < 10 && piece() === undefined; i++) await press('B', 60);
+  await run(120);
+  await press('B', 120); // el menú, que para el mapa
+  await more('de vuelta en el mapa, se repone');
+  check(!!inside && emu.loadState(inside), 'volver a un estado con el salto dentro');
+  await more('y sigue');
+  stop();
+  check(moment.back(), 'volver atrás lo quita');
+  await run(60);
 }
 
 const where = (p: { mapId: number; x: number; y: number } | null) => (p ? `mapa ${p.mapId} (${p.x},${p.y})` : 'fuera del mapa');
@@ -150,6 +210,7 @@ async function main(): Promise<void> {
   await game.run(200);
   check(where(game.position()) === where(start) && game.party().length === team.length, `tras volver: ${where(game.position())}, ${game.party().length} en el equipo`);
   await writing(game);
+  await hooking(game);
 
   await game.press('X', 120);
   await game.touch(SAVE, 200);

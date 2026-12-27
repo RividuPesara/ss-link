@@ -20,9 +20,7 @@ export const program = {
   partySize: 6,
   /** Un Pokémon (de clase `pokemonClass`): los punteros a sus datos y a los de combate, que van aparte. Juntos son un PK6. */
   pokemon: { data: 0x04, battle: 0x08, dataSize: 232, battleSize: 28 },
-  /** Una pieza del programa (CRO): el puntero a su nombre, a la siguiente y a la tabla de sus trozos, de 12 bytes cada uno. */
-  module: { name: 0x84, next: 0x88, segments: 0xc8, segmentSize: 12, data: 2 },
-  /** La que lleva el mapa. No está en los combates ni en las pantallas que lo tapan. */
+  /** La pieza del programa (CRO) que lleva el mapa. No está en los combates ni en las pantallas que lo tapan. */
   fieldModule: 'DllField',
   /** DllBattle, equipos en orden de campo y por hueco original (ADR 0024). */
   battle: {

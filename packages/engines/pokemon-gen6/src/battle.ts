@@ -1,5 +1,6 @@
 import { unavailable } from '@ss-link/core';
 import { type BattleReader, type BattleSide, decodePartyPk6, type PartyMon } from '@ss-link/family-pokemon';
+import { moduleSegment } from '@ss-link/system-3ds';
 import { program } from './game';
 import { bytes, follow, type Game, modules, pokemon, running } from './readers';
 
@@ -74,8 +75,7 @@ export function battleReader(game: Game): BattleReader {
       if (typeof current !== 'number') return current;
       const module = modules(game).get(layout.module);
       if (!module) return unavailable(game.texts.noBattle);
-      const segments = follow(game, module + program.module.segments);
-      const data = segments && follow(game, segments + program.module.data * program.module.segmentSize);
+      const data = moduleSegment(game.memory, game.region, module, 'data')?.address;
       const context = data && follow(game, data + layout.context);
       const invalid = unavailable(game.texts.cannotRead);
       if (!context || follow(game, context + layout.owner) !== context - layout.header) return invalid;
