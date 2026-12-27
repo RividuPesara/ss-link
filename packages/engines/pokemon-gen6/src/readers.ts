@@ -76,6 +76,9 @@ function modules(game: Game): Map<string, number> {
   return found;
 }
 
+/** Lo más que admite la posición que viaja a los amigos (`parseWirePosition`). */
+const MAX_TILE = 0xffff;
+
 type Position = Exclude<ReturnType<PositionReader['read']>, Unavailable>;
 
 /** Dónde está el jugador según la pieza del mapa, o null si aún no lo tiene puesto. */
@@ -93,7 +96,8 @@ function placeIn(game: Game, field: number): Position | null {
   // Al volver de un combate y en algunas escenas está todo a cero. El mapa 0 es de verdad: lo que no puede ser es la posición.
   if (!x && !height && !z) return null;
   const [column, row] = [x, z].map((v) => Math.floor(v / tile));
-  return column >= 0 && row >= 0 && Number.isFinite(column + row) ? { world, mapId: view.getUint16(player.map, true), x: column, y: row } : null;
+  const inMap = (v: number) => v >= 0 && v <= MAX_TILE; // NaN tampoco pasa
+  return inMap(column) && inMap(row) ? { world, mapId: view.getUint16(player.map, true), x: column, y: row } : null;
 }
 
 /**

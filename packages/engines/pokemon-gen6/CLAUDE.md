@@ -9,7 +9,7 @@ Motor Pokémon (6.ª generación): X e Y (capa `engine`: depende de `core`, `fam
   - **`0x08C79DA8`, la dirección que dan otros proyectos, no es el equipo en vivo**: es la copia de la partida, y solo cambia al guardar. Con ella no se ven ni los PS ni lo recién capturado.
   - En combate, el juego lucha con una copia y la vuelca al acabar, como en la 4.ª generación (#127). Mientras tanto, los PS son los de antes.
 - `POSITION`: el mapa va en una pieza del programa que se carga y se quita (`DllField`), así que se busca por su nombre en la lista que empieza en `[modulesPointer]`. En sus datos, `+0x7E4` es una copia de cómo está el jugador: el mapa y X, altura y Z, con 18 unidades por casilla.
-  - En los combates y en pantallas como la del equipo no está `DllField`: se da la última leída. Se olvida en el título (`DllTitle`, `DllStartMenu`) y al reiniciar.
+  - En los combates y en pantallas como la del equipo no está `DllField`: se da la última leída. Se olvida en el título (`DllTitle`, `DllStartMenu`) y al reiniciar. Al cargar un estado guardado hecho en un combate, es la de antes de cargarlo hasta volver al mapa.
   - Al volver de un combate y en algunas escenas la copia está a cero un rato. El mapa 0 existe (el pueblo del principio): lo que se descarta es la posición.
   - Los exteriores comparten coordenadas de un mapa a otro; cada interior tiene las suyas.
 - Lo demás está declarado como ausente (`NOT_YET`, en `index.ts`). Al hacer una capacidad, sácala de ahí.

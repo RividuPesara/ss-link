@@ -152,7 +152,7 @@ describe('la posición', () => {
   });
 
   test('una posición imposible no se enseña', () => {
-    for (const x of [-3, NaN, Infinity]) {
+    for (const x of [-3, 0x1_0000, 1e30, NaN, Infinity]) {
       const game = new FakeGame();
       game.place({ map: 8, x, y: 1 });
       expect(open(game).position(), String(x)).toMatchObject({ unavailable: true });
