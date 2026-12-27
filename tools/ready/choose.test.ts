@@ -63,10 +63,10 @@ describe('las pruebas que tocan', () => {
       for (const file of ['story/story', 'story/trainers', 'save-file', 'game', 'readers']) expect(tests(`packages/engines/pokemon-gen6/src/${file}.ts`), file).toContain(id);
       expect(tests('packages/families/pokemon/src/story/story.ts')).toContain(id);
       expect(tests('tools/story/xy.ts')).toContain(id);
-      expect(tests('tools/story/saves.ts')).toContain(id);
       expect(systemOf(id)).toBe('3ds');
     }
     expect(tests('packages/engines/pokemon-gen6/src/story/story.ts')).toEqual(['EK2A:story-xy', 'EKJA:story-xy']);
+    expect(tests('tools/story/saves.ts')).toEqual(['IPGS:saves']);
   });
 
   test('la 3DS, en X y en Y, sin las pruebas de DS', () => {
