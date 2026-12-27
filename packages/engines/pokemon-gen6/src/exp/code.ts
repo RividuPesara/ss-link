@@ -42,6 +42,7 @@ const EXP = 0x08;
 const SOURCE = `
 ; r0: si el Repartir Exp. está encendido. r10: lo que gana quien lucha. Deja en r8 lo de este y en r12 que no ha luchado, y
 ; sigue donde el juego lo apunta (0x31400), ocho instrucciones más allá.
+; El juego ya ha guardado \`lr\`, y a r0-r3 les da otro valor antes de volver a leerlos.
 bench:
   ldr r1, =share
   ldr r1, [r1]
