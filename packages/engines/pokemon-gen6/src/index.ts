@@ -3,10 +3,12 @@ import {
   BATTLE, DUO_BATTLE, EXP_SHARE, FRIEND_INTERACTION, GAME_TEXT, INSTANT_TEXT, LEARNSETS, LEVEL_CAP, MAP_ITEMS, ON_SCREEN, OVERWORLD, PARTY, PARTY_CARE,
   PLAYER_BATTLE, POKEDEX, POSITION, REMATCH, REPEL, SPRITES, STORY, WILD_ENCOUNTERS,
 } from '@ss-link/family-pokemon';
+import { battleReader } from './battle';
 import { games } from './game';
 import { ENGINE_ID, identifyGen6 } from './identify';
+import { learnsets } from './learnsets';
 import { gameLanguage } from './language';
-import { partyReader, positionReader, readLanguage } from './readers';
+import { partyReader, pokedex, positionReader, readLanguage } from './readers';
 import { spriteReader } from './sprites';
 import { gameText } from './text';
 import { texts } from './texts';
@@ -19,8 +21,8 @@ const versions = loadVersions();
 
 /** Lo que aún no hace este motor. */
 const NOT_YET = [
-  BATTLE, DUO_BATTLE, EXP_SHARE, FRIEND_INTERACTION, INSTANT_TEXT, LEARNSETS, LEVEL_CAP, MAP_ITEMS, ON_SCREEN, OVERWORLD, PARTY_CARE,
-  PLAYER_BATTLE, POKEDEX, REMATCH, REPEL, STORY, WIDE_VIEW, WILD_ENCOUNTERS,
+  DUO_BATTLE, EXP_SHARE, FRIEND_INTERACTION, INSTANT_TEXT, LEVEL_CAP, MAP_ITEMS, ON_SCREEN, OVERWORLD, PARTY_CARE,
+  PLAYER_BATTLE, REMATCH, REPEL, STORY, WIDE_VIEW, WILD_ENCOUNTERS,
 ];
 
 /** Motor Pokémon (6.ª generación): X e Y. Solo lee el juego y su ROM: todavía no escribe nada. */
@@ -42,9 +44,12 @@ export const gen6Engine: EnginePlugin = {
     const rom = ctx.ports.get(ROM) ?? unavailable(t.noRom);
     const language = gameLanguage(() => ('version' in game ? readLanguage(game) : null), ctx.events);
     const provided = [
+      ctx.capabilities.provide(BATTLE, 'version' in game ? battleReader(game) : game, 'engine'),
       ctx.capabilities.provide(PARTY, 'version' in game ? partyReader(game) : game, 'engine'),
+      ctx.capabilities.provide(POKEDEX, 'version' in game ? pokedex(game) : game, 'engine'),
       ctx.capabilities.provide(POSITION, 'version' in game ? positionReader(game) : game, 'engine'),
       ctx.capabilities.provide(GAME_TEXT, 'unavailable' in rom ? rom : 'version' in game ? gameText(rom, language) : game, 'engine'),
+      ctx.capabilities.provide(LEARNSETS, 'unavailable' in rom ? rom : learnsets(rom, language), 'engine'),
       ctx.capabilities.provide(SPRITES, 'unavailable' in rom ? rom : spriteReader(rom), 'engine'),
       language,
       ...NOT_YET.map((key) => ctx.capabilities.provide<unknown>(key, unavailable(t.notYet), 'engine')),

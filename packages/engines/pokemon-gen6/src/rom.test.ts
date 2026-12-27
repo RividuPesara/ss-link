@@ -1,6 +1,6 @@
 // Lo que sale de la ROM: los nombres del juego en el idioma de la partida, y los iconos.
 import { CapabilityRegistry, type CoreEvents, EventBus, isUnavailable, MEMORY, PortRegistry, ROM } from '@ss-link/core';
-import { GAME_TEXT, type GameText, type MonLook, SPRITES, type SpriteReader } from '@ss-link/family-pokemon';
+import { GAME_TEXT, type GameText, LEARNSETS, type Learnsets, type MonLook, SPRITES, type SpriteReader } from '@ss-link/family-pokemon';
 import { describe, expect, test } from 'vitest';
 import { gen6Engine } from './index';
 import { FakeGame } from './test/fake-game';
@@ -168,5 +168,43 @@ describe('lo que falte se dice', () => {
     const { capabilities } = open({ code: 'EK2Z' });
     expect(isUnavailable(capabilities.get(SPRITES))).toBe(false);
     expect(isUnavailable(capabilities.get(GAME_TEXT))).toBe(true);
+  });
+});
+
+describe('movimientos por nivel', () => {
+  const personal = new Uint8Array(64);
+  personal.set([0xd2, 2], 0x1c);
+  personal[0x20] = 4;
+  const files = {
+    'a/2/1/8': archive(800, { 386: personal }),
+    'a/2/1/4': archive(799, {
+      386: Uint8Array.of(1, 0, 5, 0, 255, 255, 255, 255),
+      723: Uint8Array.of(52, 0, 11, 0, 1, 0, 1, 0, 255, 255, 255, 255),
+      1: Uint8Array.of(1, 0, 99, 0),
+    }),
+    'a/2/1/2': archive(618, { 1: Uint8Array.of(17, 0, 0, 0, 101, 10), 52: Uint8Array.of(9, 4, 2, 40, 100, 25) }),
+    'a/0/7/8': archive(151, { 15: list(618, { 52: 'Puede causar\nquemaduras.' }) }),
+  };
+
+  test('el índice de la forma sale de la ficha y los datos de cada movimiento, de la ROM', async () => {
+    const { capabilities, game } = open({ rom: fakeRom(files) });
+    const reader = capabilities.get(LEARNSETS) as Learnsets;
+    expect(await reader.of(386, 2)).toEqual([
+      { id: 1, level: 1, type: 'fairy', category: 'status', power: null, accuracy: null, pp: 10, description: '???' },
+      { id: 52, level: 11, type: 'fire', category: 'special', power: 40, accuracy: 100, pp: 25, description: 'Puede causar quemaduras.' },
+    ]);
+    game.language(2);
+    expect(await reader.of(386, 4)).toMatchObject([{ id: 1, level: 5, description: null }]);
+  });
+
+  test('ni listas truncadas, ni formas usadas como especies, ni fallos del disco', async () => {
+    const { capabilities, rom } = open({ rom: fakeRom(files) });
+    const reader = capabilities.get(LEARNSETS) as Learnsets;
+    rom.broken = true;
+    expect(await reader.of(386, 0)).toBeNull();
+    rom.broken = false;
+    expect(await reader.of(386, 0)).toHaveLength(1);
+    expect(await reader.of(1, 0)).toBeNull();
+    expect(await reader.of(723, 0)).toBeNull();
   });
 });

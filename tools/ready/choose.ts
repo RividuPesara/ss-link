@@ -54,6 +54,8 @@ const RULES: Rule[] = [
   { files: /^(tools\/core\/|scripts\/fetch-core)/, tests: [...WIDE, ...on(HG, 'states')], look: LOOK.core },
   { files: /^tools\/((adr|app|chains|coop|harness|layers|ready|release|scaffold|scan)\b|[^/]+\.json$|vitest)/ },
 
+  { files: /^(tools\/battle\/xy|packages\/engines\/pokemon-gen6\/src\/battle)\./, tests: [...on(Y, 'battle-xy'), ...on(X, 'battle-xy')] },
+
   // Cada herramienta, a sí misma.
   { files: /^tools\/duo-battle\//, tests: [...on(HG, 'ganar', 'solo', 'sala', 'salvaje', 'reparto'), ...on(BW, 'ganar')] },
   { files: /^tools\/battle\//, tests: on(HG, 'battle') },

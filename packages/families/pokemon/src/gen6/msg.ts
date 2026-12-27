@@ -10,6 +10,7 @@ function decodeText6(units: Uint16Array): string {
   let s = '';
   for (let i = 0; i < units.length && units[i] !== TERMINATOR; i++) {
     if (units[i] === ORDER) i += 1 + (units[i + 1] ?? 0);
+    else if (units[i] === 10) s += ' ';
     else s += visible(String.fromCharCode(units[i]));
   }
   return s;

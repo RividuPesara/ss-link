@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
 import { describe, expect, test } from 'vitest';
 import { ALL, choose, WIDE } from './choose';
-import { exists } from './tests';
+import { exists, systemOf } from './tests';
 
 const gen4 = 'packages/engines/pokemon-gen4/src/';
 const gen5 = 'packages/engines/pokemon-gen5/src/';
@@ -28,6 +28,14 @@ describe('las pruebas que tocan', () => {
   test('lo que usan los dos motores, en los dos', () => {
     const codes = new Set(tests('packages/systems/nds/src/code-hooks.ts').map((t) => t.split(':')[0]));
     expect([...codes]).toEqual(expect.arrayContaining(['IPGS', 'IRBS']));
+  });
+
+  test('el combate de Kalos se comprueba en ambas ROMs con el núcleo de 3DS', () => {
+    for (const id of ['EKJA:battle-xy', 'EK2A:battle-xy']) {
+      expect(tests('packages/engines/pokemon-gen6/src/battle.ts')).toContain(id);
+      expect(tests('tools/battle/xy.ts')).toContain(id);
+      expect(systemOf(id)).toBe('3ds');
+    }
   });
 
   test('la 3DS, en X y en Y, sin las pruebas de DS', () => {
