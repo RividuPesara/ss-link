@@ -127,6 +127,30 @@ export const program = {
     /** Huecos que se le dejan siempre al juego: al entrar en una zona crea a los suyos, y sin sitio se para. */
     spare: 6,
   },
+  /**
+   * La historia compartida (ADR 0030). `blocks`: los bloques de la partida donde está, con su número y su sitio en el archivo
+   * (`at`) y en los datos de la partida (`memory`). Lo demás se cuenta desde el principio de su bloque.
+   */
+  story: {
+    id: 'xy',
+    blocks: {
+      bag: { id: 1, at: 0x400, size: 0xb88, memory: 0x2d8 },
+      misc: { id: 11, at: 0x4200, size: 0x140, memory: 0x3418 },
+      trainer: { id: 17, at: 0x14000, size: 0x170, memory: 0x129b0 },
+      events: { id: 19, at: 0x14a00, size: 0x504, memory: 0x1314c },
+    },
+    /** En `trainer`: el ID con su parte secreta, y el nombre. */
+    profile: { trainerId: 0, name: 0x48, nameChars: 12 },
+    /** En `misc`: un bit por medalla. */
+    badges: 0x0c,
+    /** En `events`: primero las variables, de 16 bits, y detrás las marcas (las de `mapItems.flags`). */
+    vars: { first: 16384 },
+    flags: 0x2f0,
+    /** La marca de vencido de cada entrenador es esta más su número. */
+    trainerFlag: 1740,
+    /** En `bag`: los bolsillos de lo que hace falta para seguir. Cada hueco, el objeto y cuántos, de 16 bits. */
+    pockets: { key: { at: 0x640, slots: 96 }, machines: { at: 0x7c0, slots: 106 } },
+  },
   /** En los datos de la partida, los pasos que le quedan al Repelente. */
   repel: 0x15fae,
   /** En los datos de la partida, el idioma en que se juega: el que se eligió al empezarla. */

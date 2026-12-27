@@ -16,5 +16,14 @@ function decodeText6(units: Uint16Array): string {
   return s;
 }
 
+/** Los símbolos que la consola tiene en una zona propia y que se pueden poner en un nombre. */
+const SYMBOLS: Partial<Record<number, string>> = { 0xe08e: '♂', 0xe08f: '♀' };
+
+/** Un nombre puesto por el jugador, que acaba en un cero si no ocupa todo su sitio. */
+export function decodeName6(units: Uint16Array): string {
+  const end = units.indexOf(TERMINATOR);
+  return Array.from(end < 0 ? units : units.subarray(0, end), (u) => SYMBOLS[u] ?? visible(String.fromCharCode(u))).join('');
+}
+
 /** Los textos de un archivo; null si no lo es o no cuadra. */
 export const decodeMessages6 = (bytes: Uint8Array): string[] | null => readMessages(bytes, TERMINATOR)?.map(decodeText6) ?? null;

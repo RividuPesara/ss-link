@@ -5,24 +5,28 @@ import type { Story, StoryBoss, StoryGift, StoryRun } from '../capabilities';
 import { sameRun } from '../wire';
 import type { Boss, Changes, Condition } from './bosses';
 
-/** Una copia de la partida. Los cambios se quedan en ella hasta `commit`, que lleva al juego solo los trozos que cambian. */
-export interface StorySave {
+/** Lo que se lee de una partida. */
+export interface StoryReading {
   /** De quién es, o null si no hay partida empezada o no es de este juego. */
   run(): StoryRun | null;
-  /** De qué juego del programa es, con la clave de `Boss.editions`. */
-  edition(): string | undefined;
   /** Un bit por medalla. */
   badges(): number;
-  giveBadge(bit: number): void;
   flag(flag: number): boolean;
-  setFlag(flag: number, on?: boolean): void;
   /** La marca de entrenador vencido. */
   hasBeaten(trainer: number): boolean;
-  beat(trainer: number, on?: boolean): void;
   variable(id: number): number;
-  setVar(id: number, value: number): void;
   /** Objetos clave y MO: lo que hace falta para seguir. */
   hasItem(item: number): boolean;
+}
+
+/** Una copia de la partida. Los cambios se quedan en ella hasta `commit`, que lleva al juego solo los trozos que cambian. */
+export interface StorySave extends StoryReading {
+  /** De qué juego del programa es, con la clave de `Boss.editions`. */
+  edition(): string | undefined;
+  giveBadge(bit: number): void;
+  setFlag(flag: number, on?: boolean): void;
+  beat(trainer: number, on?: boolean): void;
+  setVar(id: number, value: number): void;
   /** Caben todos: ninguno está ya, así que cada uno pide un hueco. */
   fitsItems(items: number[]): boolean;
   addItem(item: number): void;
@@ -58,19 +62,22 @@ export interface BossTables {
 export const numbersIn = (ranges: readonly (readonly [number, number])[]): ReadonlySet<number> =>
   new Set(ranges.flatMap(([from, to]) => Array.from({ length: to - from + 1 }, (_, i) => from + i)));
 
-function holds(save: StorySave, c: Condition): boolean {
+function holds(save: StoryReading, c: Condition): boolean {
   if ('badge' in c) return ((save.badges() >> c.badge) & 1) === 1;
   if ('item' in c) return save.hasItem(c.item);
   return 'flag' in c ? save.flag(c.flag) : save.variable(c.var) >= c.min;
 }
 
-const bossOf = (b: Boss): StoryBoss => ({ key: b.key, name: b.name });
+/** De un jefe, lo que hace falta para saber si está vencido. */
+export type KnownBoss = Pick<Boss, 'key' | 'name' | 'done'> & { badge?: { bit: number } };
+
+const bossOf = (b: KnownBoss): StoryBoss => ({ key: b.key, name: b.name });
 
 /**
  * Cuenta como vencido en esta partida. Un líder, solo cuando tiene la medalla: Blanca y Débora la dan más tarde, y una
  * victoria a medias no debe llegar a la pareja (ni volver de ella adelantando la medalla).
  */
-const beatenIn = (save: StorySave, b: Boss) => holds(save, b.badge ? { badge: b.badge.bit } : b.done!);
+const beatenIn = (save: StoryReading, b: KnownBoss) => holds(save, b.badge ? { badge: b.badge.bit } : b.done!);
 
 /** Los cambios que le tocan a esta partida: los pasos que le falten, lo del jefe y lo de su juego. */
 const changesFor = (save: StorySave, b: Boss): Changes[] =>
@@ -116,10 +123,17 @@ function grant(save: StorySave, b: Boss): string[] {
   return got;
 }
 
-export function gameStory({ bosses, trainers: shared }: BossTables, game: StoryGame): Story {
-  const trainersIn = (save: StorySave) => [...shared].filter((t) => save.hasBeaten(t));
-  const bossesIn = (save: StorySave) => bosses.filter((b) => beatenIn(save, b)).map(bossOf);
-  const reading = <T>(read: (save: StorySave) => T): T | Unavailable => {
+/** La partida en marcha y la guardada, solo para leerlas: `StoryGame`, sin lo de escribir. */
+export interface ReadableGame {
+  open(): { save: StoryReading } | Unavailable;
+  saved(): StoryReading | null | Unavailable;
+}
+
+/** La mitad de `Story` que solo lee: de quién es la partida y qué ha vencido, en marcha y en lo guardado. */
+export function storyReader({ bosses, trainers: shared }: { bosses: readonly KnownBoss[]; trainers: ReadonlySet<number> }, game: ReadableGame): Pick<Story, 'run' | 'beaten' | 'trainers' | 'saved'> {
+  const trainersIn = (save: StoryReading) => [...shared].filter((t) => save.hasBeaten(t));
+  const bossesIn = (save: StoryReading) => bosses.filter((b) => beatenIn(save, b)).map(bossOf);
+  const reading = <T>(read: (save: StoryReading) => T): T | Unavailable => {
     const opened = game.open();
     return isUnavailable(opened) ? opened : read(opened.save);
   };
@@ -138,13 +152,21 @@ export function gameStory({ bosses, trainers: shared }: BossTables, game: StoryG
       if (!save || !run || !sameRun(run, opened.save.run()!)) return { beaten: [], trainers: [] };
       return { beaten: bossesIn(save), trainers: trainersIn(save) };
     },
-    pending: () =>
-      reading((save) =>
-        bosses.flatMap((b) => {
-          const exit = pendingIn(save, b);
-          return exit ? [{ boss: bossOf(b), place: exit.place }] : [];
-        }),
-      ),
+  };
+}
+
+export function gameStory(tables: BossTables, game: StoryGame): Story {
+  const { bosses, trainers: shared } = tables;
+  return {
+    ...storyReader(tables, game),
+    pending() {
+      const opened = game.open();
+      if (isUnavailable(opened)) return opened;
+      return bosses.flatMap((b) => {
+        const exit = pendingIn(opened.save, b);
+        return exit ? [{ boss: bossOf(b), place: exit.place }] : [];
+      });
+    },
     boss(key) {
       const b = bosses.find((x) => x.key === key);
       return b ? bossOf(b) : null;

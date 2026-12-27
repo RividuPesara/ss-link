@@ -1,4 +1,9 @@
 // Lo que lee el jugador, en español: de aquí sale la forma de los demás idiomas (ADR 0075).
+/** Los jefes de la historia, por su clave. */
+export interface StoryTexts {
+  bosses: Record<'gym-viola' | 'gym-grant' | 'gym-korrina' | 'gym-ramos' | 'gym-clemont' | 'gym-valerie' | 'gym-olympia' | 'gym-wulfric', string>;
+}
+
 export interface Texts {
   noMemory: string;
   cannotRead: string;
@@ -15,6 +20,7 @@ export interface Texts {
   noInstantText: string;
   alreadyWide: string;
   lumioseStuck: string;
+  story: StoryTexts;
 }
 
 export const es: Texts = {
@@ -34,4 +40,16 @@ export const es: Texts = {
   alreadyWide: 'Pokémon X e Y ya se ven en panorámica',
   lumioseStuck:
     'Es un fallo conocido de Pokémon X e Y 1.0 al guardar en las calles de Ciudad Luminalia. Tu partida no se ha perdido: puedes seguir dentro de un edificio de esa misma calle, con tu equipo y todo lo demás como estaba.',
+  story: {
+    bosses: {
+      'gym-viola': 'Violeta',
+      'gym-grant': 'Lino',
+      'gym-korrina': 'Corelia',
+      'gym-ramos': 'Amaro',
+      'gym-clemont': 'Lem',
+      'gym-valerie': 'Valeria',
+      'gym-olympia': 'Ástrid',
+      'gym-wulfric': 'Édel',
+    },
+  },
 };

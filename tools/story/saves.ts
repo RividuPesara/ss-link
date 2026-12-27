@@ -5,16 +5,19 @@ import { plugins } from '../../apps/desktop/src/plugins';
 // paso más allá cada vez, y mira que lo leído es de donde está el jugador y que las dos copias valen. No usa la historia,
 // así que sirve para un juego que aún no la tenga.
 // Uso (desde la raíz): pnpm --filter @ss-link/tools saves -- <rom> <copia.sav> [--capturas <carpeta>]
+// En X e Y (`xy.ts`), con el archivo `main`: guarda, le da algo a la partida, vuelve a guardar y dice qué ha cambiado en ella.
 // Trabaja sobre la partida en memoria: nunca escribe en el .sav que se le pasa, pero dale igualmente una COPIA.
 import { LibretroEmulator } from '@ss-link/adapter-libretro-desktop';
-import { CapabilityRegistry, EMULATOR, EventBus, identifyRom, isUnavailable, MEMORY, PortRegistry, type CoreEvents, type VideoFrame, romBytes } from '@ss-link/core';
+import { CapabilityRegistry, EMULATOR, EventBus, identifyRom, isUnavailable, MEMORY, PortRegistry, systemFor, type CoreEvents, type VideoFrame, romBytes } from '@ss-link/core';
 import { OVERWORLD, POSITION, STORY } from '@ss-link/family-pokemon';
+import { n3dsSystem } from '@ss-link/system-3ds';
 import { ndsSystem } from '@ss-link/system-nds';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { png } from '../headless/png';
 import { findSaveButton, press, saveAgain, saveGame, toTheMap } from './save-game';
+import { savesXY } from './xy';
 
 const from = process.env.INIT_CWD ?? process.cwd();
 const args = process.argv.slice(2).filter((a) => a !== '--');
@@ -37,6 +40,10 @@ const check = (ok: boolean, what: string) => {
 };
 
 async function main(): Promise<void> {
+  if (systemFor(romPath, plugins) === n3dsSystem) {
+    failed = !(await savesXY(romPath, savPath, shotsDir || null));
+    return;
+  }
   const rom = new Uint8Array(readFileSync(romPath));
   const id = await identifyRom(romBytes(rom), romPath, plugins);
   const engine = plugins.engines.find((e) => e.id === id?.match?.engineId);

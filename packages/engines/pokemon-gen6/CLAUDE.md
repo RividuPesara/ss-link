@@ -43,6 +43,11 @@ Motor Pokémon (6.ª generación): X e Y (capa `engine`: depende de `core`, `fam
 - `WIDE_VIEW` no se da: la pantalla ya es ancha (ADR 0064).
 - `script.ts`: abre los guiones, que son programas de Pawn (AMX) con las celdas comprimidas: funciones, llamadas con sus datos y qué funciones corre cada número de guion. No los ejecuta. Lo que un guion pide al juego va por un número (`NATIVE`) sin nombre en la ROM. Lo que es solo de X o de Y va detrás de preguntar por el juego: `GameVersion.number`.
 - `SPRITES` (`sprites.ts`): los iconos, de 40×30. El de cada especie, forma y hembra sale de una tabla del código del juego copiada en `icons.json`; el dibujo reflejado que también hay en ella no se usa.
-- Con el juego real, `pnpm --filter @ss-link/tools n3ds` comprueba todo esto menos el mapa, que es de `tools overworld`, y la cura, el repelente y el texto, que son de `tools aids-xy`; y `pnpm ready` lo pasa solo.
+- La historia (`story/`, ADR 0030), **a medias: solo se lee**, y por eso `STORY` sigue en `NOT_YET`: ofrecerla dejaría emparejarse sin que llegara nada. `readStory` da `run`, `beaten` (de momento, los líderes), `trainers` y `saved`, y lo usa `tools saves`. X e Y son la misma historia, `xy`.
+  - Cada bloque de la partida está entero en los datos de la partida, pero con otra separación que en el archivo: los dos sitios van en `program.story.blocks`. No calcules uno a partir de otro.
+  - De qué juego es lo dice la ROM, no la partida: el byte `0x14004` del archivo es el juego en que se empezó.
+  - El archivo no lleva copia de respaldo (`save-file.ts`): si no cuadra la suma de un bloque que se lee, no hay nada guardado.
+  - `story/save-diff.ts` lleva los sitios escritos aparte a propósito, para no repetir los errores del motor.
+- Con el juego real, `pnpm --filter @ss-link/tools n3ds` comprueba todo esto menos el mapa, que es de `tools overworld`, la historia, de `tools saves`, y la cura, el repelente y el texto, que son de `tools aids-xy`; y `pnpm ready` lo pasa solo.
 - Lo demás está declarado como ausente (`NOT_YET`, en `index.ts`). Al hacer una capacidad, sácala de ahí.
 - Fuentes: [RE-DEX](https://github.com/Recoi1/RE-DEX) (MIT), `docs/re/x-field-move-models.md`, para el jugador. El equipo en vivo y las rutas desde direcciones fijas se encontraron con el juego (#412): andando, cruzando puertas, con combates, una captura y un reinicio en Y, y casi todo repetido en X.

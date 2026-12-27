@@ -157,6 +157,12 @@ pnpm --filter @ss-link/tools saves -- "ruta/a/la.rom.nds" copia.sav [--capturas 
 pnpm --filter @ss-link/tools story -- "ruta/a/la.rom.nds" copia.sav gym-chuck rocket-radio-tower [--capturas carpeta]
 ```
 
+En X e Y, `saves` guarda, le da algo a la partida en marcha (una medalla, un entrenador vencido, una marca, una variable, una MT y dos bayas), vuelve a guardar y comprueba que el motor lee cada vez lo último. Después saca la lista de lo que cambia frente a la misma partida guardada sin dar nada, y falla si hay algo que no se ha dado. Con `--capturas`, enseña los bolsillos de la bolsa. Solo cambia la partida que tiene en memoria, no el archivo. `story` aún no vale para estos juegos.
+
+```bash
+pnpm --filter @ss-link/tools saves -- "ruta/a/la.rom.3ds" copia-de-main [--capturas carpeta]
+```
+
 ## Comprobar la memoria libre
 
 El código de ss-link va en la memoria que el juego declara libre (ADR 0028). Antes de meter nada en otro juego de la 4.ª generación, `tools/free-memory` comprueba con el juego real que nadie más la usa: la llena de marcas y mira si siguen tras andar, abrir los menús, guardar, un combate y un cambio de mapa. También pide al juego una función que solo mira y comprueba lo que contesta. En Platino, Diamante y Perla el cambio de mapa es el de perder el combate, así que usa una partida con poco equipo.

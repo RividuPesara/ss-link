@@ -1,9 +1,9 @@
 // El fallo de X e Y 1.0 en las calles de Ciudad Luminalia (#445): en algunos puntos, si se guarda ahí, al continuar el juego
 // se queda atascado casi siempre. La partida está bien: basta con cambiar el sitio desde el que se sigue.
 import type { SaveRepair } from '@ss-link/core';
-import { crc16 } from '@ss-link/family-pokemon';
 import { saveFile, streets } from './game';
 import type { Where } from './readers';
+import { hasBlocks, sealBlock } from './save-file';
 
 /** De cada 30 fotogramas, el que nadie más usa para leer (`apps/desktop/CLAUDE.md`). */
 const LOOK_EVERY = 30;
@@ -29,15 +29,10 @@ export function stuckWatch(where: () => Where) {
 
 /** Una copia de la partida que sigue dentro de un edificio de la misma calle, o null si no es una guardada en una calle. */
 export const repairSave: SaveRepair['repair'] = (save) => {
-  const { size, magic, table, entrySize, place, characters } = saveFile;
-  if (save.length !== size) return null;
+  const { place, characters } = saveFile;
+  if (!hasBlocks(save, [place, characters])) return null;
   const fixed = Uint8Array.from(save); // el `slice` de un Buffer de Node no copia
   const v = new DataView(fixed.buffer);
-  const sum = (block: { id: number; at: number; size: number }) => crc16(fixed.subarray(block.at, block.at + block.size));
-  const entry = (block: { id: number }) => table + 4 + block.id * entrySize;
-  const known = (block: typeof place | typeof characters) =>
-    v.getUint32(entry(block), true) === block.size && v.getUint16(entry(block) + 4, true) === block.id && v.getUint16(entry(block) + 6, true) === sum(block);
-  if (v.getUint32(table, true) !== magic || !known(place) || !known(characters)) return null;
   const inside = streets[v.getUint16(place.at + place.copies[0].map, true)];
   if (!inside) return null;
 
@@ -49,6 +44,6 @@ export const repairSave: SaveRepair['repair'] = (save) => {
   }
   fixed[place.at + place.movement] = 1; // andando con libertad
   fixed.fill(0, characters.at, characters.at + characters.size); // los de la calle. Los del edificio salen al volver a entrar
-  for (const block of [place, characters]) v.setUint16(entry(block) + 6, sum(block), true);
+  for (const block of [place, characters]) sealBlock(fixed, block);
   return fixed;
 };

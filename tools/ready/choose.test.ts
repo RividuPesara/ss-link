@@ -58,6 +58,17 @@ describe('las pruebas que tocan', () => {
     for (const file of ['party-care', 'repel']) expect(tests(`packages/families/pokemon/src/${file}.ts`), file).toEqual(expect.arrayContaining(['CPUS:ganar', 'EK2A:aids-xy', 'EKJA:aids-xy']));
   });
 
+  test('la partida de Kalos se comprueba en X y en Y', () => {
+    for (const id of ['EKJA:saves-xy', 'EK2A:saves-xy']) {
+      for (const file of ['story/story', 'story/trainers', 'save-file', 'game', 'readers']) expect(tests(`packages/engines/pokemon-gen6/src/${file}.ts`), file).toContain(id);
+      expect(tests('packages/families/pokemon/src/story/story.ts')).toContain(id);
+      expect(tests('tools/story/xy.ts')).toContain(id);
+      expect(tests('tools/story/saves.ts')).toContain(id);
+      expect(systemOf(id)).toBe('3ds');
+    }
+    expect(tests('packages/engines/pokemon-gen6/src/story/story.ts')).toEqual(['EK2A:saves-xy', 'EKJA:saves-xy']);
+  });
+
   test('la 3DS, en X y en Y, sin las pruebas de DS', () => {
     for (const file of ['packages/systems/3ds/src/index.ts', 'packages/engines/pokemon-gen6/src/text.ts', 'packages/families/pokemon/src/gen6/party.ts']) {
       expect(tests(file), file).toEqual(['EK2A:n3ds', 'EKJA:n3ds']);

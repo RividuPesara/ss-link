@@ -4,7 +4,9 @@ import { crc16, editPartyPk6 } from '@ss-link/family-pokemon';
 import { program, saveFile, streets, trashCans } from './game';
 import { type MapCharacter, readField } from './overworld/field';
 import { isOurs } from './overworld/overworld';
-import { follow, pokemon, started, teamSlots } from './readers';
+import { bytes, follow, pokemon, started, teamSlots } from './readers';
+import { type Given } from './story/save-diff';
+import { readStory } from './story/story';
 import { texts } from './texts';
 import { loadVersions } from './versions';
 
@@ -43,6 +45,38 @@ export interface TeamMonEdit {
   level(n: number): void;
   /** Con un PS, envenenado y sin PP. */
   hurt(): void;
+}
+
+export { compareSaves, type Given, type SaveChange } from './story/save-diff';
+/** La historia de la partida, que el motor aún no ofrece (`story/story.ts`). `file`: lo último guardado. */
+export const storyXY = (memory: Memory, file: () => Uint8Array | null) => readStory(gameOf(memory), file);
+
+/** Pone eso en la partida en marcha: medalla, marcas, variables y, en el primer hueco libre de su bolsillo, objetos. False si no se puede. */
+export function giveXY(memory: Memory, given: Given & { pocket?: { at: number; item: number; quantity: number }[] }): boolean {
+  const game = gameOf(memory);
+  const at = started(game);
+  const data = typeof at === 'number' && follow(game, at + program.gameData);
+  if (!data) return false;
+  const { blocks, badges, flags, vars, trainerFlag } = program.story;
+  const change = (address: number, length: number, edit: (now: DataView) => void): boolean => {
+    const now = bytes(game, address, length)?.slice();
+    if (!now) return false;
+    edit(new DataView(now.buffer));
+    return memory.write(game.region, address, now);
+  };
+  const [misc, events, bag] = [blocks.misc, blocks.events, blocks.bag].map((b) => data + b.memory);
+  const setBit = (address: number, bit: number) => change(address, 1, (v) => v.setUint8(0, v.getUint8(0) | (1 << bit)));
+  return [
+    ...(given.badge ? [setBit(misc + badges, given.badge.bit)] : []),
+    ...[...(given.set ?? []), ...(given.gym ?? []).map((t) => trainerFlag + t)].map((f) => setBit(events + flags + (f >> 3), f & 7)),
+    ...(given.vars ?? []).map(([id, value]) => change(events + 2 * (id - vars.first), 2, (v) => v.setUint16(0, value, true))),
+    ...(given.pocket ?? []).map(({ at: pocket, item, quantity }) => change(bag + pocket, 0x100, (v) => {
+      let slot = 0;
+      while (v.getUint16(slot, true)) slot += 4;
+      v.setUint16(slot, item, true);
+      v.setUint16(slot + 2, quantity, true);
+    })),
+  ].every(Boolean);
 }
 
 /** Para probar la reparación (ADR 0077): la calle del fallo que se conoce (#445) y el edificio en el que deja la partida. */
