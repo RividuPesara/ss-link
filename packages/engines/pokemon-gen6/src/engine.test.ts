@@ -1,5 +1,5 @@
 import { CapabilityRegistry, type CoreEvents, EventBus, isUnavailable, type Locale, MEMORY, PortRegistry, type SessionContext, WIDE_VIEW } from '@ss-link/core';
-import { BATTLE, OVERWORLD, PARTY, POSITION, STORY } from '@ss-link/family-pokemon';
+import { BATTLE, OVERWORLD, PARTY, POKEDEX, type Pokedex, POSITION, STORY } from '@ss-link/family-pokemon';
 import { rawPk6 } from '@ss-link/family-pokemon/testing';
 import { describe, expect, test } from 'vitest';
 import { gen6Engine } from './index';
@@ -186,5 +186,30 @@ describe('lo que aún no hay', () => {
     const session = open();
     session.dispose();
     expect(session.party()).toMatchObject({ unavailable: true });
+  });
+});
+
+describe('Pokédex', () => {
+  const at = 0x08c7a8d0;
+  test.each(GAMES)('%s reúne las cuatro marcas de visto y los obtenidos en otras generaciones', (_, code, sha1) => {
+    const game = new FakeGame();
+    const dex = open(game, rom(sha1, code)).capabilities.get(POKEDEX) as Pokedex;
+    game.put(at, new Uint8Array(0x6a0));
+    expect(dex.seen()).toEqual(absent('versión'));
+    game.w32(at, 0x2f120f17);
+    game.put(at + 8, [1]);
+    expect(dex.caught()).toEqual(absent('versión'));
+    game.put(at + 0x68, [1]);
+    game.put(at + 0xc8, [2]);
+    game.put(at + 0x128, [4]);
+    game.put(at + 0x188 + 90, [1]);
+    game.put(at + 0x64c, [2]);
+    expect(dex.caught()).toEqual(new Set([1, 2]));
+    expect(dex.seen()).toEqual(new Set([1, 2, 3, 721]));
+    game.put(at + 8 + 90, [1]);
+    expect(dex.caught()).toEqual(new Set([1, 2, 721]));
+    game.reset();
+    expect(dex.seen()).toEqual(absent('título'));
+    expect(game.whole).toBe(0);
   });
 });

@@ -6,7 +6,7 @@ import {
 import { games } from './game';
 import { ENGINE_ID, identifyGen6 } from './identify';
 import { gameLanguage } from './language';
-import { partyReader, positionReader, readLanguage } from './readers';
+import { partyReader, pokedex, positionReader, readLanguage } from './readers';
 import { spriteReader } from './sprites';
 import { gameText } from './text';
 import { texts } from './texts';
@@ -20,7 +20,7 @@ const versions = loadVersions();
 /** Lo que aún no hace este motor. */
 const NOT_YET = [
   BATTLE, DUO_BATTLE, EXP_SHARE, FRIEND_INTERACTION, INSTANT_TEXT, LEARNSETS, LEVEL_CAP, MAP_ITEMS, ON_SCREEN, OVERWORLD, PARTY_CARE,
-  PLAYER_BATTLE, POKEDEX, REMATCH, REPEL, STORY, WIDE_VIEW, WILD_ENCOUNTERS,
+  PLAYER_BATTLE, REMATCH, REPEL, STORY, WIDE_VIEW, WILD_ENCOUNTERS,
 ];
 
 /** Motor Pokémon (6.ª generación): X e Y. Solo lee el juego y su ROM: todavía no escribe nada. */
@@ -43,6 +43,7 @@ export const gen6Engine: EnginePlugin = {
     const language = gameLanguage(() => ('version' in game ? readLanguage(game) : null), ctx.events);
     const provided = [
       ctx.capabilities.provide(PARTY, 'version' in game ? partyReader(game) : game, 'engine'),
+      ctx.capabilities.provide(POKEDEX, 'version' in game ? pokedex(game) : game, 'engine'),
       ctx.capabilities.provide(POSITION, 'version' in game ? positionReader(game) : game, 'engine'),
       ctx.capabilities.provide(GAME_TEXT, 'unavailable' in rom ? rom : 'version' in game ? gameText(rom, language) : game, 'engine'),
       ctx.capabilities.provide(SPRITES, 'unavailable' in rom ? rom : spriteReader(rom), 'engine'),

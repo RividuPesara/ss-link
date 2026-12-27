@@ -1,7 +1,7 @@
 // Lo que se lee de la memoria del juego, siempre a trozos: en la 3DS son zonas sueltas (ADR 0074). Un objeto solo vale si es
 // de la clase que se espera: con otro programa (la actualización 1.5) no se enseñan datos de otra cosa.
 import { type Memory, unavailable, type Unavailable } from '@ss-link/core';
-import { Party6, type PartyReader, type PositionReader } from '@ss-link/family-pokemon';
+import { MAX_SPECIES_GEN6, Party6, type Pokedex, type PartyReader, type PositionReader } from '@ss-link/family-pokemon';
 import { archives, program } from './game';
 import type { Texts } from './texts';
 import type { GameVersion } from './versions';
@@ -33,6 +33,28 @@ export function readLanguage(game: Game): number | null {
   const data = typeof at === 'number' && follow(game, at + program.gameData);
   const language = data && bytes(game, data + program.language, 1)?.[0];
   return language && language in archives.messages ? language : null;
+}
+
+// Zukan6XY de PKHeX. El juego distingue los traídos de generaciones anteriores.
+export function pokedex(game: Game): Pokedex {
+  const read = (what: 'caught' | 'seen') => {
+    const context = running(game);
+    if (typeof context !== 'number') return context;
+    const data = follow(game, context + program.gameData);
+    const { at, size, magic, caught, stride, foreign, lastForeign } = program.dex;
+    const raw = data && bytes(game, data + at, size);
+    if (!raw || new DataView(raw.buffer, raw.byteOffset, raw.length).getUint32(0, true) !== magic) return unavailable(game.texts.cannotRead);
+    const result = new Set<number>();
+    for (let bit = 0; bit < MAX_SPECIES_GEN6; bit++) {
+      const has = (base: number) => (raw[base + (bit >> 3)] & (1 << (bit & 7))) !== 0;
+      const owned = has(caught) || (bit < lastForeign && has(foreign));
+      const seen = has(caught + stride) || has(caught + 2 * stride) || has(caught + 3 * stride) || has(caught + 4 * stride);
+      if (owned && !seen) return unavailable(game.texts.cannotRead);
+      if (what === 'caught' ? owned : seen) result.add(bit + 1);
+    }
+    return result;
+  };
+  return { caught: () => read('caught'), seen: () => read('seen') };
 }
 
 /** Los 260 bytes de un Pokémon del equipo, o null. */

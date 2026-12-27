@@ -39,6 +39,8 @@ export const program = {
   },
   /** En los datos de la partida, el idioma en que se juega: el que se eligió al empezarla. */
   language: 0x129dd,
+  /** Pokédex en vivo. Tras lo capturado van cuatro mapas de vistos (sexo y variocolor). */
+  dex: { at: 0x13654, magic: 0x2f120f17, size: 0x6a0, caught: 8, stride: 0x60, foreign: 0x64c, lastForeign: 649 },
   /** Lo que mide una casilla. */
   tile: 18,
 } as const;
