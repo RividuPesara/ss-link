@@ -19,6 +19,7 @@ export const TYPE_NAMES: Record<MoveType, string> = {
   ice: 'Hielo',
   dragon: 'Dragón',
   dark: 'Siniestro',
+  fairy: 'Hada',
 };
 
 /** El nombre de un tipo sobre su color: igual en un movimiento que en un Pokémon. */

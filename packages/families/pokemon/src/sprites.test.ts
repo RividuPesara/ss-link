@@ -72,6 +72,7 @@ describe('serveSprites', () => {
 
   test('lo que no se entiende no se contesta, y una lista desmedida se corta', async () => {
     const reader: SpriteReader = { icon: async () => image(1) };
+    expect(await ask(reader, [look({ species: 721 }), look({ species: 722 })])).toHaveLength(1);
     expect(await ask(reader, 'todos')).toEqual([]);
     expect(await ask(reader, [null, { species: 'x' }, look({ species: 0 }), look({ form: -1 })])).toEqual([]);
     const many = Array.from({ length: MAX_SPRITE_LOOKS + 5 }, (_, i) => look({ species: 1 + i }));

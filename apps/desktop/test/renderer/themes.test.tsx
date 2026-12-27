@@ -57,7 +57,8 @@ describe('los colores (style.css)', () => {
   test('el nombre de cada tipo de movimiento se lee sobre su color', () => {
     const types = Object.fromEntries(Array.from(css.matchAll(/--type-(\w+):\s*(#\w+);/g), (m) => [m[1], m[2]]));
     const { text, ...backgrounds } = types;
-    expect(Object.keys(backgrounds)).toHaveLength(18);
+    expect(Object.keys(backgrounds)).toHaveLength(19); // Los 18 tipos de X e Y y el «???» de DS.
+    expect(backgrounds).toHaveProperty('fairy');
     for (const [name, bg] of Object.entries(backgrounds)) expect(contrast(text, bg), name).toBeGreaterThanOrEqual(4.5);
   });
 

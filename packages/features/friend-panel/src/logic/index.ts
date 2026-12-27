@@ -72,8 +72,8 @@ const playsAnother = (peer: RoomPeer, gameId: string | undefined): boolean =>
   !!gameId && !!peer.game?.versionId && peer.game.versionId.replace(/-[^-]+$/, '') !== gameId;
 
 /** Si su equipo es de otra generación: así se sabe de los juegos que ningún motor reconoce. */
-const ofAnotherGeneration = ({ party, party5 }: FriendState, mine: ReturnType<typeof generationOf>): boolean =>
-  (mine !== 4 && !!party?.length) || (mine !== 5 && !!party5?.length);
+const ofAnotherGeneration = ({ party, party5, party6 }: FriendState, mine: ReturnType<typeof generationOf>): boolean =>
+  (mine !== 4 && !!party?.length) || (mine !== 5 && !!party5?.length) || (mine !== 6 && party6 !== undefined);
 
 export const friendPanelLogic: FeaturePlugin = {
   kind: 'feature',
@@ -216,12 +216,13 @@ export const friendPanelLogic: FeaturePlugin = {
             .slice(0, WIRE_PARTY_MAX)
             .map((m) => parseWirePartyMon(toWirePartyMon(m)))
             .filter((m): m is WirePartyMon => m !== null);
-      const gen5 = mons?.some((m) => m.generation === 5);
+      const gen = mons?.[0]?.generation ?? (mons?.length === 0 && generation === 6 ? 6 : 4);
       return {
         v: FRIEND_STATE_VERSION,
         position: isUnavailable(position) ? null : { protocol: WIRE_PROTOCOL, world: position.world, mapId: position.mapId, x: position.x, y: position.y },
-        party: gen5 ? null : mons,
-        ...(mons && gen5 ? { party5: mons } : {}),
+        party: gen === 4 ? mons : null,
+        ...(mons && gen === 5 ? { party5: mons } : {}),
+        ...(mons && gen === 6 ? { party6: mons } : {}),
         ...(place === null ? {} : { place }),
       };
     };
@@ -245,7 +246,7 @@ export const friendPanelLogic: FeaturePlugin = {
       const reason = why ?? (received.has(peer.id) ? null : 'Aún no ha enviado datos');
       if (reason !== null || got === undefined) return { ...base, party: { reason: reason! } };
       if (got === UNREADABLE) return { ...base, party: { reason: UNREADABLE } };
-      return { ...base, ...(got.place ? { place: got.place } : {}), party: got.party5 ?? got.party ?? { reason: 'Su equipo no está disponible' } };
+      return { ...base, ...(got.place ? { place: got.place } : {}), party: got.party6 ?? got.party5 ?? got.party ?? { reason: 'Su equipo no está disponible' } };
     };
 
     /** Avisa a la interfaz, solo si algo ha cambiado. */

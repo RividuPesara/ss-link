@@ -15,7 +15,7 @@ import { MonBanner } from './MonBanner';
  * Lo que dibuja la tarjeta: la especie y el detalle (un `PartyMon` propio, o el `details` de un amigo). `moves`
  * solo los traen los Pokémon propios y los rivales: no viajan por la sala.
  */
-export type MonCard = WireMonDetails & { generation?: 5; species: number; item?: number; moves?: readonly MonMove[] };
+export type MonCard = WireMonDetails & { generation?: 5 | 6; species: number; item?: number; moves?: readonly MonMove[] };
 
 /** Los nombres de la app, para quien no pasa los de la ROM. */
 const APP_NAMES = gameNames();
