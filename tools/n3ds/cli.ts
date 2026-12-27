@@ -8,11 +8,11 @@
 // La partida: en el mapa, y donde no haya nadie ni nada delante (se pulsa A de más).
 // Las capturas llevan dibujos del juego: no las subas al repositorio.
 import { isUnavailable, SAVE_REPAIR, type VideoFrame } from '@ss-link/core';
-import { abilityName, crc16, GAME_TEXT, LEARNSETS, POKEDEX, lookOf, moveName, type NameKind, speciesName, SPRITES } from '@ss-link/family-pokemon';
+import { brokenStreet, savedOnStreet } from '@ss-link/engine-pokemon-gen6/testing';
+import { abilityName, GAME_TEXT, LEARNSETS, POKEDEX, lookOf, moveName, type NameKind, speciesName, SPRITES } from '@ss-link/family-pokemon';
 import { execFile } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { saveFile, streets } from '../../packages/engines/pokemon-gen6/src/game';
 import { play, closeGame } from './play';
 import { findSprite } from '../sprites/compare';
 
@@ -41,8 +41,6 @@ const LOOP = { site: 0x106730, to: 0x15f860, code: 0x53bf00, counter: 0x661f00 }
 const SAME = '--sigue-en=';
 /** Con esto, repara la partida y sale del edificio en el que la deja. */
 const REPAIR = '--reparar';
-/** La calle de la prueba, la del fallo que se conoce (#445). */
-const STREET = 64;
 /** Los iconos se mueven: se mira un rato, hasta ver cada uno quieto. */
 const LOOKS = 40;
 
@@ -173,7 +171,7 @@ async function main(): Promise<void> {
   closeGame();
   if (!saved) return;
 
-  const repaired = isUnavailable(repair) ? null : repair.repair(onStreet(after));
+  const repaired = isUnavailable(repair) ? null : repair.repair(savedOnStreet(after));
   check(!!repaired, 'reparar una partida guardada en una calle de Luminalia');
   await Promise.all([again('guardada', after, `${SAME}${where(start)}`), ...(repaired ? [again('reparada', repaired, REPAIR)] : [])]);
 }
@@ -190,26 +188,16 @@ async function again(name: string, saved: Uint8Array, mode: string): Promise<voi
   if (failed) check(false, `seguir con la partida ${name}: ${stderr.trim()}`);
 }
 
-/** Una copia de la partida que dice estar en esa calle. Solo sirve para repararla: el sitio exacto no se cambia. */
-function onStreet(saved: Uint8Array): Uint8Array {
-  const { place, table, entrySize } = saveFile;
-  const out = Uint8Array.from(saved);
-  const v = new DataView(out.buffer);
-  for (const { map } of place.copies) v.setUint16(place.at + map, STREET, true);
-  v.setUint16(table + 4 + place.id * entrySize + 6, crc16(out.subarray(place.at, place.at + place.size)), true);
-  return out;
-}
-
 /** El arranque con la partida reparada: dentro del edificio, se puede andar y se sale a la calle. */
 async function goOut(): Promise<void> {
   const game = await play(romPath, readFileSync(savPath), outDir);
   const inside = game.position();
   game.shot('reparada');
-  check(inside?.mapId === streets[STREET]?.map && game.party().length > 0, `la reparada sigue dentro de un edificio: ${where(inside)}, con ${game.party().map((m) => speciesName(m.species)).join(', ')}`);
-  for (let i = 0; i < 8 && game.position()?.mapId !== STREET; i++) await game.press('DOWN', 60);
+  check(inside?.mapId === brokenStreet.building && game.party().length > 0, `la reparada sigue dentro de un edificio: ${where(inside)}, con ${game.party().map((m) => speciesName(m.species)).join(', ')}`);
+  for (let i = 0; i < 8 && game.position()?.mapId !== brokenStreet.map; i++) await game.press('DOWN', 60);
   await game.run(200);
   game.shot('calle');
-  check(game.position()?.mapId === STREET, `y se sale a la calle: ${where(game.position())}`);
+  check(game.position()?.mapId === brokenStreet.map, `y se sale a la calle: ${where(game.position())}`);
   closeGame();
 }
 

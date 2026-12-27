@@ -1,4 +1,20 @@
 // Ayudas de tools/ (ADR 0003). El motor solo lee el juego.
+import { crc16 } from '@ss-link/family-pokemon';
+import { saveFile, streets } from './game';
+
+/** Para probar la reparación (ADR 0077): la calle del fallo que se conoce (#445) y el edificio en el que deja la partida. */
+export const brokenStreet = { map: 64, building: streets[64]!.map };
+
+/** Una copia de la partida que dice estar en esa calle. Solo sirve para repararla: el sitio exacto no se cambia. */
+export function savedOnStreet(saved: Uint8Array): Uint8Array {
+  const { place, table, entrySize } = saveFile;
+  const out = Uint8Array.from(saved);
+  const v = new DataView(out.buffer);
+  for (const { map } of place.copies) v.setUint16(place.at + map, brokenStreet.map, true);
+  v.setUint16(table + 4 + place.id * entrySize + 6, crc16(out.subarray(place.at, place.at + place.size)), true);
+  return out;
+}
+
 const battle = { ausente: 'Faltan las órdenes para preparar combates en Pokémon X e Y' };
 const map = { ausente: 'Falta preparar el mapa y sus personajes en Pokémon X e Y' };
 const story = { ausente: 'Falta preparar partidas para probar la historia en Pokémon X e Y' };
