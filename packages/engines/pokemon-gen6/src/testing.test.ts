@@ -2,8 +2,10 @@ import { expect, test } from 'vitest';
 import { monCare6 } from '@ss-link/family-pokemon';
 import { rawPk6 } from '@ss-link/family-pokemon/testing';
 import { pokemon } from './readers';
+import { GAME_DATA } from './test/fake-game';
 import { FakeMap } from './test/fake-map';
-import { editTeamXY, trashLists } from './testing';
+import { FakeStory } from './test/fake-story';
+import { editTeamXY, giveXY, storyXY, trashLists } from './testing';
 import { texts } from './texts';
 import { loadVersions } from './versions';
 
@@ -31,4 +33,19 @@ test('cambia el equipo en marcha y el juego lo sigue dando por bueno', () => {
   const read = (slot: number) => monCare6(pokemon({ memory: game.memory, region: 'main', version: loadVersions()[0], texts: texts.es }, 0x08ce_1c5c + slot * 4)!);
   expect(read(0)).toMatchObject({ hp: 18, status: 0 });
   expect(read(1)).toMatchObject({ hp: 1, status: 8, moves: [{ pp: 0 }, { pp: 0 }] });
+});
+
+test('le da a la partida en marcha una medalla, un entrenador y un objeto detrás de los que hay, si cabe', () => {
+  const game = new FakeMap();
+  const story = new FakeStory();
+  for (let slot = 0; slot < 71; slot++) story.item(0xe68, slot, 150 + slot);
+  story.play(game, GAME_DATA);
+  const give = () => giveXY(game.memory, { badge: { bit: 1 }, gym: [63], pocket: [{ at: 0xa68, slots: 72, item: 149, quantity: 2 }] });
+  expect(give()).toBe(true);
+  const now = storyXY(game.memory, () => null);
+  expect(now.beaten()).toMatchObject([{ key: 'gym-grant' }]);
+  expect(now.trainers()).toEqual([63]);
+  const last = GAME_DATA + 0x2d8 + 0xa68 + 71 * 4;
+  expect(game.memory.read('main', { address: last, length: 4 })?.u32(last)).toBe(149 | (2 << 16));
+  expect(give()).toBe(false); // ya no cabe
 });

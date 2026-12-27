@@ -16,7 +16,7 @@ const POCKETS = { mt: [81, 20], bayas: [113, 20] } as const;
 /** La Medalla Insecto, un entrenador de su gimnasio, algo de lo que deja Violeta, la MT83 y dos bayas Zreza. */
 const GIVEN = { badge: { bit: 0 }, gym: [39], set: [617], vars: [[16610, 1]] as [number, number][], tm: { item: 410 }, bonus: { item: 149, quantity: 2 } };
 /** Los bolsillos, por su sitio en su bloque. */
-const IN_BAG = [{ at: 0x7c0, item: 410, quantity: 1 }, { at: 0xa68, item: 149, quantity: 2 }];
+const IN_BAG = [{ at: 0x7c0, slots: 106, item: 410, quantity: 1 }, { at: 0xa68, slots: 72, item: 149, quantity: 2 }];
 
 /** True si todo está bien. `shots`: dónde dejar las capturas. */
 export async function savesXY(rom: string, sav: string, shots: string | null): Promise<boolean> {
@@ -58,6 +58,7 @@ export async function savesXY(rom: string, sav: string, shots: string | null): P
     };
 
     await save();
+    if (now().beaten.length) throw new Error('Hace falta una partida de antes de vencer a Violeta');
     const before = say(now());
     check(saved() === before, `lo guardado es lo de la partida: ${before}`);
 

@@ -157,7 +157,7 @@ pnpm --filter @ss-link/tools saves -- "ruta/a/la.rom.nds" copia.sav [--capturas 
 pnpm --filter @ss-link/tools story -- "ruta/a/la.rom.nds" copia.sav gym-chuck rocket-radio-tower [--capturas carpeta]
 ```
 
-En X e Y, `saves` guarda, le da algo a la partida en marcha (una medalla, un entrenador vencido, una marca, una variable, una MT y dos bayas), vuelve a guardar y comprueba que el motor lee cada vez lo último. Después saca la lista de lo que cambia frente a la misma partida guardada sin dar nada, y falla si hay algo que no se ha dado. Con `--capturas`, enseña los bolsillos de la bolsa. Solo cambia la partida que tiene en memoria, no el archivo. `story` aún no vale para estos juegos.
+En X e Y, `saves` guarda, le da algo a la partida en marcha (una medalla, un entrenador vencido, una marca, una variable, una MT y dos bayas), vuelve a guardar y comprueba que el motor lee cada vez lo último. Después saca la lista de lo que cambia frente a la misma partida guardada sin dar nada, y falla si hay algo que no se ha dado. Con `--capturas`, enseña los bolsillos de la bolsa. Solo cambia la partida que tiene en memoria, no el archivo. La partida tiene que ser de antes de vencer a Violeta. `story` aún no vale para estos juegos.
 
 ```bash
 pnpm --filter @ss-link/tools saves -- "ruta/a/la.rom.3ds" copia-de-main [--capturas carpeta]
