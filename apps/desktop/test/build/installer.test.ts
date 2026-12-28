@@ -1,5 +1,7 @@
+import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import { forbiddenFiles, interfaceProblem, notices, previousFiles, releaseVersion, versionProblem } from '../../src/build/installer';
+import { texts } from '../../src/texts';
 
 test('la versión tiene que ser X.Y.Z', () => {
   expect(releaseVersion('0.3.0')).toBe('0.3.0');
@@ -50,9 +52,16 @@ test('cada núcleo que va dentro sale en el aviso, con su licencia y su código 
 });
 
 test('una ventana que abre vacía o rota no vale para repartir', () => {
-  expect(interfaceProblem('ss-link\nEmpieza a jugar')).toBeNull();
   expect(interfaceProblem('')).toMatch(/vacía/);
   expect(interfaceProblem('algo raro')).toMatch(/algo raro/);
+});
+
+test('la app empaquetada vale en cualquiera de sus idiomas: sale en el de Windows, y el de la CI está en inglés', () => {
+  const tryInstaller = readFileSync(new URL('../../scripts/try-installer.ps1', import.meta.url), 'utf8');
+  for (const { home } of Object.values(texts)) {
+    expect(interfaceProblem(`ss-link\n${home.start}`)).toBeNull();
+    expect(tryInstaller).toContain(home.start);
+  }
 });
 
 test('de la versión anterior hacen falta su lista y su paquete completo, no su instalador ni sus diferenciales', () => {
