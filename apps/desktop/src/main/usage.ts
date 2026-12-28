@@ -13,6 +13,9 @@ export interface UsageDeps {
 }
 
 export class Usage {
+  /** El día del aviso que está en camino como primero: el siguiente ya no lo es, aunque aún no haya respuesta. */
+  private claimed: string | null = null;
+
   constructor(private readonly deps: UsageDeps) {}
 
   /** `game`: el id del juego, o null si no se reconoce. Nunca falla: jugar no depende de esto. */
@@ -20,6 +23,8 @@ export class Usage {
     const { key, version, send, lastDay, remember } = this.deps;
     if (key === null) return;
     const day = new Date(now).toISOString().slice(0, 10); // en UTC, como los días de PostHog
+    const first = lastDay() !== day && this.claimed !== day;
+    if (first) this.claimed = day;
     try {
       const res = await send('https://eu.i.posthog.com/i/v0/e/', {
         method: 'POST',
@@ -29,12 +34,13 @@ export class Usage {
           api_key: key,
           event: 'game_started',
           distinct_id: randomUUID(), // uno por envío: PostHog lo exige, pero no sirve para seguir a nadie
-          properties: { game: game ?? 'unknown', app_version: version, first_today: lastDay() !== day, $process_person_profile: false, $geoip_disable: true },
+          properties: { game: game ?? 'unknown', app_version: version, first_today: first, $process_person_profile: false, $geoip_disable: true },
         }),
       });
       if (!res.ok) throw new Error(`respuesta ${res.status}`);
-      remember(day);
+      if (first) remember(day);
     } catch (err) {
+      if (first) this.claimed = null;
       console.warn('No se pudo enviar el aviso de uso:', (err as Error).message);
     }
   }

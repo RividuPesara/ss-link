@@ -9,7 +9,7 @@ El proyecto ya lo usa gente que no conocemos. Hace falta saber cuánta gente jue
 ## Decisión
 
 - **PostHog**, en sus servidores de la UE y con el plan gratuito (elección del usuario). Se le habla por HTTP, sin instalar su biblioteca.
-- **Tres orígenes, cada uno con su evento:** el servidor de salas (`rooms_status`, cada 5 minutos), una tarea diaria de GitHub Actions (`installer_downloads`) y la app al iniciar un juego (issue #495).
+- **Tres orígenes, cada uno con su evento:** el servidor de salas (`rooms_status`, cada 5 minutos), una tarea diaria de GitHub Actions (`installer_downloads`) y la app al iniciar un juego (`game_started`: qué juego es, la versión de la app y si es el primero del día en ese equipo). Solo avisa la app que publica GitHub, que es la que lleva la clave.
 - **Nadie queda identificado.** Ningún evento crea un perfil de persona ni lleva ubicación, y PostHog descarta la IP. El servidor de salas envía solo números: ni códigos, ni nombres, ni juegos. La app no tiene un identificador fijo: se sabe cuántos juegan cada día, no cuántos vuelven.
 - **El aviso de la app no se puede desactivar** (elección del usuario). Por eso lo que envía se explica en la app y en el README, y ampliarlo es cambiar este ADR.
 - **Son las salas las que avisan** a un Durable Object que lleva la cuenta (`CensusObject`), al entrar o salir alguien.

@@ -34,7 +34,7 @@ If Windows blocks it without giving you that option, you have *Smart App Control
 
 ## What the app sends
 
-Each time you open a game, the installed app sends an anonymous notice to [PostHog](https://posthog.com), on servers in the EU, so we know how many people play and which games. It says which game it is, the app version and whether it's the first one that day. It has no name and no identifier that could tell one player from another, your IP address isn't stored, and nothing from your ROM or your save is sent. The rooms server only reports how many players and rooms there are, never codes, names or messages. There is no setting to turn this off. An app you build yourself sends nothing.
+Each time you open a game, the installed app sends an anonymous notice to [PostHog](https://posthog.com), on servers in the EU, so we know how many people play and which games. It says which game it is, the app version and whether it's the first one that day. It has no name and no identifier that could tell one player from another, your IP address isn't stored, and nothing from your ROM or your save is sent. The rooms server only reports how many players and rooms there are and how busy it is, never codes, names or messages. There is no setting to turn this off. An app you build yourself sends nothing.
 
 ## Contribute
 

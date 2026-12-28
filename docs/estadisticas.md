@@ -33,9 +33,8 @@ En *Product analytics → New insight*, tipo *Trends*:
 
 - **Gente a la vez:** `rooms_status`, el máximo (*maximum*) de `players`, por hora o por día.
 - **Cupo gastado:** `rooms_status`, el máximo de `plan_used`, por día. Si se acerca a 80, toca el plan de pago de Cloudflare (desde 5 $ al mes), que no tiene tope diario.
-
 - **Gente que juega cada día:** `game_started` con el filtro `first_today = true`, *Total count*, por día. Son equipos, no personas, y no se sabe cuántos vuelven.
-- **Los juegos más jugados:** `game_started`, *Total count*, con *Breakdown* por `game`.
+- **Los juegos más jugados:** `game_started`, *Total count*, con *Breakdown* por `game`. Cuenta cada vez que se abre un juego, también si no llega a arrancar o si la app lo reabre para reparar una partida.
 
 Las **descargas de cada día** son una resta, así que van en un *insight* de tipo *SQL*. El primer día no sale, porque no hay con qué comparar:
 

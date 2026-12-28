@@ -23,7 +23,7 @@ afterEach(() => vi.restoreAllMocks());
 describe('Usage (el aviso anónimo al iniciar un juego, ADR 0079)', () => {
   test('envía el juego, la versión y si es el primero del día, y nada más', async () => {
     const { sent, usage } = setup();
-    await usage.started('soulsilver', NOON);
+    await usage.started('soul-silver', NOON);
     expect(sent).toEqual([
       {
         url: 'https://eu.i.posthog.com/i/v0/e/',
@@ -31,7 +31,7 @@ describe('Usage (el aviso anónimo al iniciar un juego, ADR 0079)', () => {
           api_key: 'phc_x',
           event: 'game_started',
           distinct_id: expect.any(String),
-          properties: { game: 'soulsilver', app_version: '0.13.0', first_today: true, $process_person_profile: false, $geoip_disable: true },
+          properties: { game: 'soul-silver', app_version: '0.13.0', first_today: true, $process_person_profile: false, $geoip_disable: true },
         },
       },
     ]);
@@ -71,6 +71,25 @@ describe('Usage (el aviso anónimo al iniciar un juego, ADR 0079)', () => {
     const { usage } = setup({ send, remember });
     await usage.started('platinum', NOON);
     expect(remember).not.toHaveBeenCalled();
+  });
+
+  test('dos juegos abiertos antes de que conteste PostHog: solo el primero es el primero del día', async () => {
+    const { sent, usage } = setup();
+    await Promise.all([usage.started('platinum', NOON), usage.started('x', NOON)]);
+    expect(sent.map((s) => s.body.properties.first_today)).toEqual([true, false]);
+  });
+
+  test('si el primero no llega, lo será el siguiente', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const first: unknown[] = [];
+    let ok = false;
+    const { usage } = setup({
+      send: async (_url, init) => (first.push(JSON.parse(init.body as string).properties.first_today), new Response('', { status: ok ? 200 : 500 })),
+    });
+    await usage.started('platinum', NOON);
+    ok = true;
+    await usage.started('platinum', NOON);
+    expect(first).toEqual([true, true]);
   });
 
   test('si no se puede apuntar el día, tampoco falla', async () => {

@@ -38,6 +38,8 @@ mkdirSync(out, { recursive: true });
 
 // 1. Una carpeta solo con lo que necesita la app. koffi es lo único que esbuild no puede empaquetar.
 const stage = join(work, 'app');
+// `::warning::` sale destacado en GitHub Actions: sin la clave, la versión se publicaría sin estadísticas y nadie lo vería.
+if (!process.env.POSTHOG_KEY) console.log('::warning::Sin POSTHOG_KEY: esta app no enviará estadísticas (docs/estadisticas.md)');
 await buildApp({ outDir: join(stage, 'dist'), product });
 writeFileSync(
   join(stage, 'package.json'),
