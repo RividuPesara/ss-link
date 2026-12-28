@@ -7,7 +7,7 @@ Thanks for stopping by. You don't need to know the project, or even how to code.
 ## Without coding
 
 - **Test your game** and [tell us whether it works](https://github.com/SamuelFriasNieto/ss-link/issues/new?template=he-probado-mi-version.yml), even if everything is perfect: we have only checked a few versions.
-- **Report a bug or suggest an idea** with [one of the forms](https://github.com/SamuelFriasNieto/ss-link/issues/new/choose).
+- **Report a bug or suggest an idea** on [Discord](https://ss-link-app.vercel.app/discord) or with [one of the forms](https://github.com/SamuelFriasNieto/ss-link/issues/new/choose).
 - **Translate the app into another language.** Copy the `src/texts/en.ts` of each package, translate the texts and open a pull request, even with just one package: we can do the wiring.
 
 The repository is public. **Don't upload or link to ROMs, saves or BIOS files**, and don't ask where to get them.

@@ -30,6 +30,7 @@ beforeEach(() => {
     appInfo: async () => ({ version: '0.3.0', roomsUrl: null, joinRoom: null, speed: devSpeed }),
     onUpdateReady: () => {},
     openUpdateNews: async () => {},
+    openDiscord: async () => {},
     restartToUpdate: async () => {},
   };
   window.sslink = api;

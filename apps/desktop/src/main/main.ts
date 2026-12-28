@@ -11,6 +11,7 @@ import { cover } from './covers';
 import { Closing } from './closing';
 import { Language } from './language';
 import { devOptions, half, pressMs } from './dev-options';
+import { DISCORD_URL } from './links';
 import { plugins, romExtensions } from '../plugins';
 import { desktopLibrary } from './library-file';
 import { LibrarySession } from './rom-library';
@@ -215,6 +216,7 @@ function run(): void {
   // Cerrar la ventana: primero el motor guarda la partida y para; después se cierra.
   const closing = new Closing((changing) => supervisor.stop(3000, changing), locale);
   ipcMain.handle('change-game', () => closing.changeGame());
+  ipcMain.handle('open-discord', () => shell.openExternal(DISCORD_URL));
   win.on('close', (e) => {
     if (closing.done) return;
     e.preventDefault();

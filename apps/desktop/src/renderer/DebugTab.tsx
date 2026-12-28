@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { texts } from '../texts';
 import type { DebugLine } from './debug-info';
 
-export function DebugTab({ info, locale }: { info: DebugLine[]; locale: Locale }) {
+export function DebugTab({ info, locale, onReport }: { info: DebugLine[]; locale: Locale; onReport(): void }) {
   const t = texts[locale].debug;
   const [done, setDone] = useState('');
   const copy = async () => {
@@ -33,6 +33,9 @@ export function DebugTab({ info, locale }: { info: DebugLine[]; locale: Locale }
         </span>
         <button type="button" onClick={() => void copy()}>
           {t.copy}
+        </button>
+        <button type="button" onClick={onReport}>
+          {t.report}
         </button>
       </div>
     </>

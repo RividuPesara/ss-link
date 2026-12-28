@@ -29,6 +29,7 @@ beforeEach(() => {
     appInfo: async () => ({ version: '0.2.0', roomsUrl: null, joinRoom: null, speed: null }),
     onUpdateReady: () => {},
     openUpdateNews: async () => {},
+    openDiscord: async () => {},
     restartToUpdate: async () => {},
   } satisfies SslinkApi;
 });

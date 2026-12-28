@@ -588,7 +588,7 @@ export function App() {
               id: 'debug',
               label: t.settings.tabs.debug,
               apart: true,
-              content: <DebugTab locale={locale} info={debugInfo({ version: DEV_VERSION ?? room?.version ?? null, session, speed: settings.speed, realSpeed, padName, locale })} />,
+              content: <DebugTab onReport={() => void window.sslink.openDiscord()} locale={locale} info={debugInfo({ version: DEV_VERSION ?? room?.version ?? null, session, speed: settings.speed, realSpeed, padName, locale })} />,
             },
           ]}
           onClose={() => {

@@ -75,7 +75,7 @@ describe('pestaña Diagnóstico', () => {
   test('enseña la información y la copia como texto, una línea por dato', async () => {
     const writeText = vi.fn(async () => {});
     clipboard(writeText);
-    render(<DebugTab locale="es" info={debugInfo(nothing)} />);
+    render(<DebugTab onReport={() => {}} locale="es" info={debugInfo(nothing)} />);
     expect(screen.getByText('Versión de la app').nextSibling!.textContent).toBe('0.3.0');
     await copy();
     expect(writeText).toHaveBeenCalledWith('Versión de la app: 0.3.0\nJuego: Ninguno\nMando: Ninguno');
@@ -84,7 +84,7 @@ describe('pestaña Diagnóstico', () => {
 
   test('si no se puede copiar, lo dice', async () => {
     clipboard(async () => Promise.reject(new Error('no')));
-    render(<DebugTab locale="es" info={debugInfo(nothing)} />);
+    render(<DebugTab onReport={() => {}} locale="es" info={debugInfo(nothing)} />);
     await copy();
     expect(screen.getByRole('status').textContent).toBe('No se ha podido copiar');
   });
@@ -94,6 +94,16 @@ test.each([
   ['es', /qué juego es, la versión de la app y si es el primero del día/],
   ['en', /which game it is, the app version and whether it's the first one that day/],
 ] as const)('cuenta qué envía la app (%s)', (locale, text) => {
-  render(<DebugTab locale={locale} info={[]} />);
+  render(<DebugTab onReport={() => {}} locale={locale} info={[]} />);
   expect(screen.getByText(text)).toBeTruthy();
+});
+
+test.each([
+  ['es', 'Avisar de un fallo en Discord'],
+  ['en', 'Report a bug on Discord'],
+] as const)('lleva a donde se cuentan los fallos (%s)', (locale, name) => {
+  const onReport = vi.fn();
+  render(<DebugTab locale={locale} info={[]} onReport={onReport} />);
+  fireEvent.click(screen.getByRole('button', { name }));
+  expect(onReport).toHaveBeenCalledOnce();
 });

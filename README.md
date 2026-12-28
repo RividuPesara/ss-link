@@ -4,7 +4,7 @@
 
 [![Two ss-link windows, Leo's and Ana's, showing the same moment in both games](https://ss-link-app.vercel.app/media/share.jpg)](https://ss-link-app.vercel.app/)
 
-**[See it in action](https://ss-link-app.vercel.app/)** · **[Download for Windows](https://github.com/SamuelFriasNieto/ss-link/releases/latest/download/ss-link-Setup.exe)** · **[How to play](docs/playing.md)**
+**[See it in action](https://ss-link-app.vercel.app/)** · **[Download for Windows](https://github.com/SamuelFriasNieto/ss-link/releases/latest/download/ss-link-Setup.exe)** · **[How to play](docs/playing.md)** · **[Discord](https://ss-link-app.vercel.app/discord)**
 
 - **See each other on the map.** Join the same room with a code, up to eight players, and your friends walk around in your game.
 - **Battle together.** When a trainer challenges your partner, you can jump in and fight the battle as a team. You can also battle each other.
@@ -35,6 +35,10 @@ If Windows blocks it without giving you that option, you have *Smart App Control
 ## What the app sends
 
 Each time you open a game, the installed app sends an anonymous notice to [PostHog](https://posthog.com), on servers in the EU, so we know how many people play and which games. It says which game it is, the app version and whether it's the first one that day. It has no name and no identifier that could tell one player from another, your IP address isn't stored, and nothing from your ROM or your save is sent. The rooms server only reports how many players and rooms there are and how busy it is, never codes, names or messages. There is no setting to turn this off. An app you build yourself sends nothing.
+
+## Found a bug?
+
+ss-link is in open beta, so expect some. Tell us on [Discord](https://ss-link-app.vercel.app/discord) or with [a GitHub form](https://github.com/SamuelFriasNieto/ss-link/issues/new/choose), and include what **Settings → Diagnostics → Copy** gives you. Don't share ROMs or saves.
 
 ## Contribute
 

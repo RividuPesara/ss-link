@@ -319,6 +319,7 @@ export const es = {
     copy: 'Copiar',
     copied: 'Copiado',
     copyFailed: 'No se ha podido copiar',
+    report: 'Avisar de un fallo en Discord',
     usage:
       'Cada vez que abres un juego, ss-link envía un aviso anónimo para saber cuánta gente juega: qué juego es, la versión de la app y si es el primero del día. No lleva tu nombre, tu IP no se guarda y no incluye nada de tu ROM ni de tu partida.',
     version: 'Versión de la app',

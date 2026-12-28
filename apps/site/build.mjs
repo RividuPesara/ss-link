@@ -38,7 +38,7 @@ export async function buildSite({ outDir = join(here, 'dist'), mediaDir = join(h
     sourcemap,
     logLevel: 'warning',
   });
-  for (const file of ['index.html', 'es/index.html', 'style.css', 'icon.svg']) copyFileSync(join(here, 'src', file), join(outDir, file));
+  for (const file of ['index.html', 'es/index.html', 'style.css', 'icon.svg', 'vercel.json']) copyFileSync(join(here, 'src', file), join(outDir, file));
   for (const [name, file] of Object.entries(FONTS)) {
     const font = resolve(`${name}/files/${file}`);
     copyFileSync(font, join(outDir, 'fonts', file));

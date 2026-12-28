@@ -32,6 +32,11 @@ describe('sin lo que sale del juego (no está en git)', () => {
     for (const url of [...urls, ...[...text('style.css').matchAll(/url\('([^']+)'\)/g)].map((m) => m[1])]) expect(existsSync(out(url)), url).toBe(true);
   });
 
+  test('/discord lleva a la invitación, y se puede cambiar: el navegador no se la aprende', () => {
+    const { redirects } = JSON.parse(text('vercel.json'));
+    expect(redirects).toEqual([{ source: '/discord', destination: expect.stringMatching(/^https:\/\/discord\.gg\/\w+$/), permanent: false }]);
+  });
+
   test('las letras van con su licencia', () => {
     const files = readdirSync(out('fonts'));
     expect(files.filter((f) => f.endsWith('.woff2'))).toHaveLength(2);

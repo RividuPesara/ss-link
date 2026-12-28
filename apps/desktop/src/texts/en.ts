@@ -303,6 +303,7 @@ export const en: Texts = {
     copy: 'Copy',
     copied: 'Copied',
     copyFailed: "Couldn't copy it",
+    report: 'Report a bug on Discord',
     usage:
       "Each time you open a game, ss-link sends an anonymous notice so we know how many people play: which game it is, the app version and whether it's the first one that day. It doesn't include your name, your IP address isn't stored, and nothing from your ROM or your save is sent.",
     version: 'App version',

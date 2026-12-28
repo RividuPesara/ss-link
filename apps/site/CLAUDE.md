@@ -32,6 +32,10 @@ Reglas, casi todas con su test:
 - `src/live/window.ts` pinta cada ventana con lo que da `clips.ts` (el clip o, mientras no llega, su foto) y encima lo de la app (`overlay.ts`). `sparks.ts` y `light.ts` son las chispas y la luz de detrás.
 - `build.mjs`: deja la página en `dist/`. Se abre con doble clic, sin servidor.
 
+## La invitación al Discord
+
+`/discord` es una redirección de `src/vercel.json`. La usan la web, el README y las apps ya instaladas: si la invitación cambia, se cambia ahí y se vuelve a publicar la web. No quites esa dirección.
+
 ## Los clips no están en git
 
 Salen del juego (ADR 0035), así que van en `media/`, que git ignora; `media.json` es la lista. Se bajan de la web ya publicada con `fetch-media`. Las tomas de las que salen y `media/LEEME.md`, que cuenta cómo se hacen, solo los tiene quien mantiene el proyecto. Sin los clips todo se construye y pasa los tests, pero las ventanas se quedan vacías.

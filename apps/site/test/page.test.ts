@@ -11,6 +11,8 @@ import { LANGS, readPage } from './dom';
 
 const SITE = 'https://ss-link-app.vercel.app/';
 const REPO = 'https://github.com/SamuelFriasNieto/ss-link';
+/** La redirección de `src/vercel.json`: la usan también las apps ya instaladas. */
+const DISCORD = `${SITE}discord`;
 const INSTALLER = `${REPO}/releases/latest/download/ss-link-Setup.exe`;
 
 /** Lo que dice cada página. */
@@ -24,7 +26,7 @@ const WORDS = {
     anyway: 'Download the installer anyway',
     install: 'install',
     anchor: '\n## Install\n',
-    ways: ['Test your game', 'Translate the app', 'Write code'],
+    ways: ['Join the Discord', 'Test your game', 'Translate the app', 'Write code'],
     sections: ['top', 'what-it-does', 'contribute', 'questions'],
     chapters: ['1 See each other on the map', '2 Do you want to join?', '3 Each with your own team', '4 The badge belongs to both of you'],
     followers: 'in HeartGold and SoulSilver, with their Pokémon behind them',
@@ -43,7 +45,7 @@ const WORDS = {
     anyway: 'Bajar el instalador de todas formas',
     install: 'instalar',
     anchor: '<a id="instalar"></a>', // el README está en inglés: el ancla va a mano
-    ways: ['Prueba tu juego', 'Traduce la app', 'Escribe código'],
+    ways: ['Entra en el Discord', 'Prueba tu juego', 'Traduce la app', 'Escribe código'],
     sections: ['inicio', 'que-hace', 'colabora', 'preguntas'],
     chapters: ['1 Os veis por el mapa', '2 ¿Te unes?', '3 Cada uno con su equipo', '4 La medalla es de los dos'],
     followers: 'en HeartGold y SoulSilver, con su Pokémon detrás',
@@ -128,22 +130,28 @@ describe.each(LANGS)('la página en «%s»', (lang) => {
 
     test('los enlaces de fuera son todos del proyecto', () => {
       const outside = all('a[href^="http"]').map((a) => a.getAttribute('href')!);
-      for (const href of outside) expect(href.startsWith(REPO), href).toBe(true);
+      for (const href of outside) expect(href.startsWith(REPO) || href === DISCORD, href).toBe(true);
       expect(outside).toContain(REPO);
       expect(outside.filter((h) => h === `${REPO}#${is.install}`)).toHaveLength(2); // qué hacer si Windows no deja seguir
       expect(readFileSync('../../README.md', 'utf8')).toContain(is.anchor);
     });
 
-    test('las tres formas de ayudar llevan a algún sitio', () => {
+    test('las formas de ayudar llevan a algún sitio', () => {
       const ways = all('.join li a');
       expect(ways.map((a) => text(a.querySelector('b')))).toEqual(is.ways);
-      const [form, translate, code] = ways.map((a) => a.getAttribute('href')!);
+      const [discord, form, translate, code] = ways.map((a) => a.getAttribute('href')!);
+      expect(discord).toBe(DISCORD);
       // GitHub no avisa si el formulario no existe: abre un issue en blanco
       const template = new URL(form).searchParams.get('template');
       expect(form).toBe(`${REPO}/issues/new?template=${template}`);
       expect(existsSync(`../../.github/ISSUE_TEMPLATE/${template}`), form).toBe(true);
       expect(translate).toBe(`${REPO}/issues/354`);
       expect(new URL(code).searchParams.get('q')).toBe('is:open label:"good first issue"');
+    });
+
+    test('quien tiene el juego en otro idioma y ve que algo no va, tiene dónde contarlo', () => {
+      const answer = all('.faq details').find((d) => text(d).includes(is.otherLanguage))!;
+      expect(answer.querySelector('a')?.getAttribute('href')).toBe(DISCORD);
     });
 
     test('cada enlace de dentro lleva a algo que existe', () => {
