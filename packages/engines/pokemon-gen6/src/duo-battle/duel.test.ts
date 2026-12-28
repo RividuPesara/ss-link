@@ -1,6 +1,6 @@
 import type { DuoPacket } from '@ss-link/family-pokemon';
 import { beforeEach, describe, expect, test } from 'vitest';
-import { FakeDuo, mon } from '../test/fake-duo';
+import { FakeDuo, mon, MOVES } from '../test/fake-duo';
 import { PATIENCE, PHASE, PLACES, SETUP } from './program';
 import { OURS, syncPacket } from './wire';
 
@@ -154,6 +154,150 @@ describe('contra un entrenador solo', () => {
   test('si solo lleva un Pokémon, se le presta otro parecido', () => {
     together(1);
     for (const g of [a, b]) expect([g.side(1).map((m) => m.species), g.side(3)]).toEqual([[504, 519], []]);
+  });
+});
+
+describe('la dificultad (ADR 0047)', () => {
+  const hard = { difficulty: 'Hard', bosses: 2, trainers: null } as const;
+  const [BENI, NORMAL] = [573, { difficulty: 'Normal', bosses: null, trainers: null } as const];
+  const levels = (game: FakeDuo, seat = 1) => game.side(seat).map((m) => [m.species, m.level]);
+  const agree = (settings: Parameters<FakeDuo['duel']['fightTogether']>[0], first: number, second?: number, level = b.duel.fighterLevel()) => {
+    a.challenge(first, second);
+    run(2);
+    b.duel.join(a.duel.challenge()!);
+    a.duel.fightTogether(settings, level);
+    run(120);
+  };
+
+  test('el nivel de cada jugador es el del más alto de los suyos, sin contar los huevos', () => {
+    a.party([mon({ pid: 1, level: 10 }), mon({ pid: 2, level: 40, egg: true })]);
+    expect([a, b].map((g) => g.duel.fighterLevel())).toEqual([10, 8]);
+  });
+
+  test('juntos, el jefe del retado gana Pokémon y todos suben al nivel de la pareja', () => {
+    agree(hard, BENI);
+    // El más alto de cada uno: 10 y 8. El menor, más 2.
+    expect(levels(a)).toEqual([[341, 10], [663, 10], [407, 10]]);
+    // El suyo conserva sus movimientos; los de más llevan los de su nivel nuevo. Nadie empieza herido.
+    expect(a.side(1).map((m) => m.moves[0]?.id)).toEqual([MOVES.own, MOVES.relearned, MOVES.relearned]);
+    expect(a.side(1).every((m) => m.hp === m.maxHp)).toBe(true);
+    expect([a.created, a.duel.phase(), b.duel.phase(), a.heard.length]).toEqual([0, 'fighting', 'fighting', 2]);
+  });
+
+  test('el premio es el de antes de subir', () => {
+    agree(hard, BENI);
+    expect(a.prizeTimes()).toBeCloseTo(7 / 10, 5);
+    expect(Math.trunc(10 * 4 * 10 * a.prizeTimes())).toBe(280);
+  });
+
+  test('a quien solo lleva uno, si gana alguno, no se le presta', () => {
+    agree({ ...hard, bosses: null }, BENI);
+    expect(levels(a)).toEqual([[341, 7], [663, 7], [407, 7]]);
+    expect(levels(a, 3)).toEqual([]);
+  });
+
+  test('el prestado también sube', () => {
+    agree({ difficulty: 'Harder', bosses: null, trainers: 4 }, 1);
+    expect(levels(a)).toEqual([[504, 12], [519, 12]]);
+  });
+
+  test('un entrenador corriente no gana ninguno, y sigue su propio ajuste', () => {
+    agree({ difficulty: 'Harder', bosses: null, trainers: 4 }, 3, 4);
+    expect([levels(a, 1), levels(a, 3)]).toEqual([[[504, 12], [505, 12]], [[504, 12], [505, 12]]]);
+  });
+
+  test('a nadie se le baja, y sin el nivel del otro no se igualan', () => {
+    a.challenge(2);
+    run(2);
+    b.duel.join(a.duel.challenge()!);
+    a.duel.fightTogether({ difficulty: 'Normal', bosses: null, trainers: 5 });
+    run(90);
+    expect(levels(a).map(([, level]) => level)).toEqual([11, 12, 13]);
+    expect(a.prizeTimes()).toBe(1);
+  });
+
+  test('si el juego no sube a alguno, el combate no vale', () => {
+    a.raises = 1;
+    agree(hard, BENI);
+    expect(a.duel.outcome()?.result).toBe('void');
+  });
+
+  describe('a solas', () => {
+    beforeEach(async () => {
+      a = new FakeDuo([mon({ pid: 1, level: 10 }), mon({ pid: 2, level: 5 })]);
+      await solo(hard);
+    });
+    const solo = async (settings: Parameters<FakeDuo['duel']['soloSettings']>[0]) => {
+      a.duel.soloSettings(settings);
+      for (let i = 0; i < 8; i++) await Promise.resolve();
+      for (let i = 0; i < 8; i++) a.frame();
+    };
+    const alone = (frames = 60) => {
+      a.duel.fightAlone();
+      for (let i = 0; i < frames; i++) a.frame();
+    };
+
+    test('también se retiene sin pareja, y sigue el combate del juego con el equipo cambiado', () => {
+      expect(a.box('armed')).toBe(1);
+      a.challenge(BENI);
+      a.frame();
+      expect(a.duel.phase()).toBe('challenged');
+      alone(1);
+      expect(a.duel.phase()).toBe('fighting');
+      for (let i = 0; i < 60; i++) a.frame();
+      expect(levels(a)).toEqual([[341, 12], [663, 12], [407, 12]]);
+      expect([a.box('phase'), a.duel.phase(), a.duel.outcome(), a.prizeTimes(), a.setupByte(SETUP.linked)]).toEqual([PHASE.idle, 'busy', null, 1, 0]);
+    });
+
+    test('contra dos, tres por equipo', () => {
+      a.challenge(BENI, 3);
+      a.frame();
+      a.duel.soloSettings({ ...hard, difficulty: 'Harder' });
+      alone();
+      expect([levels(a, 1), levels(a, 3)]).toEqual([[[341, 12], [663, 12], [407, 12]], [[504, 9], [505, 9]]]);
+    });
+
+    test('con los ajustes del juego no se retiene', async () => {
+      await solo(NORMAL);
+      expect(a.box('armed')).toBe(0);
+      await solo(null);
+      expect(a.box('armed')).toBe(0);
+    });
+
+    test('con acompañante, el combate se queda como en el juego', () => {
+      a.challenge(BENI);
+      a.companion();
+      a.frame();
+      alone();
+      expect([levels(a), a.duel.phase()]).toEqual([[[341, 7]], 'busy']);
+    });
+
+    test('si algo falla, el equipo vuelve a estar como estaba, y se pelea', () => {
+      a.challenge(BENI);
+      a.frame();
+      a.raises = 1;
+      alone();
+      expect([levels(a), a.duel.phase(), a.duel.outcome()]).toEqual([[[341, 7]], 'busy', null]);
+    });
+
+    test('si mientras tanto se carga un estado de antes, no se toca nada más', () => {
+      const before = a.memory.checkpoint()!;
+      a.challenge(BENI);
+      a.frame();
+      alone(2);
+      before.back();
+      for (let i = 0; i < 60; i++) a.frame();
+      expect([a.duel.phase(), a.duel.outcome(), a.box('phase')]).toEqual(['idle', null, PHASE.idle]);
+    });
+  });
+
+  test('si el compañero se va a mitad, el combate que se pelea a solas lleva los ajustes de a solas', () => {
+    a.duel.soloSettings({ difficulty: 'Normal', bosses: 5, trainers: null });
+    agree(hard, BENI);
+    a.duel.partnerGone();
+    expect(a.duel.outcome()?.result).toBe('void');
+    for (let i = 0; i < 60; i++) a.frame();
+    expect([levels(a), a.duel.phase()]).toEqual([[[341, 15]], 'busy']);
   });
 });
 

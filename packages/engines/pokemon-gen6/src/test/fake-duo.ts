@@ -29,15 +29,27 @@ const EVENT_AT = 0x0a00_0000;
 const SETUP_AT = EVENT_AT + EVENT.setup;
 const [TRAINERS, PARTIES, MONS, HEAP, BUFFER] = [0x0a01_0000, 0x0a02_0000, 0x0a03_0000, 0x0a10_0000, 0x0a20_0000];
 const BATTLE_CODE = 0x0070_0000;
+const DELETE = 0x0042_9200;
 const FINISHED = 8;
 
-const MON = { pid: 0x18, exp: 0x10, level: 0xec, hp: 0xf0 };
+const MON = { pid: 0x18, exp: 0x10, move: 0x5a, level: 0xec, hp: 0xf0, maxHp: 0xf2 };
 interface Mon { pid: number; level: number; hp?: number; species?: number; egg?: boolean; exp?: number }
 export const mon = ({ pid, level, hp = 20, species = 653, egg = false, exp = level ** 3 }: Mon): Uint8Array =>
   editPartyPk6(rawPk6({ species, hp, egg }), (d) => (d.setUint32(MON.pid, pid, true), d.setUint32(MON.exp, exp, true), d.setUint8(MON.level, level)))!;
+/** Con ese primer movimiento. */
+const withMove = (raw: Uint8Array, move: number) => editPartyPk6(raw, (d) => d.setUint16(MON.move, move, true))!;
 const team = (trainerClass: number, ...mons: [species: number, level: number][]): TrainerTeam => ({ trainerClass, moves: false, mons: mons.map(([species, level]) => ({ species, level, form: 0 })) });
-/** El 1 lleva uno solo; el 2, tres; el 3 y el 4, dos; el 5, de la clase del 1, tiene uno que prestarle. */
-const TEAMS: (TrainerTeam | null)[] = [null, team(1, [504, 10]), team(2, [504, 11], [505, 12], [506, 13]), team(3, [504, 9], [505, 9]), team(3, [504, 8], [505, 8]), team(1, [519, 10])];
+/**
+ * El 1 lleva uno solo; el 2, tres; el 3 y el 4, dos; el 5, de la clase del 1, tiene uno que prestarle. El 573, el 438 y el 324
+ * son los de Beni, un jefe: del último, a este le tocan dos.
+ */
+const TEAMS: (TrainerTeam | null)[] = Object.assign([null, team(1, [504, 10]), team(2, [504, 11], [505, 12], [506, 13]), team(3, [504, 9], [505, 9]), team(3, [504, 8], [505, 8]), team(1, [519, 10])], {
+  573: { ...team(4, [341, 7]), moves: true }, 438: team(4, [341, 16]), 324: team(4, [663, 48], [407, 49], [342, 52]),
+});
+/** Los movimientos: los propios de un entrenador, los de su nivel al nacer, y los de su nivel cuando se le vuelven a poner. */
+export const MOVES = { own: 1, born: 2, relearned: 3 };
+/** Lo que paga cada entrenador por nivel de su último Pokémon. */
+const RATE = 10;
 
 export class FakeDuo extends FakeMap {
   now = 0;
@@ -51,6 +63,10 @@ export class FakeDuo extends FakeMap {
   private result: number | null = null;
   private next = HEAP;
   canCheckpoint = true;
+  /** Los Pokémon que ha creado y aún no ha borrado. */
+  created = 0;
+  /** Cuántos sube la función del juego antes de dejar de hacer su trabajo. */
+  raises = Infinity;
 
   constructor(mons: readonly Uint8Array[]) {
     super();
@@ -79,6 +95,24 @@ export class FakeDuo extends FakeMap {
     calls.set(GAME_AT.emptySetup, ([setup]) => this.put(setup, new Uint8Array(0x124)));
     calls.set(GAME_AT.againstTwo, (r) => this.against(r[2], r[3], this.r32(r[13] + 4)));
     calls.set(GAME_AT.clearMon, ([where]) => this.put(this.r32(where + 4), new Uint8Array(232)));
+    calls.set(GAME_AT.addLevels, ([where, levels]) => {
+      if (this.raises-- > 0) this.edit(where, (d) => (d.setUint8(MON.level, d.getUint8(MON.level) + levels), d.setUint16(MON.maxHp, 90, true)));
+    });
+    calls.set(GAME_AT.levelMoves, ([where]) => this.edit(where, (d) => d.setUint16(MON.move, MOVES.relearned, true)));
+    this.w32(version.pokemonClass + 8, DELETE);
+    calls.set(DELETE, () => void this.created--);
+    calls.set(GAME_AT.newMon, ([where, , data]) => {
+      this.created++;
+      this.object(where, this.reserve(0x200), withMove(mon({ pid: this.r32(data + 0x10), species: this.r16(data + 0x18), level: this.r16(data + 0x1c) }), MOVES.born));
+      return where;
+    });
+    calls.set(GAME_AT.addMon, ([party, one]) => {
+      const count = this.bytes(party + program.partyCount, 1)[0];
+      const [to, from] = [this.r32(party + count * 4), one];
+      this.put(this.r32(to + 4), this.bytes(this.r32(from + 4), 232));
+      this.put(this.r32(to + 8), this.bytes(this.r32(from + 8), 28));
+      this.put(party + program.partyCount, [count + 1]);
+    });
 
     this.memory.checkpoint = () => {
       if (!this.canCheckpoint) return null;
@@ -106,27 +140,42 @@ export class FakeDuo extends FakeMap {
     for (let i = 0; i < program.partySize; i++) {
       const where = MONS + (seat * program.partySize + i) * 0x200;
       this.w32(party + i * 4, where);
-      this.w32(where, version.pokemonClass);
-      this.w32(where + 4, where + 0x10);
-      this.w32(where + 8, where + 0x100);
-      this.put(where + 0x10, mons[i]?.subarray(0, 232) ?? new Uint8Array(232));
-      this.put(where + 0x100, mons[i]?.subarray(232) ?? new Uint8Array(28));
+      this.object(where, where + 0x10, mons[i]);
     }
     this.w32(party + program.partyCount, mons.length);
   }
+  /** Un Pokémon en su objeto: a qué clase es, y dónde están sus dos trozos. */
+  private object(where: number, data: number, raw?: Uint8Array): void {
+    this.w32(where, version.pokemonClass);
+    this.w32(where + 4, data);
+    this.w32(where + 8, data + 0xf0);
+    this.put(data, raw?.subarray(0, 232) ?? new Uint8Array(232));
+    this.put(data + 0xf0, raw?.subarray(232) ?? new Uint8Array(28));
+  }
+  private edit(where: number, change: (data: DataView) => void): void {
+    const raw = editPartyPk6(Uint8Array.from([...this.bytes(this.r32(where + 4), 232), ...this.bytes(this.r32(where + 8), 28)]), change)!;
+    this.put(this.r32(where + 4), raw.subarray(0, 232));
+    this.put(this.r32(where + 8), raw.subarray(232));
+  }
+  /** Un acompañante de la historia, en el puesto que sería del compañero. */
+  companion = () => this.w32(SETUP_AT + SETUP.parties + 2 * 4, PARTIES);
+  prizeTimes = () => new Float32Array(Uint32Array.of(this.r32(SETUP_AT + SETUP.prizeTimes)).buffer)[0];
+
   private against(first: number, second: number, rule: number): void {
     this.put(SETUP_AT, [1, rule]);
     this.w32(SETUP_AT + SETUP.money, 500);
+    this.w32(SETUP_AT + SETUP.prizeTimes, 0x3f80_0000); // 1
     this.fill(0, this.raws(this.r32(this.r32(this.r32(version.gamePointer) + program.running) + program.party)));
     [first, second].forEach((id, i) => {
       const [seat, trainer] = [1 + i * 2, TRAINERS + i * 0x100];
       this.w32(SETUP_AT + SETUP.trainers + seat * 4, id ? trainer : 0);
       if (!id) return;
       this.w32(trainer + 0x08, id);
+      this.put(trainer + 0x17, [RATE]);
       this.w32(trainer + 0x28, trainer + 0x40);
       this.w32(trainer + 0x44, trainer + 0x60);
       this.put(trainer + 0x60, [...`T${id}\0`].flatMap((c) => [c.charCodeAt(0), 0]));
-      this.fill(seat, TEAMS[id]!.mons.map((m, slot) => mon({ pid: 100 * id + slot, level: m.level, species: m.species })));
+      this.fill(seat, TEAMS[id]!.mons.map((m, slot) => withMove(mon({ pid: 100 * id + slot, level: m.level, species: m.species }), TEAMS[id]!.moves ? MOVES.own : MOVES.born)));
     });
   }
   private createEvent(first: number, second: number): number {

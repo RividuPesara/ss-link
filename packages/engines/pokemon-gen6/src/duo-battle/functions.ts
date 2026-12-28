@@ -51,6 +51,14 @@ export const GAME = {
   againstTwo: fingerprint('e92d4ff0 e24dd00c e1a04000 e1a08001 e1a09002'),
   /** `(Pokémon)`: lo deja vacío. */
   clearMon: fingerprint('e590000c e1a00000 e92d4010 e1a04000 e5900008'),
+  /** `(Pokémon, cuántos)`: le sube esos niveles, hasta el 100, y rehace sus estadísticas. */
+  addLevels: fingerprint('e92d4070 e1a05001 e1a04000 eb...... e0855000 e3550064 83a05064 e1550000'),
+  /** `(Pokémon)`: le quita sus movimientos y le pone los de su nivel. */
+  levelMoves: fingerprint('e92d41f0 e1a05000 e3a04000 e3540004 3a...... e3a02000'),
+  /** `(memoria, montón, datos)`: crea un Pokémon, con los movimientos de su nivel (`NEW_MON`). */
+  newMon: fingerprint('e92d4070 e1a05001 eb...... e1a04000 e59f0... e5840000 e1a00004 eb...... e1a01000 e1a00005 eb...... e5840008 e1a02000 e594000c e5941004 eb...... e1a00004 eb...... e1a05000'),
+  /** `(equipo, Pokémon)`: lo copia detrás del último. */
+  addMon: fingerprint('e92d4070 e1a05000 e1a04001 e1a00001 eb...... e3500000 1a...... e5d50018'),
 };
 /** La que crea el objeto del evento. Lee dónde está la tabla de su clase, y en ella, lo que hace en cada fotograma. */
 export const EVENT_CLASS = { print: fingerprint('e92d4070 e1a05000 eb...... e1a01000 e3a00f9b eb......'), table: 0x3c, step: 0x10 };
