@@ -4,7 +4,7 @@ name: Estadísticas
 
 on:
   schedule:
-    - cron: '50 22 * * *' # casi al final del día en España, y no en punto: a las en punto GitHub se retrasa más
+    - cron: '17 3 * * *' # de madrugada: cuenta para el día anterior. No en punto, que es cuando GitHub más se retrasa
   workflow_dispatch:
 
 permissions:

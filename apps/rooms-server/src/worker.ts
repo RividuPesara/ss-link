@@ -4,7 +4,7 @@
 import { isRoomCode, type RefuseReason } from '@ss-link/adapter-network-websocket';
 import { parseRoomPeer } from '@ss-link/core';
 import { refuse, RoomLogic, type Conn, type PeerState } from './room';
-import { sendStats, tellCensus, type StatsEnv } from './stats';
+import { census, sendStats, tellCensus, type StatsEnv, type Stub } from './stats';
 
 export { CensusObject } from './stats';
 
@@ -53,6 +53,8 @@ const upgrade = (client: WorkerSocket) => new Response(null, { status: 101, webS
 export class RoomObject {
   private readonly conns = new WeakMap<HibernatableSocket, Conn>();
   private readonly logic: RoomLogic;
+  /** Siempre el mismo enlace mientras funcione: Cloudflare solo guarda el orden de los avisos dentro de uno. */
+  private census: Stub | null = null;
 
   constructor(
     private readonly state: RoomObjectState,
@@ -116,7 +118,8 @@ export class RoomObject {
   /** Para las estadísticas (stats.ts): la sala no espera a que llegue ni le importa si falla. */
   private tellPlayers(): void {
     if (!this.env.POSTHOG_KEY || !this.state.id) return;
-    const told = tellCensus(this.env, this.state.id.toString(), this.players()).catch(() => {});
+    this.census ??= census(this.env);
+    const told = tellCensus(this.census, this.state.id.toString(), this.players()).catch(() => void (this.census = null));
     this.state.waitUntil?.(told);
   }
 

@@ -4,6 +4,8 @@ import { pathToFileURL } from 'node:url';
 
 const INSTALLER = 'ss-link-Setup.exe';
 const PAGE = 100;
+/** Se lanza de madrugada y cuenta para el día anterior, aunque GitHub la retrase unas horas. */
+const HALF_DAY_MS = 12 * 3_600_000;
 
 /** Las descargas del instalador en cada versión de la app. Lo demás son actualizaciones y núcleos, no gente nueva. */
 export function countInstallers(releases) {
@@ -36,7 +38,7 @@ export async function run(env, request = fetch, now = Date.now()) {
       batch: counts.map((properties) => ({
         event: 'installer_downloads',
         distinct_id: 'github',
-        timestamp: new Date(now).toISOString(),
+        timestamp: new Date(now - HALF_DAY_MS).toISOString(),
         properties: { ...properties, $process_person_profile: false, $geoip_disable: true },
       })),
     }),

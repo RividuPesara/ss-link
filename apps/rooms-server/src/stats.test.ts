@@ -83,6 +83,21 @@ describe('CensusObject (cuánta gente hay en todas las salas)', () => {
     expect(await totals(census)).toEqual({ players: 5, rooms: 1 });
   });
 
+  test('pregunta como mucho a 40 cada vez, empezando por las que más llevan calladas', async () => {
+    vi.useFakeTimers({ now: 0 });
+    const asked: string[] = [];
+    const counts = Object.fromEntries(Array.from({ length: 41 }, (_, i) => [`r${i}`, 1]));
+    const census = new CensusObject(fakeState().state, rooms(counts, asked));
+    for (let i = 40; i >= 0; i--) {
+      vi.setSystemTime(40 - i); // r40 es la más antigua, y r0 la última
+      await report(census, `r${i}`, 1);
+    }
+    vi.setSystemTime(2 * HOUR);
+    expect(await totals(census)).toEqual({ players: 41, rooms: 41 });
+    expect(asked).toHaveLength(40);
+    expect(asked).not.toContain('r0');
+  });
+
   test('una sala que no contesta se queda como estaba', async () => {
     vi.useFakeTimers({ now: 0 });
     const census = new CensusObject(fakeState().state, rooms({ a: () => Promise.reject(new Error('caída')) }));

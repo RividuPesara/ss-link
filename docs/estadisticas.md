@@ -5,7 +5,7 @@ Están en [PostHog](https://eu.posthog.com) (ADR 0079), con el plan gratuito: un
 | Evento | Quién lo envía | Propiedades |
 | --- | --- | --- |
 | `rooms_status` | El servidor de salas, cada 5 minutos (`apps/rooms-server/src/stats.ts`) | `players` y `rooms`: gente y salas en ese momento. `plan_used`: % del cupo gratuito gastado hoy. `requests`: las peticiones que son |
-| `installer_downloads` | GitHub Actions, cada noche (`tools/stats/downloads.mjs`), uno por versión | `version`, `downloads`: el total desde que salió |
+| `installer_downloads` | GitHub Actions, cada madrugada y con la fecha del día anterior (`tools/stats/downloads.mjs`), uno por versión | `version`, `downloads`: el total desde que salió |
 
 ## Ponerlo en marcha (lo hace el usuario, una vez)
 
@@ -50,4 +50,4 @@ FROM (
 WHERE previous > 0 ORDER BY day
 ```
 
-Las actualizaciones de quien ya tiene la app no cuentan como descargas.
+Las actualizaciones de quien ya tiene la app no cuentan como descargas. Si un día la tarea no corre, sus descargas se suman a las del siguiente. GitHub la desactiva tras 60 días sin actividad en el repositorio: se vuelve a activar en *Actions → Estadísticas*.

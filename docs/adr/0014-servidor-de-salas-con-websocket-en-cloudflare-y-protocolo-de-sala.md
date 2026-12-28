@@ -11,7 +11,7 @@ El ADR 0006 dejó el transporte de las salas para su propio ADR. En la fase 2, d
 - **Transporte: WebSocket con un servidor que retransmite** (elección del usuario). El cliente (`@ss-link/adapter-network-websocket`) solo usa el `WebSocket` estándar, así que sirve igual en la futura versión web.
 - **Dónde corre: Cloudflare Workers + Durable Objects, plan gratuito** (elección del usuario; lo mantiene y lo publica el usuario).
   - Una sala es un Durable Object, `idFromName(código)`, con la API de hibernación de WebSocket.
-  - Cada jugador vive en el attachment de su socket. Cuando sale el último, no queda nada guardado.
+  - Cada jugador vive en el attachment de su socket. Cuando sale el último, no queda nada guardado. Mientras hay alguien, el censo de las estadísticas guarda aparte cuánta gente tiene (ADR 0079).
   - Los `ping` se responden con la respuesta automática, sin despertar al objeto.
 - **Forma del código** (`apps/rooms-server`):
   - la lógica de la sala es código puro (`RoomLogic`);

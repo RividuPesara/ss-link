@@ -189,15 +189,16 @@ describe('RoomObject (Durable Object de una sala)', () => {
 describe('RoomObject: avisa al censo de cuánta gente tiene (estadísticas)', () => {
   const setup = (key: string | undefined, census?: () => Promise<Response>) => {
     const told: unknown[] = [];
+    const stubs: string[] = [];
     const state = Object.assign(new FakeState(), { id: { toString: () => 'abc' }, waitUntil: () => {} });
     const env = {
       POSTHOG_KEY: key,
       CENSUS: {
         idFromName: (n: string) => n,
-        get: () => ({ fetch: async (r: Request) => (told.push(await r.json()), census ? census() : new Response()) }),
+        get: (id: unknown) => (stubs.push(id as string), { fetch: async (r: Request) => (told.push(await r.json()), census ? census() : new Response()) }),
       },
     };
-    return { told, state, env, room: new RoomObject(state, env) };
+    return { told, stubs, state, env, room: new RoomObject(state, env) };
   };
   const enter = (room: RoomObject, name: string) => {
     const ws = new FakeSocket();
@@ -216,6 +217,13 @@ describe('RoomObject: avisa al censo de cuánta gente tiene (estadísticas)', ()
     room.webSocketClose(samuel); // la misma baja, otra vez
     await settle();
     expect(told).toEqual([{ room: 'abc', players: 1 }, { room: 'abc', players: 2 }, { room: 'abc', players: 1 }]);
+  });
+
+  test('todos los avisos van por el mismo enlace: Cloudflare solo guarda el orden dentro de uno', async () => {
+    const { stubs, room } = setup('k');
+    room.webSocketClose(enter(room, 'Samuel'));
+    await settle();
+    expect(stubs).toEqual(['all']);
   });
 
   test('una conexión rechazada no cuenta ni avisa', async () => {
@@ -293,6 +301,17 @@ describe('Worker', () => {
     const res = await worker.fetch(req('/rooms/K7QX2M?v=1'), env(async () => new Response('objeto')));
     expect(await res.text()).toBe('objeto');
     expect(gotId).toEqual(['id:K7QX2M']);
+  });
+});
+
+describe('scheduled', () => {
+  test('envía las estadísticas con la hora que tocaba', async () => {
+    const send = vi.fn<(url: string, init: RequestInit) => Promise<Response>>(async () => new Response('{}'));
+    vi.stubGlobal('fetch', send);
+    const CENSUS = { idFromName: (n: string) => n, get: () => ({ fetch: async () => Response.json({ players: 1, rooms: 1 }) }) };
+    await worker.scheduled({ scheduledTime: 0 }, { POSTHOG_KEY: 'k', CENSUS });
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(send.mock.calls[0]![1].body).toContain('1970-01-01T00:00:00.000Z');
   });
 });
 

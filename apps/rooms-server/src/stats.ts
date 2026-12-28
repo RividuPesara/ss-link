@@ -3,7 +3,7 @@
 // nombres, ni juegos. Sin `POSTHOG_KEY` no se cuenta ni se envía nada.
 
 /** Lo que usamos de otro Durable Object. */
-interface Stub {
+export interface Stub {
   fetch(request: Request): Promise<Response>;
 }
 
@@ -41,17 +41,19 @@ const STALE_MS = 3_600_000;
 /** A cuántas salas se pregunta como mucho cada vez: las que falten, en la siguiente. */
 const ASK_MAX = 40;
 
-const census = (env: StatsEnv) => env.CENSUS!.get(env.CENSUS!.idFromName('all'));
+/** El enlace con el censo. */
+export const census = (env: StatsEnv): Stub => env.CENSUS!.get(env.CENSUS!.idFromName('all'));
 
 /** La sala `room` (el id de su Durable Object, no su código) tiene ahora `players` jugadores. */
-export async function tellCensus(env: StatsEnv, room: string, players: number): Promise<void> {
-  await census(env).fetch(new Request('https://census/', { method: 'POST', body: JSON.stringify({ room, players }) }));
+export async function tellCensus(to: Stub, room: string, players: number): Promise<void> {
+  await to.fetch(new Request('https://census/', { method: 'POST', body: JSON.stringify({ room, players }) }));
 }
 
 /**
  * Cuánta gente hay en cada sala; solo hay uno. Son las salas las que avisan, al entrar o salir alguien: preguntar a
  * todas cada 5 minutos las despertaría y gastaría el mismo cupo que se quiere vigilar. Una baja se puede perder (al
- * publicar el servidor se cortan todas las conexiones), así que a la que lleva una hora callada sí se le pregunta.
+ * publicar el servidor se cortan todas las conexiones), así que a la que lleva una hora callada sí se le pregunta. Si se
+ * pierde el aviso de una sala nueva, no cuenta hasta que entre o salga alguien más.
  */
 export class CensusObject {
   constructor(

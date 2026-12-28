@@ -27,10 +27,10 @@ const internet = (pages, posthog = 200) => {
 };
 const env = { POSTHOG_KEY: 'phc_x', GITHUB_REPOSITORY: 'yo/ss-link', GITHUB_TOKEN: 't' };
 
-test('lee todas las páginas y lo envía de una vez, sin perfil ni ubicación', async () => {
+test('lo envía de una vez, sin perfil ni ubicación y con la fecha del día que acaba de terminar', async () => {
   const full = Array.from({ length: 100 }, (_, i) => release(`v1.0.${i}`, ['ss-link-Setup.exe', 2]));
   const { sent, request } = internet([full, RELEASES]);
-  await run(env, request, Date.UTC(2026, 11, 28, 23));
+  await run(env, request, Date.UTC(2026, 11, 29, 3, 17));
   expect(sent).toHaveLength(1);
   expect(sent[0].url).toBe('https://eu.i.posthog.com/batch/');
   expect(sent[0].body.api_key).toBe('phc_x');
@@ -38,7 +38,7 @@ test('lee todas las páginas y lo envía de una vez, sin perfil ni ubicación', 
   expect(sent[0].body.batch[100]).toEqual({
     event: 'installer_downloads',
     distinct_id: 'github',
-    timestamp: '2026-12-28T23:00:00.000Z',
+    timestamp: '2026-12-28T15:17:00.000Z',
     properties: { version: '0.12.0', downloads: 12, $process_person_profile: false, $geoip_disable: true },
   });
 });
