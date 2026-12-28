@@ -24,8 +24,14 @@ Para grabar otra hay dos juegos sin ventana, con el motor de la app y en una sal
 - El juego en inglés.
 - Sin parpadeos: al aparecer el amigo, la pantalla puede salir negra uno o dos fotogramas. `take.mjs` los quita y dice cuáles; uno más largo hay que volver a grabarlo.
 - Nadie atraviesa a nadie ni anda por encima de nada, y es de día.
-- Leo es el personaje chico y Ana la chica, cada uno con sus Pokémon de siempre (Quilava y Vaporeon en Johto; Monferno y Prinplup en Sinnoh).
+- Leo es el personaje chico y Ana la chica, cada uno con sus Pokémon de siempre (Quilava y Vaporeon en Johto; Monferno y Prinplup en Sinnoh; Lucario y Gardevoir en Kalos).
 - El nombre que sale en los textos del juego es el suyo. En la pantalla de datos de Ana sale el de la partida original: ahí se recorta.
+
+De Pokémon X e Y, además:
+
+- Se graba a 3× y solo la pantalla de arriba (1200×720). En el vídeo, sus ventanas llevan `rows: ROWS_3DS`.
+- Las partidas fijas son de un chico. Para que Ana sea chica no basta con cambiar el sexo en la copia, que el juego se cuelga: hay que ponerle también ropa de chica y vaciar los personajes guardados del mapa (`saveFile.characters`).
+- Antes de retar hay que esperar a que el combate en pareja esté puesto en el juego (`duoReadyXY`): si no, quien reta pelea a solas.
 
 ## Órdenes
 

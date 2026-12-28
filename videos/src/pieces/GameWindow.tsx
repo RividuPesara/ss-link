@@ -6,6 +6,8 @@ import { mix } from '../words.ts';
 export interface Place { readonly x: number; readonly y: number; readonly w: number; readonly tilt?: number; readonly rows?: number }
 
 const ROWS = 160;
+/** Las `rows` de una toma de 3DS: su pantalla es más ancha (400×240), y así se ve entera. */
+export const ROWS_3DS = 153.6;
 
 export const between = (a: Place, b: Place, t: number): Place => ({ x: mix(a.x, b.x, t), y: mix(a.y, b.y, t), w: mix(a.w, b.w, t), tilt: mix(a.tilt ?? 0, b.tilt ?? 0, t), rows: mix(a.rows ?? ROWS, b.rows ?? ROWS, t) });
 
