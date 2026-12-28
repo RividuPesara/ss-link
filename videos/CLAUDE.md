@@ -22,6 +22,7 @@ node take.mjs <grabación.mkv> <toma>-<Leo|Ana> <desde> <segundos>    # a public
 Para grabar otra hay dos juegos sin ventana, con el motor de la app y en una sala local, que avanzan a la vez. Cada uno usa una **copia** de una partida, en una carpeta temporal. Lo que hace buena una toma:
 
 - El juego en inglés.
+- Sin parpadeos: al aparecer el amigo, la pantalla puede salir negra uno o dos fotogramas. `take.mjs` los quita y dice cuáles; uno más largo hay que volver a grabarlo.
 - Nadie atraviesa a nadie ni anda por encima de nada, y es de día.
 - Leo es el personaje chico y Ana la chica, cada uno con sus Pokémon de siempre (Quilava y Vaporeon en Johto; Monferno y Prinplup en Sinnoh).
 - El nombre que sale en los textos del juego es el suyo. En la pantalla de datos de Ana sale el de la partida original: ahí se recorta.
