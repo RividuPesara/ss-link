@@ -34,6 +34,7 @@ export function DebugTab({ info, locale }: { info: DebugLine[]; locale: Locale }
           {t.copy}
         </button>
       </div>
+      <p className="muted">{t.usage}</p>
     </>
   );
 }

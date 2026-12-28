@@ -32,6 +32,10 @@ If Windows blocks it without giving you that option, you have *Smart App Control
 
 **Uninstalling** (Settings → Apps) removes the app but keeps your saves in `%APPDATA%\ss-link\`. Some app files may be left in `%LOCALAPPDATA%\sslink\`; you can delete that folder, there are no saves in it.
 
+## What the app sends
+
+Each time you open a game, the installed app sends an anonymous notice to [PostHog](https://posthog.com), on servers in the EU, so we know how many people play and which games. It says which game it is, the app version and whether it's the first one that day. It has no name and no identifier that could tell one player from another, your IP address isn't stored, and nothing from your ROM or your save is sent. The rooms server only reports how many players and rooms there are, never codes, names or messages. There is no setting to turn this off. An app you build yourself sends nothing.
+
 ## Contribute
 
 Every bit helps: testing your version of the game, translating or coding. [`CONTRIBUTING.md`](CONTRIBUTING.md) explains how to start, and there are [small tasks for your first contribution](https://github.com/SamuelFriasNieto/ss-link/issues?q=is%3Aopen+label%3A%22good+first+issue%22). You can write in English or Spanish.

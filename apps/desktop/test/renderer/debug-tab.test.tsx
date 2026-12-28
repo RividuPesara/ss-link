@@ -89,3 +89,11 @@ describe('pestaña Diagnóstico', () => {
     expect(screen.getByRole('status').textContent).toBe('No se ha podido copiar');
   });
 });
+
+test.each([
+  ['es', /qué juego es, la versión de la app y si es el primero del día/],
+  ['en', /which game it is, the app version and whether it's the first one that day/],
+] as const)('cuenta qué envía la app (%s)', (locale, text) => {
+  render(<DebugTab locale={locale} info={[]} />);
+  expect(screen.getByText(text)).toBeTruthy();
+});

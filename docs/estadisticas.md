@@ -5,6 +5,7 @@ Están en [PostHog](https://eu.posthog.com) (ADR 0079), con el plan gratuito: un
 | Evento | Quién lo envía | Propiedades |
 | --- | --- | --- |
 | `rooms_status` | El servidor de salas, cada 5 minutos (`apps/rooms-server/src/stats.ts`) | `players` y `rooms`: gente y salas en ese momento. `plan_used`: % del cupo gratuito gastado hoy. `requests`: las peticiones que son |
+| `game_started` | La app publicada, al iniciar un juego (`apps/desktop/src/main/usage.ts`) | `game`: el id del juego (`soul-silver`, `platinum`…) o `unknown`. `app_version`. `first_today`: si es el primero del día (UTC) en ese equipo |
 | `installer_downloads` | GitHub Actions, cada madrugada y con la fecha del día anterior (`tools/stats/downloads.mjs`), uno por versión | `version`, `downloads`: el total desde que salió |
 
 ## Ponerlo en marcha (lo hace el usuario, una vez)
@@ -22,7 +23,7 @@ Están en [PostHog](https://eu.posthog.com) (ADR 0079), con el plan gratuito: un
    ```
 
    Publicar corta un momento las salas abiertas, y las apps vuelven a entrar solas. Mejor cuando haya poca gente.
-4. **Descargas.** `gh secret set POSTHOG_KEY` y, para no esperar a la noche, `gh workflow run stats.yml`.
+4. **Descargas y app.** `gh secret set POSTHOG_KEY` (la misma clave: GitHub la mete también en cada instalador que publica) y, para no esperar a la noche, `gh workflow run stats.yml`.
 
 En unos minutos salen los primeros `rooms_status` en *Activity*. Si no llegan, o les falta `plan_used`, el motivo está en los registros del Worker (`pnpm dlx wrangler@4 tail`). La primera vez, compara `requests` con lo que diga Cloudflare en *Durable Objects*, contando los mensajes de WebSocket como uno de cada 20.
 
@@ -32,6 +33,9 @@ En *Product analytics → New insight*, tipo *Trends*:
 
 - **Gente a la vez:** `rooms_status`, el máximo (*maximum*) de `players`, por hora o por día.
 - **Cupo gastado:** `rooms_status`, el máximo de `plan_used`, por día. Si se acerca a 80, toca el plan de pago de Cloudflare (desde 5 $ al mes), que no tiene tope diario.
+
+- **Gente que juega cada día:** `game_started` con el filtro `first_today = true`, *Total count*, por día. Son equipos, no personas, y no se sabe cuántos vuelven.
+- **Los juegos más jugados:** `game_started`, *Total count*, con *Breakdown* por `game`.
 
 Las **descargas de cada día** son una resta, así que van en un *insight* de tipo *SQL*. El primer día no sale, porque no hay con qué comparar:
 

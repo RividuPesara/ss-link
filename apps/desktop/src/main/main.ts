@@ -24,9 +24,12 @@ import { squirrelShortcuts } from './shortcuts';
 import { coresDir, option, startApp } from './startup';
 import { EngineSupervisor, type ChildLike } from './supervisor';
 import { Updates } from './updates';
+import { Usage } from './usage';
 
 /** Qué app es la versión publicada; null en desarrollo. Lo pone build.mjs al compilar. */
 declare const __PRODUCT__: Product | null;
+/** La clave de las estadísticas (ADR 0079); null salvo en la versión que publica GitHub. */
+declare const __POSTHOG_KEY__: string | null;
 const product = __PRODUCT__;
 const release = product !== null;
 
@@ -47,6 +50,8 @@ interface Config {
   lastRom?: string;
   /** El idioma elegido (ADR 0075); null o nada: como el sistema. */
   language?: string | null;
+  /** El último día que se envió el aviso de uso (ADR 0079). */
+  usageDay?: string;
 }
 
 function readConfig(): Config {
@@ -151,6 +156,13 @@ function run(): void {
     if (res.canceled || !res.filePaths[0]) return null;
     return res.filePaths[0];
   };
+  const usage = new Usage({
+    key: __POSTHOG_KEY__,
+    version: app.getVersion(),
+    send: fetch,
+    lastDay: () => readConfig().usageDay,
+    remember: (usageDay) => writeConfig({ ...readConfig(), usageDay }),
+  });
   const roms = new RomAccess({
     locale,
     rememberLastRom: (lastRom) => writeConfig({ ...readConfig(), lastRom }),
@@ -158,8 +170,9 @@ function run(): void {
     load: async (romPath) => {
       const cli = romPath === autoload;
       autoload = undefined;
-      const { id, save, sha1 } = await session.load(resolve(romPath), cli);
+      const { id, save, sha1, game } = await session.load(resolve(romPath), cli);
       await supervisor.load(romPath, { save, sha1 });
+      void usage.started(game); // sin esperar: el juego arranca igual
       return id;
     },
   });
