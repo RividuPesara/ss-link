@@ -80,6 +80,7 @@ apps/desktop/                the Electron app (composition root: src/plugins.ts)
 apps/rooms-server/           rooms server: Cloudflare (Workers + Durable Objects) and local Node
 apps/site/                   the public website: one static page, no framework
 tools/                       layer rules, harness gate, pinned core, next release number, ADRs, two copies of the app for multiplayer testing, memory research
+videos/                      videos for social media, made with Remotion (own dependencies, not part of the app)
 docs/adr/                    architecture decisions
 ```
 

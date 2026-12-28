@@ -6,19 +6,15 @@ import { GameWindow, between, type Place } from '../pieces/GameWindow.tsx';
 import { Logo } from '../pieces/Logo.tsx';
 import { Take } from '../pieces/Take.tsx';
 import { Title } from '../pieces/Title.tsx';
-import { Voice } from '../pieces/Voice.tsx';
-import type { VoiceCut, Word } from '../script.ts';
+import { estimate, hold } from '../script.ts';
 import { color, type Player } from '../theme.ts';
 import { at, ease } from '../words.ts';
 
-export const SCRIPT = "Two friends. Two saves. One Pokémon world. With ss-link, you each play your own game, and see each other on the map. A trainer challenges your friend? Jump in. They win the badge? It's yours too.";
-/** Segundos sin voz: el combate y la medalla de Leo se tienen que ver. */
-export const PAUSES = { in: 3.4, badge: 1.3 };
-/** Lo que dura el vídeo detrás de la última palabra: ver la medalla y el cierre. */
-export const TAIL = 4.4;
-
-/** `voice`: la voz grabada (`public/voice/<voice>`), o null para montar mudo. La música la pone una persona al publicar. */
-export type VideoProps = { voice: string | null; words: Word[]; cuts: VoiceCut[] };
+const SCRIPT = "Two friends. Two saves. One Pokémon world. With ss-link, you each play your own game, and see each other on the map. A trainer challenges your friend? Jump in. They win the badge? It's yours too.";
+/** El guion con sus tiempos. Las pausas dejan ver el combate y la medalla de Leo. */
+const words = hold(estimate(SCRIPT), { in: 3.4, badge: 1.3 });
+/** Lo que dura el vídeo, en segundos: detrás de la última palabra se ven la medalla y el cierre. */
+export const INTRO_SECONDS = words.at(-1)!.end + 4.4;
 
 /** Los segundos de las tomas en los que pasa algo que tiene que caer con una palabra. */
 const MEET = 3.1; // malva: cada uno ve aparecer al otro
@@ -33,7 +29,7 @@ const CHALLENGED: Pair = { Leo: { x: 70, y: 474, w: 940 }, Ana: { x: 380, y: 109
 const BATTLE: Pair = { Leo: { x: 200, y: 452, w: 680, rows: 192 }, Ana: { x: 200, y: 980, w: 680, rows: 192 } };
 
 /** El vídeo de presentación: qué es ss-link, en veinte segundos. */
-export function Intro({ voice, words, cuts }: VideoProps) {
+export function Intro() {
   const frame = useCurrentFrame();
   const start = (i: number) => words[i]!.start;
   const [saves, one, withLink, you, see, trainer, jump, they, its] = [2, 4, 7, 9, 16, 22, 27, 29, 33].map(start) as [number, number, number, number, number, number, number, number, number];
@@ -83,7 +79,6 @@ export function Intro({ voice, words, cuts }: VideoProps) {
       </div>
       <Captions words={words} tint={{ friends: color.gold, saves: color.silver, world: color.gold, 'ss-link': color.gold, own: color.gold, game: color.gold, map: color.silver, friend: color.gold, Jump: color.silver, badge: color.gold, yours: color.silver }} />
       <EndCard from={end} />
-      <Voice file={voice} cuts={cuts} />
     </AbsoluteFill>
   );
 }

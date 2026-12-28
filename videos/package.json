@@ -4,6 +4,13 @@
   "private": true,
   "type": "module",
   "description": "Los vídeos de ss-link para Instagram. Aparte de la app: ni sus dependencias ni su licencia (Remotion) entran en ella.",
+  "scripts": {
+    "studio": "remotion studio src/index.ts",
+    "draft": "node render.mjs draft",
+    "final": "node render.mjs final",
+    "test": "node --test \"test/*.test.ts\"",
+    "typecheck": "tsc -p ."
+  },
   "dependencies": {
     "@fontsource-variable/figtree": "^6.0.0",
     "@fontsource/geist-pixel": "^6.0.0",
