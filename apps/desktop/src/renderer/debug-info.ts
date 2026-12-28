@@ -2,7 +2,7 @@
 // (lleva el nombre de usuario de Windows), ni el código de la sala, ni el nombre de nadie.
 import type { Locale } from '@ss-link/core';
 import type { FromEngine } from '../engine/protocol';
-import { featureName, texts } from '../texts';
+import { featureName, sessionName, texts } from '../texts';
 import { times } from './Toolbar';
 
 type Session = Extract<FromEngine, { t: 'session' }>;
@@ -14,7 +14,7 @@ export const DEV_VERSION = typeof __DEV_VERSION__ === 'undefined' ? null : __DEV
 export interface DebugSources {
   /** Null: aún no se sabe. */
   version: string | null;
-  session: Pick<Session, 'label' | 'gameCode' | 'level' | 'features' | 'hello' | 'resolution'> | null;
+  session: Pick<Session, 'label' | 'gameId' | 'gameCode' | 'level' | 'features' | 'hello' | 'resolution'> | null;
   /** La velocidad elegida, y a cuánto va de verdad si se sabe. */
   speed: number;
   realSpeed: number | null;
@@ -29,7 +29,7 @@ export function debugInfo({ version, session, speed, realSpeed, padName, locale 
   const chosen = times(speed, locale);
   const game: DebugLine[] = session
     ? [
-        [t.game, `${session.label} (${session.gameCode})`],
+        [t.game, `${sessionName(session, locale)} (${session.gameCode})`],
         [t.recognized, t.levels[session.level ?? 'no']],
         [t.engine, [session.hello.engineId, session.hello.versionId].filter(Boolean).join(' · ') || t.none],
         [t.speed, realSpeed === null ? chosen : t.realSpeed(chosen, times(realSpeed, locale))],

@@ -2,7 +2,7 @@
 
 Everything the app does, in detail. To install it, see the [README](../README.md#install).
 
-The app is only in Spanish for now, so its buttons and menus appear here as you'll see them, with their meaning next to them.
+The app is in English and Spanish. It follows your system's language, and you can choose another in **Settings → Appearance** (in Spanish, **Ajustes → Aspecto**). With a game open, its own messages change the next time you open a game. This guide gives the names of buttons and menus in Spanish, with their meaning in English next to them.
 
 Click **Abrir una ROM** (open a ROM) and choose yours: `.nds` for the DS games, `.3ds` or `.cci` for Pokémon X and Y. Next time, the home screen shows where you saved and your team: **Seguir jugando** (keep playing) continues from there, **Cambiar de ROM** (change ROM) picks another file of the same game, and the covers below are your other games. At the top right you can create a room or join one with a code. The app only loads ROMs chosen this way (or with `--rom`): the window can't ask to open any other path.
 

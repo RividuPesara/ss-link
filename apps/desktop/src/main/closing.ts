@@ -10,11 +10,11 @@ export class Closing {
 
   constructor(
     private readonly stop: (changing?: boolean) => Promise<void>,
-    private readonly locale: Locale,
+    private readonly locale: () => Locale,
   ) {}
 
   changeGame(): Promise<void> {
-    if (this.pending) return Promise.reject(Error(texts[this.locale].library.closingWindow));
+    if (this.pending) return Promise.reject(Error(texts[this.locale()].library.closingWindow));
     this.changing ??= this.stop(true).finally(() => {
       this.changing = null;
     });

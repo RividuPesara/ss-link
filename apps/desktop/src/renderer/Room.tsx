@@ -5,7 +5,7 @@ import type { Locale, RoomPeer } from '@ss-link/core';
 import type { RoomPerson } from '@ss-link/feature-friend-panel/ui';
 import { Person } from '@ss-link/family-pokemon/ui';
 import { type ReactNode, useEffect, useState } from 'react';
-import { lookup, texts } from '../texts';
+import { lookup, texts, versionName } from '../texts';
 
 export type RoomView = Pick<RoomClient, 'state' | 'peers' | 'onState' | 'onPeers' | 'join' | 'leave'>;
 type Store = { getItem(key: string): string | null; setItem(key: string, value: string): void };
@@ -110,7 +110,7 @@ export function RoomPanel({ room, locale, appVersion, store, game, you, friends,
   const people = (inside ? peers : []).map((p): RoomPerson => ({
     id: p.id,
     name: p.name,
-    game: p.game?.label ?? null,
+    game: p.game && versionName(p.game, locale),
     ...(p.appVersion !== appVersion && { note: t.otherVersion(p.appVersion) }),
   }));
   const compact = people.length + 1 > ROOMY;

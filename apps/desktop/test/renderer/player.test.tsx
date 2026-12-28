@@ -21,6 +21,8 @@ beforeEach(() => {
     catalog: async () => ({games:[],entries:[]}), preview: async () => null,
       accept: async () => null, remove: async () => {}, path: async () => '',
     },
+    language: { choice: null, locale: 'es' },
+    setLanguage: async () => ({ choice: null, locale: 'es' }),
     changeGame: async () => {},
     loadRom: async () => 'rom-1',
     onEngineCrashed: (cb) => void (crashed = cb),
@@ -39,7 +41,7 @@ afterEach(() => {
 });
 
 async function playing(session = sessionOf()) {
-  render(<App locale="es" />);
+  render(<App />);
   await act(async () => autoload('F:/juego.nds'));
   const e = engineArrives();
   await act(async () => e.engine({ t: 'av', av: { fps: 60, sampleRate: 32728, width: 256, height: 384 } }));
@@ -142,7 +144,7 @@ describe('velocidad y sonido', () => {
 
 describe('pantallas', () => {
   test('sin juego no hay lienzos, y se dice qué hacer', async () => {
-    render(<App locale="es" />);
+    render(<App />);
     expect(await screen.findByText(/Empieza a jugar/)).toBeTruthy();
     expect(canvases()).toEqual([]);
   });
@@ -200,7 +202,7 @@ describe('pantallas', () => {
 
   test('un fotograma que llega antes que los lienzos también se confirma', async () => {
     const { refresh } = fakeScreen();
-    render(<App locale="es" />);
+    render(<App />);
     const e = engineArrives();
     e.engine({ t: 'frame', rgba: new ArrayBuffer(4), width: 1, height: 1, wide: null });
     refresh();
@@ -435,7 +437,7 @@ describe('estados de guardado', () => {
   });
 
   test('sin juego cargado, las teclas F no mandan nada ni cambian el hueco', async () => {
-    render(<App locale="es" />);
+    render(<App />);
     const e = engineArrives();
     pressF('F3');
     expect(e.sent('state')).toEqual([]);
@@ -508,7 +510,7 @@ describe('la partida y los ajustes', () => {
   });
 
   test('si la ROM no se puede cargar, se dice por qué y deja de poner que está cargando', async () => {
-    render(<App locale="es" />);
+    render(<App />);
     await act(async () => autoload('F:/rota.nds'));
     expect(document.querySelector('#game')!.textContent).toBe('Cargando…');
     engineArrives().engine({ t: 'error', message: 'Ningún sistema reconoce esta ROM' });

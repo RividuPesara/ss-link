@@ -29,7 +29,7 @@ export class EngineSupervisor {
     private readonly onEvent: (e: SupervisorEvent) => void,
     /** Conecta el proceso nuevo con la ventana (canal de mensajes) antes de pedirle que cargue. */
     private readonly connect: (child: ChildLike) => void,
-    private readonly locale: Locale,
+    private readonly locale: () => Locale,
   ) {}
 
   /** ¿Hay un juego abierto? */
@@ -45,7 +45,7 @@ export class EngineSupervisor {
    * sin forzar su salida. Si rechaza el cambio sigue en marcha.
    */
   load(romPath: string, binding?: SaveBinding): Promise<void> {
-    const t = texts[this.locale].library;
+    const t = texts[this.locale()].library;
     const run = this.queue.then(async () => {
       if (this.stopping) throw Error(t.closingGame);
       await this.stop(undefined, true);

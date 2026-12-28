@@ -1,6 +1,6 @@
 // Lógica del proceso del motor, con sus dependencias inyectadas (entry.ts la conecta con Electron).
 import type { Locale } from '@ss-link/core';
-import { LOCALE } from '../locale';
+import { DEFAULT_LOCALE } from '../locale';
 import { texts } from '../texts';
 import { WINDOW_ORDERS, type FromEngine, type ToEngine } from './protocol';
 
@@ -44,8 +44,8 @@ export function runEngineProcess(parent: ParentLike, createHost: (config: Engine
   let port: PortMainLike | null = null;
   let host: HostLike | null = null;
 
-  /** Antes de la configuración no se sabe el idioma: vale el de la app. */
-  const t = () => texts[config?.locale ?? LOCALE].engine;
+  /** Antes de la configuración no se sabe el idioma: vale el de fábrica. */
+  const t = () => texts[config?.locale ?? DEFAULT_LOCALE].engine;
   const message = (err: unknown) => (err instanceof Error ? err.message : String(err)) || t().noMessage;
   const post = (m: FromEngine) => port?.postMessage(m);
   const fail = (err: unknown) => {

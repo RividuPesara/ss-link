@@ -4,10 +4,12 @@ import { execFile } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { promisify } from 'node:util';
+import type { Locale } from '@ss-link/core';
 import rooms from '../../rooms.json';
 import type { Product } from '../build/product';
 import { cover } from './covers';
 import { Closing } from './closing';
+import { Language } from './language';
 import { devOptions, half, pressMs } from './dev-options';
 import { plugins, romExtensions } from '../plugins';
 import { desktopLibrary } from './library-file';
@@ -16,8 +18,7 @@ import { RomAccess } from './rom-access';
 import { pickRoomsUrl } from './rooms-url';
 import type { EngineConfig } from '../engine/process';
 import { RESOLUTIONS } from '../engine/protocol';
-import { LOCALE } from '../locale';
-import { texts } from '../texts';
+import { texts, type Texts } from '../texts';
 import { lockNavigation } from './secure';
 import { squirrelShortcuts } from './shortcuts';
 import { coresDir, option, startApp } from './startup';
@@ -28,7 +29,6 @@ import { Updates } from './updates';
 declare const __PRODUCT__: Product | null;
 const product = __PRODUCT__;
 const release = product !== null;
-const t = texts[LOCALE];
 
 /**
  * Opciones de desarrollo: `--rom=<ruta>` carga una ROM al abrir; `--screenshot=<png>` captura la ventana (y su texto, en `<png>.txt`) tras `--after=<ms>` y sale;
@@ -43,7 +43,13 @@ if (!release && arg('resolution') !== undefined && dev.resolution === null) cons
 
 const configPath = () => join(app.getPath('userData'), 'config.json');
 
-function readConfig(): { lastRom?: string } {
+interface Config {
+  lastRom?: string;
+  /** El idioma elegido (ADR 0075); null o nada: como el sistema. */
+  language?: string | null;
+}
+
+function readConfig(): Config {
   try {
     return JSON.parse(readFileSync(configPath(), 'utf8'));
   } catch {
@@ -51,20 +57,20 @@ function readConfig(): { lastRom?: string } {
   }
 }
 
-function writeConfig(c: { lastRom?: string }): void {
+function writeConfig(c: Config): void {
   mkdirSync(dirname(configPath()), { recursive: true });
   writeFileSync(configPath(), JSON.stringify(c, null, 2));
 }
 
 /** Configuración que necesita el proceso del motor. */
-const engineConfig = (resolution: number) => ({
+const engineConfig = (resolution: number, locale: Locale) => ({
   t: 'config',
   cores: coresDir({ packaged: app.isPackaged, resources: process.resourcesPath, appPath: app.getAppPath() }),
   system: join(app.getPath('userData'), 'system'),
   saves: join(app.getPath('userData'), 'saves'),
   storageRoot: app.getPath('userData'),
   resolution,
-  locale: LOCALE,
+  locale,
 }) satisfies EngineConfig & { t: 'config' };
 
 function createWindow(): BrowserWindow {
@@ -94,6 +100,17 @@ let mainWindow: BrowserWindow | null = null;
 function run(): void {
   const win = (mainWindow = createWindow());
 
+  const language = new Language({
+    saved: readConfig().language,
+    system: () => app.getPreferredSystemLanguages(),
+    save: (choice) => writeConfig({ ...readConfig(), language: choice }),
+  });
+  const locale = () => language.locale;
+  const t = () => texts[language.locale];
+  // Síncrono: la ventana lo pide una vez, antes de pintar nada.
+  ipcMain.on('language', (e) => void (e.returnValue = language.state));
+  ipcMain.handle('set-language', (_, choice: unknown) => language.choose(choice));
+
   /** La que pide la ventana con cada juego: vale para el proceso que arranca con él (ADR 0070). */
   let resolution = 1;
   const supervisor = new EngineSupervisor(
@@ -101,11 +118,11 @@ function run(): void {
     (e) => win.webContents.send('engine-crashed', e.code),
     (child) => {
       const { port1, port2 } = new MessageChannelMain();
-      child.postMessage(engineConfig(resolution));
+      child.postMessage(engineConfig(resolution, language.locale));
       (child as unknown as Electron.UtilityProcess).postMessage({ t: 'port' }, [port1]);
       win.webContents.postMessage('engine-port', null, [port2]);
     },
-    LOCALE,
+    locale,
   );
 
   // La ventana solo puede cargar ROMs que haya entregado la app (diálogo, última ROM, `--rom`).
@@ -116,26 +133,26 @@ function run(): void {
     const { response } = await dialog.showMessageBox(win, {
       type: 'question',
       message,
-      buttons: [...choices, t.cancel],
+      buttons: [...choices, t().cancel],
       cancelId,
       defaultId: defaultId < 0 ? cancelId : defaultId,
       noLink: true,
     });
     return response === cancelId ? -1 : response;
-  }, LOCALE);
+  }, locale);
   const session = new LibrarySession(library, readConfig().lastRom);
   const choose = async (last?: string) => {
     const res = await dialog.showOpenDialog(win, {
-      title: t.library.chooseRom,
+      title: t().library.chooseRom,
       defaultPath: last ? dirname(last) : undefined,
-      filters: [{ name: t.library.rom, extensions: romExtensions(plugins) }],
+      filters: [{ name: t().library.rom, extensions: romExtensions(plugins) }],
       properties: ['openFile'],
     });
     if (res.canceled || !res.filePaths[0]) return null;
     return res.filePaths[0];
   };
   const roms = new RomAccess({
-    locale: LOCALE,
+    locale,
     rememberLastRom: (lastRom) => writeConfig({ ...readConfig(), lastRom }),
     exists: existsSync,
     load: async (romPath) => {
@@ -183,7 +200,7 @@ function run(): void {
   });
 
   // Cerrar la ventana: primero el motor guarda la partida y para; después se cierra.
-  const closing = new Closing((changing) => supervisor.stop(3000, changing), LOCALE);
+  const closing = new Closing((changing) => supervisor.stop(3000, changing), locale);
   ipcMain.handle('change-game', () => closing.changeGame());
   win.on('close', (e) => {
     if (closing.done) return;
@@ -200,7 +217,7 @@ function run(): void {
       if (url) void shell.openExternal(url);
     });
     ipcMain.handle('update-restart', () =>
-      updates.restart({ playing: () => supervisor.running, confirm: () => confirmRestart(win), shutdown: () => closing.shutdown() }),
+      updates.restart({ playing: () => supervisor.running, confirm: () => confirmRestart(win, t()), shutdown: () => closing.shutdown() }),
     );
     updates.start();
   }
@@ -249,7 +266,7 @@ function run(): void {
   }
 }
 
-async function confirmRestart(win: BrowserWindow): Promise<boolean> {
+async function confirmRestart(win: BrowserWindow, t: Texts): Promise<boolean> {
   const { response } = await dialog.showMessageBox(win, {
     type: 'question',
     title: 'ss-link',

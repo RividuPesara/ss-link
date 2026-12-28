@@ -28,7 +28,7 @@ function setup(last?: string, locale: Locale = 'es') {
       return answers.shift() ?? -1;
     },
   };
-  const lib = new RomLibrary(store, locale);
+  const lib = new RomLibrary(store, () => locale);
   return { lib, store, files, saves, messages, questions, answers, start: () => lib.migrate(last) };
 }
 

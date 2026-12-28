@@ -24,7 +24,8 @@ La app solo está en español, con los textos dentro del código, y queremos tra
 - **Las interfaces reciben `locale` como propiedad**, y se la pasan a sus componentes.
 - **Los dos motivos que ya viajaban por la sala llevan al lado su idioma**, `lang`, opcional: por qué alguien no puede combatir (`busy` en los retos y `why` en los combates en pareja). Si es el del lector, se enseña; si no, un motivo general en el suyo. Sin `lang` (una app anterior) cuenta como español.
 - Los mensajes para quien programa (`console.error`) y los de las herramientas siguen en español.
-- **Hasta que todos los textos estén en su sitio, la app va fija en español** (`apps/desktop/src/locale.ts`) y no enseña ningún selector: no se ve una app a medio traducir.
+- **El idioma se elige en Ajustes → Aspecto, y de fábrica sigue al sistema**: el primero de los idiomas del sistema que tenga la app y, si no tiene ninguno, el inglés. Lo guarda el proceso principal en `config.json` (`Language`), no la ventana con los demás ajustes: hace falta para los diálogos y para arrancar el motor.
+- **Los nombres de los juegos y de sus versiones los pone la ventana, por su id** (`gameName`, `versionName` y `sessionName`, en `apps/desktop/src/texts`). `EngineGame.name` y `label` siguen en español, y `label` sigue viajando así en el anuncio de juego: solo se enseña si la app no conoce la versión (la de un amigo con una app más nueva, o una ROM de la que no hay datos). `room-link.ts` cambia el de cada amigo antes de dárselo al motor.
 
 ## Alternativas consideradas
 
@@ -32,6 +33,7 @@ La app solo está en español, con los textos dentro del código, y queremos tra
 - **JSON por idioma:** más conocido para quien traduce, pero habría que escribir las variables, los plurales y la comprobación de claves.
 - **Mandar códigos a la ventana y traducir allí:** la ventana tendría que conocer los textos de cada motor, y los motivos (`Unavailable.reason`) dejarían de ser un texto listo para enseñar.
 - **Mandar por la sala un código en vez del motivo:** daría todo el detalle a todos, pero muchos de esos motivos los escriben los motores (`Unavailable.reason`): habría que cambiar las capacidades y todos los motores.
+- **Que quien aloja mande `label` en su idioma, o en el de cada amigo:** el primero lo leerían mal los demás, y el segundo cambia el formato del anuncio. El id de la versión ya viaja.
 - **Un contexto de React con el idioma:** si se olvida ponerlo, sale el idioma por defecto sin avisar; una propiedad que falta no compila. Además, el núcleo no puede tener React y una funcionalidad puede no ser de ninguna familia.
 
 ## Consecuencias
@@ -40,5 +42,6 @@ La app solo está en español, con los textos dentro del código, y queremos tra
 - Añadir un idioma es añadirlo a `Locale`: el compilador señala cada paquete al que le falta su archivo.
 - Quien traduce edita TypeScript, aunque sea un archivo con solo textos.
 - Cambiar de idioma con un juego abierto cambia la ventana, pero los avisos del motor siguen en el de antes hasta abrir otro juego.
-- Los nombres de los juegos y de sus versiones (`EngineGame.name`, `label`) siguen en español: `label` viaja en el anuncio de juego. Se decide antes de enseñar el selector (#430).
+- Un juego o una versión nuevos necesitan su nombre en los textos de la ventana: lo exige un test.
+- De un amigo no se dice que su versión no está verificada: el anuncio solo lo lleva dentro de `label`.
 - Un texto escrito por el motor no debe viajar por la sala: el amigo lo leería en el idioma de quien lo manda.

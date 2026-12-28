@@ -20,6 +20,8 @@ beforeEach(() => {
       cover: async () => null, catalog: async () => ({ games: [], entries: [] }), preview: async () => null, accept: async () => null, remove: async () => {},
       path: async (id) => (calls.push(`path ${id}`), 'y.3ds'),
     },
+    language: { choice: null, locale: 'es' },
+    setLanguage: async () => ({ choice: null, locale: 'es' }),
     changeGame: async () => void calls.push('close'),
     loadRom: async (path) => (calls.push(`load ${path}`), 'rom-1'),
     onEngineCrashed: () => {},
@@ -33,7 +35,7 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 async function stuckGame() {
-  render(<App locale="es" />);
+  render(<App />);
   await act(async () => autoload('y.3ds'));
   const game = engineArrives();
   game.engine(sessionOf());

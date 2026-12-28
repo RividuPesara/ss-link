@@ -5,6 +5,32 @@ export const es = {
   restartNow: 'Reiniciar ahora',
 
   /** Cómo se llama cada funcionalidad, por su id: en el aviso de la columna y en Diagnóstico. */
+  /** Los juegos y sus versiones, por su id: los mismos nombres que en los datos de cada motor. */
+  games: {
+    'soul-silver': 'Pokémon SoulSilver',
+    'heart-gold': 'Pokémon HeartGold',
+    platinum: 'Pokémon Platino',
+    diamond: 'Pokémon Diamante',
+    pearl: 'Pokémon Perla',
+    black: 'Pokémon Negro',
+    white: 'Pokémon Blanco',
+    x: 'Pokémon X',
+    y: 'Pokémon Y',
+  },
+  versions: {
+    'diamond-es': 'Pokémon Edición Diamante (España)',
+    'heart-gold-en': 'Pokémon HeartGold (Europa, inglés)',
+    'pearl-en': 'Pokémon Perla (Europa, inglés)',
+    'platinum-en': 'Pokémon Platinum (Europa, inglés)',
+    'platinum-es': 'Pokémon Edición Platino (España)',
+    'soul-silver-es': 'Pokémon Edición Plata SoulSilver (España)',
+    'black-es': 'Pokémon Edición Negra (España)',
+    'white-es': 'Pokémon Edición Blanca (España)',
+    'x-eu': 'Pokémon X (Europa)',
+    'y-eu': 'Pokémon Y (Europa)',
+  },
+  unverifiedVersion: (version: string) => `${version} (no verificada)`,
+
   features: {
     'status-panel': 'Tu equipo',
     'friend-panel': 'Panel de amigos',
@@ -182,6 +208,10 @@ export const es = {
     noGame: 'Carga un juego para ver sus ajustes.',
   },
   look: {
+    language: 'Idioma',
+    appLanguage: 'Idioma de la app',
+    systemLanguage: 'Como el sistema',
+    languageNextTime: 'Los avisos del juego abierto cambiarán la próxima vez que abras un juego.',
     theme: 'Tema',
     themes: { night: 'Noche', silver: 'Plata', coal: 'Carbón', forest: 'Bosque', grape: 'Uva', paper: 'Papel', sky: 'Cielo' },
     column: 'Columna',

@@ -5,7 +5,7 @@ const list = (items: readonly string[]) => (items.length > 1 ? `${items.slice(0,
 export const en: Texts = {
   noMemory: "The game's memory isn't available",
   noParty: "Your team can't be found in the game's memory",
-  noRepel: "This version of the game doesn't support the endless Repel",
+  noRepel: "This version of the game doesn't support the constant Repel",
 
   level: (n) => `Lv. ${n}`,
   hp: (hp, max) => `HP ${hp}/${max}`,

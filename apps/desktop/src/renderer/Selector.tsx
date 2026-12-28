@@ -3,7 +3,7 @@ import type { Locale } from '@ss-link/core';
 import { Hp, MonSprite } from '@ss-link/family-pokemon/ui';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { LibraryApi, RomRow } from '../preload/preload';
-import { lookup, texts } from '../texts';
+import { gameName, lookup, texts } from '../texts';
 import { ago } from './ago';
 import { fromBase64, loadLastGame, type LastMon, type Picture } from './last-game';
 import { romError } from './rom-error';
@@ -98,7 +98,8 @@ export function Selector({ api, play, locale }: { api: LibraryApi; play: (path: 
   const [prompt, setPrompt] = useState<Prompt | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const { games, entries } = catalog;
+  const { entries } = catalog;
+  const games = catalog.games.map((g) => ({ ...g, name: gameName(g, locale) }));
   const rows = (game: Game) => entries.filter((e) => e.game === game.id);
   const chosen = (game: Game) => rows(game).find((r) => r.id === selected[game.id]) ?? rows(game).at(-1);
   // La biblioteca va por orden de uso, con la última al final. Sin ROM, el orden de siempre.

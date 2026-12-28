@@ -5,7 +5,7 @@ import type { Locale } from '@ss-link/core';
 import { texts } from '../texts';
 
 export interface RomAccessDeps {
-  locale: Locale;
+  locale(): Locale;
   rememberLastRom(path: string): void;
   exists(path: string): boolean;
   /** Arranca el motor con esa ROM y dice cuál es en la biblioteca. */
@@ -26,7 +26,7 @@ export class RomAccess {
 
   /** Carga una ROM que pide la ventana, solo si la entregó la app y sigue existiendo. */
   async load(path: unknown): Promise<string> {
-    const t = texts[this.deps.locale].library;
+    const t = texts[this.deps.locale()].library;
     if (typeof path !== 'string' || !this.allowed.delete(path)) {
       throw new Error(t.notChosen);
     }

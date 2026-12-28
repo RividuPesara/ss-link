@@ -1,10 +1,10 @@
 import { RoomClient } from '@ss-link/adapter-network-websocket';
-import type { Locale, PlacedScreen } from '@ss-link/core';
+import type { PlacedScreen } from '@ss-link/core';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { SPEEDS, WIDE_RATIOS, type FromEngine } from '../engine/protocol';
 import type { SslinkApi } from '../preload/preload';
-import { texts } from '../texts';
+import { sessionName, texts } from '../texts';
 import { Audio } from './audio';
 import { ControlsTab } from './ControlsTab';
 import { emoteOf, loadControls, saveControls } from './controls';
@@ -26,6 +26,7 @@ import { Input } from './input';
 import { Camera, LastGameWatcher, saveLastGame } from './last-game';
 import { noticeIn, useNotices } from './notices';
 import { GameTab } from './GameTab';
+import { LanguageTab } from './LanguageTab';
 import { LayoutTab } from './LayoutTab';
 import { enterRoom } from './Room';
 import { RoomCard } from './RoomCard';
@@ -57,7 +58,9 @@ const FEATURES = [...new Set([...[featureUis, IN_SETTINGS, IN_HERE, OVER_GAME].f
 /** Los amigos en el mapa: los emotes de las teclas 1 a 8 y el motivo de su aviso son suyos (ADR 0048). */
 const FRIENDS_ON_MAP = 'friends-on-map';
 
-export function App({ locale }: { locale: Locale }) {
+export function App() {
+  const [language, setLanguage] = useState(window.sslink.language);
+  const { locale } = language;
   const t = texts[locale];
   const game = useRef<HTMLDivElement>(null);
   const canvases = useRef<(HTMLCanvasElement | null)[]>([]);
@@ -111,8 +114,8 @@ export function App({ locale }: { locale: Locale }) {
   const modal = settingsOpen || !!changing || !!stuck;
   const [padName, setPadName] = useState<string | null>(null);
   /** Para quien lee fuera de React (el bucle del mando, los atajos): siempre al día. */
-  const live = useRef({ t, controls, settingsOpen, shownWide, filter: settings.filter, resolution: settings.resolution });
-  live.current = { t, controls, settingsOpen: modal, shownWide, filter: settings.filter, resolution: settings.resolution };
+  const live = useRef({ t, locale, controls, settingsOpen, shownWide, filter: settings.filter, resolution: settings.resolution });
+  live.current = { t, locale, controls, settingsOpen: modal, shownWide, filter: settings.filter, resolution: settings.resolution };
   const inputNow = useRef<Input | null>(null);
   const padPress = useRef(new Set<(button: number) => void>());
   const shortcutKeys = useRef<ShortcutListener | null>(null);
@@ -135,7 +138,14 @@ export function App({ locale }: { locale: Locale }) {
 
     void window.sslink.appInfo().then(({ version, roomsUrl, joinRoom, speed }) => {
       setDevSpeed(speed);
-      const client = roomsUrl ? new RoomClient({ serverUrl: roomsUrl, appVersion: version, locale }) : null;
+      const client = roomsUrl ? new RoomClient({
+        serverUrl: roomsUrl,
+        appVersion: version,
+        // La sala sobrevive a un cambio de idioma: lo lee cada vez.
+        get locale() {
+          return live.current.locale;
+        },
+      }) : null;
       try {
         if (client && joinRoom) enterRoom(client, window.localStorage, joinRoom.code, joinRoom.name);
       } catch (err) {
@@ -405,6 +415,7 @@ export function App({ locale }: { locale: Locale }) {
   }
 
   const featureUi = (id: string, Ui = featureUis[id]) => <Ui key={id} channel={client!.channel(id)} locale={locale} />;
+  const gameLabel = session && sessionName(session, locale);
   const warnings = session ? gameWarnings({ ...session, now: featureNow, locale }) : [];
   const overGame = (screens: PlacedScreen[], size: { width: number; height: number }) => (
     <>
@@ -444,7 +455,7 @@ export function App({ locale }: { locale: Locale }) {
         )}
         <Toolbar
           locale={locale}
-          game={session && { label: session.label, path: lastRom ?? '', savedAt: session.savedAt, keepsSound: session.keepsSound }}
+          game={session && { label: gameLabel!, path: lastRom ?? '', savedAt: session.savedAt, keepsSound: session.keepsSound }}
           home={home && (room?.client ? <HomeRoom locale={locale} room={room.client} open={roomForm} onOpen={setRoomForm} /> : <></>)}
           onPick={requestGame}
           settings={settings}
@@ -495,7 +506,7 @@ export function App({ locale }: { locale: Locale }) {
                     locale={locale}
                     appVersion={room.version}
                     chat={chat}
-                    game={session?.label ?? null}
+                    game={gameLabel}
                     channel={(id) => (available(id) ? client!.channel(id) : null)}
                     hidden={settings.hiddenPanels}
                     off={!!off && !home}
@@ -548,6 +559,7 @@ export function App({ locale }: { locale: Locale }) {
               label: t.settings.tabs.look,
               content: (
                 <>
+                  <LanguageTab language={language} playing={session && session.locale} onPick={(choice) => void window.sslink.setLanguage(choice).then(setLanguage)} />
                   <h3>{t.look.theme}</h3>
                   <ThemeTab locale={locale} theme={settings.theme} onPick={(theme) => change({ theme })} />
                   <LayoutTab locale={locale} settings={settings} onChange={change} />

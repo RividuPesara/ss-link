@@ -31,5 +31,5 @@ test('lo que no se puede, dicho en el idioma de la sesión', () => {
 
   const repel = (locale: Locale) => new GameRepel({ size: 1, rates: [], width: 1, same: [] }, { locale, unknown: () => true } as GameRepelDeps).apply('all');
   expect(repel('es')).toMatchObject({ reason: 'Esta versión del juego no permite el repelente constante' });
-  expect(repel('en')).toMatchObject({ reason: "This version of the game doesn't support the endless Repel" });
+  expect(repel('en')).toMatchObject({ reason: "This version of the game doesn't support the constant Repel" });
 });

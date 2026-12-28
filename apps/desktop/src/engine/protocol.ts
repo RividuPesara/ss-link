@@ -1,6 +1,6 @@
 // Mensajes entre el proceso del motor y la ventana (ADR 0005).
 import type { NetSend, RoomToEngine } from '@ss-link/adapter-network-websocket';
-import type { AvInfo, EngineMatch, FeatureStatus, InputState, PeerHello, ScreenArea } from '@ss-link/core';
+import type { AvInfo, EngineMatch, FeatureStatus, InputState, Locale, PeerHello, ScreenArea } from '@ss-link/core';
 
 /** Órdenes que solo da el proceso principal (por `parentPort`): qué ROM se carga y cuándo se para. */
 export interface SaveBinding {
@@ -84,6 +84,10 @@ export type FromEngine =
   | {
       t: 'session';
       label: string;
+      /** El juego reconocido, para que la ventana le ponga nombre en su idioma (ADR 0075). */
+      gameId: string | null;
+      /** El idioma en el que escribe este motor: el de cuando arrancó. */
+      locale: Locale;
       level: EngineMatch['level'] | null;
       gameCode: string;
       features: FeatureStatus[];

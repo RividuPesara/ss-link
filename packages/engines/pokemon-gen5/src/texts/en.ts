@@ -12,7 +12,7 @@ export const en: Texts = {
   readingItems: "Reading the map's items",
   unreadableSave: "The save can't be read",
   unreadableSavedGame: "The saved game can't be read",
-  unknownVersion: "This version of the game isn't recognised",
+  unknownVersion: "This version of the game isn't recognized",
   cannotWriteSave: "The save can't be changed in this version of the game",
   notStartedOrOther: "The save hasn't started yet or isn't from this game",
   noInstantText: "This version of the game doesn't support instant text",

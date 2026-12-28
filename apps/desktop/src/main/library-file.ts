@@ -52,8 +52,8 @@ function list(dir: string): string[] {
   }
 }
 
-export function desktopLibrary(root: string, ask: LibraryStore['ask'], locale: Locale): RomLibrary {
-  const t = texts[locale].library;
+export function desktopLibrary(root: string, ask: LibraryStore['ask'], locale: () => Locale): RomLibrary {
+  const t = () => texts[locale()].library;
   const file = join(root, 'rom-library.json');
   const saves = join(root, 'saves');
   return new RomLibrary({
@@ -61,7 +61,7 @@ export function desktopLibrary(root: string, ask: LibraryStore['ask'], locale: L
     exists: existsSync,
     read() {
       try {
-        return validate(JSON.parse(readFileSync(file, 'utf8')), t);
+        return validate(JSON.parse(readFileSync(file, 'utf8')), t());
       } catch (err) {
         if (missing(err)) return undefined;
         throw err;
@@ -70,11 +70,11 @@ export function desktopLibrary(root: string, ask: LibraryStore['ask'], locale: L
     write(entries) {
       const temp = file + '.' + randomUUID() + '.tmp';
       try {
-        writeFileSync(temp, JSON.stringify(validate(entries, t), null, 2), { flag: 'wx', flush: true });
+        writeFileSync(temp, JSON.stringify(validate(entries, t()), null, 2), { flag: 'wx', flush: true });
         renameSync(temp, file);
       } catch (err) {
         rmSync(temp, { force: true });
-        throw Error(t.listNotSaved(String(err)), { cause: err });
+        throw Error(t().listNotSaved(String(err)), { cause: err });
       }
     },
     saves() {
@@ -104,8 +104,8 @@ export function desktopLibrary(root: string, ask: LibraryStore['ask'], locale: L
       return { ...entry, game: game ?? null, code, verified: match?.level === 'exact' };
     },
     async inspect(path) {
-      const id = await identifyRom(romFile(path), path, plugins, locale);
-      if (!id) throw Error(texts[locale].engine.unknownRom);
+      const id = await identifyRom(romFile(path), path, plugins, locale());
+      if (!id) throw Error(texts[locale()].engine.unknownRom);
       return {
         path,
         code: id.rom.header.gameCode,

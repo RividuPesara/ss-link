@@ -25,6 +25,8 @@ beforeEach(() => {
     catalog: async () => ({games:[],entries:[]}), preview: async () => null,
       accept: async () => null, remove: async () => {}, path: async () => '',
     },
+    language: { choice: null, locale: 'es' },
+    setLanguage: async () => ({ choice: null, locale: 'es' }),
     changeGame: async () => {},
     loadRom: async () => 'rom-1',
     onEngineCrashed: (cb) => void (crashed = cb),
@@ -44,20 +46,20 @@ const openSettings = () => {
 };
 
 test('si el motor cae, la ventana lo dice y se puede volver a cargar', async () => {
-  render(<App locale="es" />);
+  render(<App />);
   await act(async () => crashed(3221225477));
   expect(screen.getByText(/El motor se ha cerrado inesperadamente \(código 3221225477\)/)).toBeTruthy();
   expect(await screen.findByText('Empieza a jugar')).toBeTruthy();
 });
 
 test('la ventana avisa cuando hay una versión nueva lista', async () => {
-  render(<App locale="es" />);
+  render(<App />);
   await act(async () => updateReady('0.4.0'));
   expect(screen.getByText(/La versión 0\.4\.0 está lista/)).toBeTruthy();
 });
 
 test('sin servidor de salas configurado, la ventana lo dice y todo lo demás sigue igual', async () => {
-  render(<App locale="es" />);
+  render(<App />);
   expect(await screen.findByText(/Servidor de salas sin configurar/)).toBeTruthy();
   expect(await screen.findByText('Empieza a jugar')).toBeTruthy();
 });
@@ -66,7 +68,7 @@ describe('la sala desde la portada', () => {
   const side = () => document.querySelector('#side') as HTMLElement;
   const start = async () => {
     roomsUrl = 'ws://127.0.0.1:8787';
-    render(<App locale="es" />);
+    render(<App />);
     await screen.findByText('Crear sala');
   };
 
@@ -127,7 +129,7 @@ test('con --room (desarrollo) la ventana entra sola en la sala, y recuerda nombr
   vi.stubGlobal('WebSocket', FakeWebSocket);
   roomsUrl = 'ws://127.0.0.1:8787';
   joinRoom = { code: 'PRUEBA', name: 'Jugador A' };
-  render(<App locale="es" />);
+  render(<App />);
   fireEvent.click(await screen.findByText('Salir'));
   expect(FakeWebSocket.last!.url).toContain('/rooms/PRUEBA?');
   // «Salir» se pinta antes de que la ventana se suscriba a la sala: el cambio puede llegar un poco después.
@@ -139,7 +141,7 @@ test('con --room (desarrollo) la ventana entra sola en la sala, y recuerda nombr
 test('con un --room que no vale, la ventana dice por qué y la sala se puede usar a mano', async () => {
   roomsUrl = 'ws://127.0.0.1:8787';
   joinRoom = { code: 'MAL', name: 'Jugador A' };
-  render(<App locale="es" />);
+  render(<App />);
   expect(await screen.findByText(/El código de sala no es válido/)).toBeTruthy();
   expect(screen.getByText('Crear sala')).toBeTruthy();
 });
@@ -147,7 +149,7 @@ test('con un --room que no vale, la ventana dice por qué y la sala se puede usa
 test('la sala anuncia el juego del motor que arranca y lo retira si ese motor cae', async () => {
   vi.stubGlobal('WebSocket', FakeWebSocket);
   roomsUrl = 'ws://127.0.0.1:8787';
-  render(<App locale="es" />);
+  render(<App />);
   await createRoom();
   const ws = FakeWebSocket.last!;
   act(() => {
@@ -167,7 +169,7 @@ test('la sala anuncia el juego del motor que arranca y lo retira si ese motor ca
 test('en la sala, sin juego cargado, hay chat: se envía a todos y llega lo que escriben los demás', async () => {
   vi.stubGlobal('WebSocket', FakeWebSocket);
   roomsUrl = 'ws://127.0.0.1:8787';
-  render(<App locale="es" />);
+  render(<App />);
   await createRoom();
   expect(screen.queryByLabelText('Mensaje')).toBeNull();
   const ws = FakeWebSocket.last!;
@@ -199,7 +201,7 @@ const ALL = [
 const headings = () => Array.from(document.querySelectorAll('#side h2'), (h) => h.textContent);
 
 test('la columna no enseña la versión del juego ni la lista de funciones', async () => {
-  render(<App locale="es" />);
+  render(<App />);
   await screen.findByText(/Servidor de salas sin configurar/);
   const { engine } = engineArrives();
   engine(sessionOf({ label: 'Pokémon Edición Plata SoulSilver (España)', gameCode: 'IPGS', features: ALL }));
@@ -211,7 +213,7 @@ test('la columna no enseña la versión del juego ni la lista de funciones', asy
 });
 
 test('con un juego reconocido y todo disponible, no hay aviso', async () => {
-  render(<App locale="es" />);
+  render(<App />);
   await screen.findByText(/Servidor de salas sin configurar/);
   const { engine } = engineArrives();
   engine(sessionOf({ level: 'exact', features: ALL }));
@@ -219,7 +221,7 @@ test('con un juego reconocido y todo disponible, no hay aviso', async () => {
 });
 
 test('si algo no va a funcionar, un aviso arriba de la columna dice qué y por qué', async () => {
-  render(<App locale="es" />);
+  render(<App />);
   await screen.findByText(/Servidor de salas sin configurar/);
   const { engine } = engineArrives();
   const off = { id: 'friends-on-map', name: 'Amigos en el mapa', available: false, reason: 'Le falta la capacidad overworld' };
@@ -234,7 +236,7 @@ test('si algo no va a funcionar, un aviso arriba de la columna dice qué y por q
 async function withAna() {
   vi.stubGlobal('WebSocket', FakeWebSocket);
   roomsUrl = 'ws://127.0.0.1:8787';
-  render(<App locale="es" />);
+  render(<App />);
   await createRoom();
   act(() => {
     FakeWebSocket.last!.onopen?.({});
@@ -310,7 +312,7 @@ test('sin juego, en la sala estás tú igual', async () => {
   vi.stubGlobal('WebSocket', FakeWebSocket);
   roomsUrl = 'ws://127.0.0.1:8787';
   joinRoom = { code: 'PRUEBA', name: 'Jugador A' };
-  render(<App locale="es" />);
+  render(<App />);
   await screen.findByText('Salir');
   act(() => {
     FakeWebSocket.last!.onopen?.({});
@@ -321,7 +323,7 @@ test('sin juego, en la sala estás tú igual', async () => {
 });
 
 test('el tema elegido se pone en la página y se recuerda', async () => {
-  render(<App locale="es" />);
+  render(<App />);
   await screen.findByText(/Servidor de salas sin configurar/);
   expect(document.documentElement.dataset.theme).toBe('night');
   openSettings();
@@ -332,7 +334,7 @@ test('el tema elegido se pone en la página y se recuerda', async () => {
 });
 
 test('con un juego sin ajustes propios, Partida lo dice', async () => {
-  render(<App locale="es" />);
+  render(<App />);
   await screen.findByText(/Servidor de salas sin configurar/);
   engineArrives().engine(sessionOf());
   openSettings();
@@ -340,7 +342,7 @@ test('con un juego sin ajustes propios, Partida lo dice', async () => {
 });
 
 test('Ajustes → Partida lleva los ajustes de las funcionalidades, si hay un juego cargado', async () => {
-  render(<App locale="es" />);
+  render(<App />);
   await screen.findByText(/Servidor de salas sin configurar/);
   openSettings();
   fireEvent.click(screen.getByRole('tab', { name: 'Partida' }));
@@ -359,7 +361,7 @@ describe('dónde estás, lo primero de la columna', () => {
   /** Lo que se ve, sin lo que la app aparta. */
   const seen = () => Array.from(here().querySelectorAll<HTMLElement>('[data-feature]')).filter((p) => !p.hidden && p.textContent).map((p) => p.dataset.feature);
   const start = async () => {
-    render(<App locale="es" />);
+    render(<App />);
     await screen.findByText(/Servidor de salas sin configurar/);
     const { engine } = engineArrives();
     engine(sessionOf({ features: ALL }));
@@ -379,7 +381,7 @@ describe('dónde estás, lo primero de la columna', () => {
   });
 
   test('sin juego no está; con él, no se ve hasta que tiene algo', async () => {
-    render(<App locale="es" />);
+    render(<App />);
     await screen.findByText(/Servidor de salas sin configurar/);
     expect(here()).toBeNull();
     engineArrives().engine(sessionOf({ features: ALL }));
@@ -452,7 +454,7 @@ describe('dónde estás, lo primero de la columna', () => {
 test('quien entra en la sala o sale se notifica sobre el juego, y sigue en el chat', async () => {
   vi.stubGlobal('WebSocket', FakeWebSocket);
   roomsUrl = 'ws://127.0.0.1:8787';
-  render(<App locale="es" />);
+  render(<App />);
   await createRoom();
   const ws = FakeWebSocket.last!;
   const says = (m: unknown) => act(() => ws.onmessage?.({ data: JSON.stringify(m) }));
@@ -479,7 +481,7 @@ const friendsOnMap = (over: Record<string, unknown> = {}) =>
   }) as never;
 
 test('encima del juego, el lienzo de los amigos en el mapa: no recibe el ratón', async () => {
-  render(<App locale="es" />);
+  render(<App />);
   await screen.findByText(/Servidor de salas sin configurar/);
   const { engine } = engineArrives();
   engine(sessionOf({ features: ALL }));
@@ -489,7 +491,7 @@ test('encima del juego, el lienzo de los amigos en el mapa: no recibe el ratón'
 });
 
 test('las teclas 1 a 8 mandan su emote a los amigos en el mapa', async () => {
-  render(<App locale="es" />);
+  render(<App />);
   await screen.findByText(/Servidor de salas sin configurar/);
   const { engine, sent } = engineArrives();
   engine(sessionOf({ features: ALL }));
@@ -498,7 +500,7 @@ test('las teclas 1 a 8 mandan su emote a los amigos en el mapa', async () => {
 });
 
 test('si en este juego no se puede ver a los demás, el motivo va al aviso de arriba de la columna', async () => {
-  render(<App locale="es" />);
+  render(<App />);
   await screen.findByText(/Servidor de salas sin configurar/);
   const { engine } = engineArrives();
   engine(sessionOf({ features: ALL }));
@@ -510,7 +512,7 @@ test('si en este juego no se puede ver a los demás, el motivo va al aviso de ar
 });
 
 test('la columna se oculta y se vuelve a mostrar; oculta sigue montada, para que sus diálogos salgan igual', async () => {
-  render(<App locale="es" />);
+  render(<App />);
   await screen.findByText(/Servidor de salas sin configurar/);
   engineArrives().engine(sessionOf());
   const side = document.querySelector('#side') as HTMLElement;
@@ -525,7 +527,7 @@ test('la columna se oculta y se vuelve a mostrar; oculta sigue montada, para que
 });
 
 test('sin amigos en el mapa disponibles, ni lienzo encima del juego ni emotes', async () => {
-  render(<App locale="es" />);
+  render(<App />);
   await screen.findByText(/Servidor de salas sin configurar/);
   const { engine, sent } = engineArrives();
   const off = { id: 'friends-on-map', name: 'Amigos en el mapa', available: false, reason: 'Le falta la capacidad overworld' };
@@ -536,7 +538,7 @@ test('sin amigos en el mapa disponibles, ni lienzo encima del juego ni emotes', 
 });
 
 test('la dificultad solo aparece en Ajustes → Partida y sigue los cambios de la pareja', async () => {
-  render(<App locale="es" />);
+  render(<App />);
   await screen.findByText(/Servidor de salas sin configurar/);
   const { engine, sent } = engineArrives();
   engine(sessionOf({ features: ALL }));

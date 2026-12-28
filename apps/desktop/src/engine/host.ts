@@ -308,6 +308,8 @@ export class EngineHost {
       post({
         t: 'session',
         label: id.match?.label ?? id.rom.header.title,
+        gameId: id.match?.gameId ?? null,
+        locale: this.deps.locale,
         level: id.match?.level ?? null,
         gameCode: id.rom.header.gameCode,
         features: this.session.features,

@@ -44,6 +44,8 @@ export const DS = [
 export const sessionOf = (over: Partial<Session> = {}): Session => ({
   t: 'session',
   label: 'SoulSilver',
+  gameId: null,
+  locale: 'es',
   level: 'exact',
   gameCode: 'IPGS',
   features: [],

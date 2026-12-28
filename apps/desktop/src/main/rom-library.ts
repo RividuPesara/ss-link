@@ -41,14 +41,14 @@ const fresh = (rom: Rom, save: string): Entry => ({
 });
 
 export class RomLibrary {
-  /** Los textos, también para `LibrarySession`. */
-  readonly t: Texts['library'];
-
   constructor(
     private readonly store: LibraryStore,
-    private readonly locale: Locale,
-  ) {
-    this.t = texts[locale].library;
+    private readonly locale: () => Locale,
+  ) {}
+
+  /** Los textos, también para `LibrarySession`: el idioma puede cambiar con la app abierta. */
+  get t(): Texts['library'] {
+    return texts[this.locale()].library;
   }
 
   async migrate(last?: string): Promise<void> {
@@ -133,7 +133,7 @@ export class RomLibrary {
     const { t } = this;
     const label = (name: string) => {
       const time = saves.get(disk.get(key(name)) ?? name);
-      return name + '.sav (' + (time === undefined ? t.noFile : new Date(time).toLocaleString(this.locale)) + ')';
+      return name + '.sav (' + (time === undefined ? t.noFile : new Date(time).toLocaleString(this.locale())) + ')';
     };
     const matches = entries.filter((e) => e.sha1 === rom.sha1);
     const copies = matches.filter((e) => !e.removed && this.store.exists(e.path));

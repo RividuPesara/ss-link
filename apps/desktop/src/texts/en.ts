@@ -5,12 +5,37 @@ export const en: Texts = {
   notNow: 'Not now',
   restartNow: 'Restart now',
 
+  games: {
+    'soul-silver': 'Pokémon SoulSilver',
+    'heart-gold': 'Pokémon HeartGold',
+    platinum: 'Pokémon Platinum',
+    diamond: 'Pokémon Diamond',
+    pearl: 'Pokémon Pearl',
+    black: 'Pokémon Black',
+    white: 'Pokémon White',
+    x: 'Pokémon X',
+    y: 'Pokémon Y',
+  },
+  versions: {
+    'diamond-es': 'Pokémon Diamond (Spain)',
+    'heart-gold-en': 'Pokémon HeartGold (Europe, English)',
+    'pearl-en': 'Pokémon Pearl (Europe, English)',
+    'platinum-en': 'Pokémon Platinum (Europe, English)',
+    'platinum-es': 'Pokémon Platinum (Spain)',
+    'soul-silver-es': 'Pokémon SoulSilver (Spain)',
+    'black-es': 'Pokémon Black (Spain)',
+    'white-es': 'Pokémon White (Spain)',
+    'x-eu': 'Pokémon X (Europe)',
+    'y-eu': 'Pokémon Y (Europe)',
+  },
+  unverifiedVersion: (version) => `${version} (unverified)`,
+
   features: {
     'status-panel': 'Your team',
     'friend-panel': 'Friends panel',
     'friends-on-map': 'Friends on the map',
     'encounter-panel': 'Opponent in battle',
-    'exp-share': 'Experience for the rest of the team',
+    'exp-share': 'Exp. Points for the rest of the team',
     'wild-panel': 'Wild Pokémon',
     'item-panel': 'Items',
     repel: 'Constant Repel',
@@ -134,7 +159,7 @@ export const en: Texts = {
     speedKeys: 'Keys , and .',
     time: 'Time in the game',
     timeHint: 'Changes the time, not the date',
-    yourClock: "Your clock's",
+    yourClock: 'Your clock',
     times: { morning: 'Morning', day: 'Day', evening: 'Evening', night: 'Night' },
     volume: 'Volume',
     normalSound: 'Music and effects at 1×',
@@ -172,6 +197,10 @@ export const en: Texts = {
     noGame: 'Load a game to see its settings.',
   },
   look: {
+    language: 'Language',
+    appLanguage: 'App language',
+    systemLanguage: 'Same as the system',
+    languageNextTime: 'Messages from the open game will change the next time you open a game.',
     theme: 'Theme',
     themes: { night: 'Night', silver: 'Silver', coal: 'Coal', forest: 'Forest', grape: 'Grape', paper: 'Paper', sky: 'Sky' },
     column: 'Column',
@@ -181,7 +210,7 @@ export const en: Texts = {
   video: {
     resolution: 'Resolution',
     resolutionHint:
-      "How many times the console's. With more, what the game draws in 3D looks sharper; text and other ready-made pictures keep their pixels. " +
+      "How many times the console's own resolution. With more, what the game draws in 3D looks sharper; text and other ready-made pictures keep their pixels. " +
       'It needs a graphics card that is not too old, and the game may run slower when sped up.',
     nextTime: 'It will apply the next time you open a game.',
     noResolution: "This computer can't handle a higher resolution: the game is shown at the console's.",
@@ -192,7 +221,7 @@ export const en: Texts = {
       "grid of the console's screen.",
     noFilter: "This computer can't handle this filter: the game is shown as with “Pixels”.",
     wide: 'Widescreen',
-    noWide: 'No',
+    noWide: 'Off',
     wideHint: 'On the map, the top screen shows more of the world on both sides. Its text looks wider. Battles and menus stay in 4:3, with black on the sides.',
     cannotWiden: "This game doesn't support it.",
     alreadyWide: "This game is already in widescreen, so there's no need.",
@@ -208,7 +237,7 @@ export const en: Texts = {
     press: { keyboard: 'Press a key…', gamepad: 'Press a button…' },
     clear: { keyboard: (action) => `Remove ${action} from the keyboard`, gamepad: (action) => `Remove ${action} from the controller` },
     clearHint: 'Leave unassigned',
-    reserved: "Esc cancels. Esc, F1–F4 (save states) and left Shift can't be assigned.",
+    reserved: "Esc cancels. Esc, F1–F4 (save states) and Left Shift can't be assigned.",
     reset: 'Restore defaults',
     actions: {
       up: 'Up',
