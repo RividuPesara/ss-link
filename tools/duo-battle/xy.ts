@@ -72,7 +72,9 @@ const CASES: Record<string, Case> = {
   relevo: { trainers: [36, 50], team: ['one-weak', 'tackle'], fallen: true, result: 'won' },
   uno: { trainers: [573], weaken: true, result: 'won' },
   'uno-prestado': { trainers: [52], result: 'won' },
-  solo: { trainers: [36, 50], team: ['lone', 'strong'], answer: 'alone', result: null },
+  // Con acompañante: a solas, el juego solo enfrenta así a dos entrenadores distintos. Sin él, `challenge` monta uno individual en el
+  // que el segundo no sale (#474).
+  solo: { trainers: [36, 50], ally: 264, team: ['lone', 'strong'], answer: 'alone', foes: ['664 3, 661 3', '16 7, 11 5'], result: null },
   'se-va-a': { trainers: [36, 50], team: ['lone', 'strong'], leaves: 0, result: 'void' },
   'se-va-b': { trainers: [36, 50], team: ['lone', 'strong'], leaves: 1, result: 'void' },
   acompanante: { trainers: [36, 50], ally: 264, result: 'won' },
@@ -81,8 +83,7 @@ const CASES: Record<string, Case> = {
   'lider-harder': { trainers: [21], veteran: 60, settings: { difficulty: 'Harder', bosses: null, trainers: null }, foes: ['619 29, 67 28, 701 32, 68 32, 448 32'], prize: 5120, result: 'won' },
   niveles: { trainers: [36, 50], settings: { difficulty: 'Harder', bosses: null, trainers: 10 }, foes: ['664 +10, 661 +10', '16 +10, 11 +10'], prize: 232, result: 'won' },
   'solo-hard': { trainers: [573], veteran: 60, settings: { difficulty: 'Hard', bosses: -35, trainers: null }, team: ['lone', 'strong'], answer: 'alone', foes: ['341 -35, 661 -35, 406 -35'], prize: 2500, result: null },
-  // A solas contra dos, `BATTLE` solo lee al primero (visto en #454): que el otro también ha subido lo dice el premio.
-  'solo-niveles': { trainers: [36, 50], settings: { difficulty: 'Normal', bosses: null, trainers: -45 }, veteran: 60, team: ['lone', 'strong'], answer: 'alone', foes: ['664 -45, 661 -45'], prize: 840, result: null },
+  'solo-niveles': { trainers: [36], settings: { difficulty: 'Normal', bosses: null, trainers: -45 }, veteran: 60, team: ['lone', 'strong'], answer: 'alone', foes: ['664 -45, 661 -45'], prize: 360, result: null },
   liga: { ...MALVA, result: 'won' },
   'liga-veterano': { ...MALVA, league: { ...MALVA.league, cleared: true }, result: 'won' },
   'liga-perder': { ...MALVA, team: ['one-weak', 'one-weak'], result: 'lost' },
@@ -196,7 +197,7 @@ async function play(title: string): Promise<void> {
       const want = c.foes.map((side) => side.replace(/[+-]\d+/g, (more) => String(level + Number(more))));
       const seen = games[0].foes.map((side) => side.split(', ').map((mon) => mon.split(' ').slice(0, 2).join(' ')).join(', '));
       check(seen.join(' / ') === want.join(' / '), `${title}: los rivales son ${games[0].foes.join(' / ')} (se esperaba ${want.join(' / ')})`);
-      if (!solo) check(games[0].foes.join() === games[1].foes.join(), `${title}: los dos juegos ven los mismos, con los mismos movimientos`);
+      if (c.answer !== 'alone') check(games[0].foes.join() === games[1].foes.join(), `${title}: los dos juegos ven los mismos, con los mismos movimientos`);
     }
     if (c.prize !== undefined) check(solo ? after[0].money - before[0].money === c.prize : games.every((g) => g.outcomes[0]?.prize === c.prize), `${title}: el premio es ${c.prize}`);
     if (c.team?.[0] === 'mega') check(games.every((g) => g.mega), `${title}: megaevoluciona uno de cada jugador`);
