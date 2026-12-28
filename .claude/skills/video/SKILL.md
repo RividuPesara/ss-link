@@ -21,5 +21,5 @@ Para cambiar un vídeo que ya existe, empieza en el paso 4.
    - lo que dice es cierto en el juego que se ve, y no sale nada personal.
 
    Arregla y repite hasta que se cumplan las cinco. Después, `pnpm final <nombre>`, `pnpm test` y `pnpm typecheck`.
-6. **La entrega.** Dale al usuario la ruta del vídeo y el texto para publicar («Al publicar», en `STYLE.md`), y recuérdale que la música la pone él. Publica siempre una persona. Si pide cambios que valen para todos los vídeos, llévalos también a `STYLE.md` o a las piezas.
+6. **La entrega.** Dale al usuario la ruta del vídeo y el texto para publicar («Al publicar», en `STYLE.md`), y recuérdale que la música la pone él. Se publica desde el móvil, que es donde está la música de Instagram: si el usuario tiene una carpeta sincronizada con él, deja ahí el vídeo y, con el mismo nombre, un `.txt` con el texto listo para pegar. Publica siempre una persona. Si pide cambios que valen para todos los vídeos, llévalos también a `STYLE.md` o a las piezas.
 7. **El catálogo.** Con el visto bueno, pasa el vídeo a «Hechos» en `CATALOG.md`, quita su idea y haz commit. El PR, `chore(videos): …`: con `feat` o `fix` podría subir la versión de la app (ADR 0017). Las tomas, los borradores y el vídeo se quedan fuera de git.
