@@ -1,0 +1,53 @@
+# Estadísticas
+
+Están en [PostHog](https://eu.posthog.com) (ADR 0079), con el plan gratuito: un millón de eventos al mes y un año de historial. Las salas gastan unos 9.000 al mes y las descargas, unos 2.500.
+
+| Evento | Quién lo envía | Propiedades |
+| --- | --- | --- |
+| `rooms_status` | El servidor de salas, cada 5 minutos (`apps/rooms-server/src/stats.ts`) | `players` y `rooms`: gente y salas en ese momento. `plan_used`: % del cupo gratuito gastado hoy. `requests`: las peticiones que son |
+| `installer_downloads` | GitHub Actions, cada noche (`tools/stats/downloads.mjs`), uno por versión | `version`, `downloads`: el total desde que salió |
+
+## Ponerlo en marcha (lo hace el usuario, una vez)
+
+1. **PostHog.** Crea la cuenta en <https://eu.posthog.com/signup> (**EU Cloud**), sin tarjeta. En *Settings → Project* copia la clave del proyecto (empieza por `phc_`) y comprueba que *Discard client IP data* está activado.
+2. **Permiso de Cloudflare.** En <https://dash.cloudflare.com/profile/api-tokens>, crea un *Custom Token* con un solo permiso: *Account → Account Analytics → Read*. Apunta también el id de la cuenta (*Account ID*), que está en la página de *Workers & Pages*.
+3. **Servidor de salas.** Publícalo primero y guarda después los tres secretos. Cada orden pide el valor sin enseñarlo:
+
+   ```bash
+   cd apps/rooms-server
+   pnpm run deploy
+   pnpm dlx wrangler@4 secret put CLOUDFLARE_ACCOUNT_ID
+   pnpm dlx wrangler@4 secret put CLOUDFLARE_ANALYTICS_TOKEN
+   pnpm dlx wrangler@4 secret put POSTHOG_KEY
+   ```
+
+   Publicar corta un momento las salas abiertas, y las apps vuelven a entrar solas. Mejor cuando haya poca gente.
+4. **Descargas.** `gh secret set POSTHOG_KEY` y, para no esperar a la noche, `gh workflow run stats.yml`.
+
+En unos minutos salen los primeros `rooms_status` en *Activity*. Si no llegan, o les falta `plan_used`, el motivo está en los registros del Worker (`pnpm dlx wrangler@4 tail`). La primera vez, compara `requests` con lo que diga Cloudflare en *Durable Objects*, contando los mensajes de WebSocket como uno de cada 20.
+
+## Las gráficas
+
+En *Product analytics → New insight*, tipo *Trends*:
+
+- **Gente a la vez:** `rooms_status`, el máximo (*maximum*) de `players`, por hora o por día.
+- **Cupo gastado:** `rooms_status`, el máximo de `plan_used`, por día. Si se acerca a 80, toca el plan de pago de Cloudflare (desde 5 $ al mes), que no tiene tope diario.
+
+Las **descargas de cada día** son una resta, así que van en un *insight* de tipo *SQL*. El primer día no sale, porque no hay con qué comparar:
+
+```sql
+SELECT day, total - previous AS downloads
+FROM (
+  SELECT day, total, lagInFrame(total) OVER (ORDER BY day ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING) AS previous
+  FROM (
+    SELECT day, sum(downloads) AS total
+    FROM (
+      SELECT toDate(timestamp) AS day, properties.version AS version, max(toFloat(properties.downloads)) AS downloads
+      FROM events WHERE event = 'installer_downloads' GROUP BY day, version
+    ) GROUP BY day
+  )
+)
+WHERE previous > 0 ORDER BY day
+```
+
+Las actualizaciones de quien ya tiene la app no cuentan como descargas.

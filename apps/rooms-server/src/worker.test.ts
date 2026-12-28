@@ -186,6 +186,68 @@ describe('RoomObject (Durable Object de una sala)', () => {
   });
 });
 
+describe('RoomObject: avisa al censo de cuánta gente tiene (estadísticas)', () => {
+  const setup = (key: string | undefined, census?: () => Promise<Response>) => {
+    const told: unknown[] = [];
+    const state = Object.assign(new FakeState(), { id: { toString: () => 'abc' }, waitUntil: () => {} });
+    const env = {
+      POSTHOG_KEY: key,
+      CENSUS: {
+        idFromName: (n: string) => n,
+        get: () => ({ fetch: async (r: Request) => (told.push(await r.json()), census ? census() : new Response()) }),
+      },
+    };
+    return { told, state, env, room: new RoomObject(state, env) };
+  };
+  const enter = (room: RoomObject, name: string) => {
+    const ws = new FakeSocket();
+    room.accept(ws, '1');
+    room.webSocketMessage(ws, join(name));
+    return ws;
+  };
+  const settle = () => new Promise((r) => setTimeout(r));
+
+  test('al entrar y al salir alguien, y nunca con lo que se dicen', async () => {
+    const { told, room } = setup('k');
+    const samuel = enter(room, 'Samuel');
+    enter(room, 'Pablo');
+    room.webSocketMessage(samuel, JSON.stringify({ t: 'send', to: '*', ch: 'x', msg: 1 }));
+    room.webSocketError(samuel);
+    room.webSocketClose(samuel); // la misma baja, otra vez
+    await settle();
+    expect(told).toEqual([{ room: 'abc', players: 1 }, { room: 'abc', players: 2 }, { room: 'abc', players: 1 }]);
+  });
+
+  test('una conexión rechazada no cuenta ni avisa', async () => {
+    const { told, room } = setup('k');
+    const old = new FakeSocket();
+    room.accept(old, '0');
+    room.webSocketClose(old);
+    await settle();
+    expect(told).toEqual([]);
+  });
+
+  test('sin clave de PostHog no avisa: no gasta peticiones', async () => {
+    const { told, room } = setup(undefined);
+    enter(room, 'Samuel');
+    await settle();
+    expect(told).toEqual([]);
+  });
+
+  test('si el censo falla, la sala sigue igual', async () => {
+    const { room } = setup('k', () => Promise.reject(new Error('caído')));
+    expect(enter(room, 'Samuel').got).toMatchObject([{ t: 'welcome' }]);
+    await settle();
+  });
+
+  test('contesta cuánta gente hay, también tras hibernar', async () => {
+    const { room, state, env } = setup('k');
+    enter(room, 'Samuel');
+    const res = await new RoomObject(state, env).fetch(new Request('https://room/'));
+    expect(await res.json()).toEqual({ players: 1 });
+  });
+});
+
 describe('Worker', () => {
   const env = (forward: (r: Request) => Promise<Response>) => ({
     ROOMS: { idFromName: (name: string) => `id:${name}`, get: (id: unknown) => ({ fetch: (r: Request) => (gotId.push(id), forward(r)) }) },
