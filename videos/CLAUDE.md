@@ -1,6 +1,6 @@
 # Vídeos para Instagram
 
-Vídeos verticales hechos con Remotion (React). Aparte de la app: esta carpeta tiene sus propias dependencias y no está en el espacio de trabajo de pnpm, así que ni la app ni la CI las instalan. Remotion no es open source (es gratis para una persona o un equipo de hasta tres); nada suyo entra en la app.
+Vídeos verticales hechos con Remotion (React). Aparte de la app, con sus propias dependencias y fuera del espacio de trabajo de pnpm (ADR 0078): **ni la puerta ni la CI pasan sus tests ni sus tipos**; pásalos a mano. Los PR van como `chore(videos): …`.
 
 Para hacer un vídeo, usa la skill `/video`. Cómo tienen que ser está en `STYLE.md`; cuáles hay, en `CATALOG.md`.
 
@@ -28,6 +28,8 @@ Para grabar otra hay dos juegos sin ventana, con el motor de la app y en una sal
 - El nombre que sale en los textos del juego es el suyo. En la pantalla de datos de Ana sale el de la partida original: ahí se recorta.
 
 ## Órdenes
+
+Hacen falta `ffmpeg` y `ffprobe` en el PATH.
 
 ```bash
 pnpm install --ignore-workspace     # la primera vez, dentro de videos/

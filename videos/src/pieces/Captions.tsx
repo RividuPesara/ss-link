@@ -3,7 +3,7 @@ import { color, font } from '../theme.ts';
 import { phrases, type Word } from '../script.ts';
 import { at, ease } from '../words.ts';
 
-/** Los subtítulos: cada palabra entra cuando suena. `tint` da color a las palabras clave (sin puntuación). */
+/** Los subtítulos: cada palabra entra a su tiempo. `tint` da color a las palabras clave (sin puntuación). */
 export function Captions({ words, tint }: { words: readonly Word[]; tint: Readonly<Record<string, string>> }) {
   const frame = useCurrentFrame();
   const now = phrases(words).findLast((p) => frame >= at(p[0]!.start) - 3);

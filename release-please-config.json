@@ -48,7 +48,8 @@
         "tools/sound",
         "tools/sprites",
         "tools/states",
-        "tools/story"
+        "tools/story",
+        "videos"
       ]
     }
   }

@@ -15,7 +15,8 @@ mkdirSync(folder, { recursive: true });
 const input = ['-v', 'error', '-y', '-ss', from, '-t', seconds, '-i', source];
 const top = 'crop=256:192:0:0';
 const ffmpeg = (args) => {
-  const { status, stdout } = spawnSync('ffmpeg', [...input, ...args], { stdio: ['ignore', 'pipe', 'inherit'], encoding: 'utf8', maxBuffer: 2 ** 28 });
+  const { status, stdout, error } = spawnSync('ffmpeg', [...input, ...args], { stdio: ['ignore', 'pipe', 'inherit'], encoding: 'utf8', maxBuffer: 2 ** 28 });
+  if (error) console.error(`No se ha podido abrir ffmpeg: ${error.message}`);
   if (status !== 0) process.exit(status ?? 1);
   return stdout;
 };

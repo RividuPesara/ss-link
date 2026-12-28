@@ -15,3 +15,7 @@ test('tampoco lo es pasar a una escena más oscura, ni empezar o acabar en negro
   assert.deepEqual(flashes([138, 138, 40, 40, 40, 40, 40, 40]), []);
   assert.deepEqual(flashes([17, 17, 138, 138, 17]), []);
 });
+
+test('los destellos blancos de un combate no son negros: lo de en medio se queda', () => {
+  assert.deepEqual(flashes([100, 100, 230, 100, 230, 100, 230, 100, 100]), []);
+});
