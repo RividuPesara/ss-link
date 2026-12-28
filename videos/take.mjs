@@ -15,6 +15,10 @@ const folder = fileURLToPath(new URL('public/takes/', import.meta.url));
 mkdirSync(folder, { recursive: true });
 const input = ['-v', 'error', '-y', '-ss', from, '-t', seconds, '-i', source];
 const probe = spawnSync('ffprobe', ['-v', 'error', '-select_streams', 'v', '-show_entries', 'stream=width', '-of', 'csv=p=0', source], { encoding: 'utf8' });
+if (probe.status !== 0) {
+  console.error(`No se ha podido leer ${source}: ${probe.error?.message ?? probe.stderr}`);
+  process.exit(1);
+}
 const ds = Number.parseInt(probe.stdout, 10) === 256;
 const top = ds ? 'crop=256:192:0:0' : 'null';
 const ffmpeg = (args) => {
