@@ -108,7 +108,7 @@ test('la biblioteca: la partida, el idioma de la ROM y sus opciones', async () =
 
 test('la sala y el chat', () => {
   const none = () => ({ dispose() {} });
-  const room = { state: { s: 'in', code: 'K7QX2M', self: 'yo' }, peers: [], onState: none, onPeers: none, join() {}, leave() {} } as unknown as RoomView;
+  const room = { state: { s: 'in', code: 'K7QX2M', self: 'yo' }, peers: [{ id: 'p1', name: 'Ana', appVersion: '1', game: { ...sessionOf().hello, versionId: 'diamond-es', label: 'Pokémon Edición Diamante (España)' } }], onState: none, onPeers: none, join() {}, leave() {} } as unknown as RoomView;
   const at = new Date(2026, 6, 24, 9, 5);
   const chat = {
     status: 'live' as const,
@@ -122,6 +122,7 @@ test('la sala y el chat', () => {
   render(<RoomPanel room={room} appVersion="1" store={window.localStorage} locale="en" chat={<ChatPanel chat={chat} locale="en" />} />);
   expect(screen.getAllByRole('listitem').map((l) => l.textContent)).toEqual(['09:05 · Ana joined', '09:05You: hi (not sent)']);
   expect(screen.getByText('You', { selector: '.people *' })).toBeTruthy();
+  expect(screen.getByText('Pokémon Diamond (Spain)')).toBeTruthy();
   expectEnglish();
 });
 

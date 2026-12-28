@@ -52,7 +52,7 @@ test.each<[string, FriendPanelMsg]>([
 test('el dinero se escribe como en cada idioma', () => {
   const { send } = start();
   send({ ...panel(), dialog: { peer: 'p1', step: 'incoming', options, token: 't' } });
-  expect(screen.getByText('For ₽12,500 · With EXP · Single battle')).toBeTruthy();
+  expect(screen.getByText('For ₽12,500 · With Exp. Points · Single battle')).toBeTruthy();
 });
 
 test('los movimientos que puede olvidar se llaman como en la ROM', () => {

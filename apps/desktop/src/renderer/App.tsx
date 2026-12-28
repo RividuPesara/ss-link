@@ -559,7 +559,7 @@ export function App() {
               label: t.settings.tabs.look,
               content: (
                 <>
-                  <LanguageTab language={language} playing={session && session.locale} onPick={(choice) => void window.sslink.setLanguage(choice).then(setLanguage)} />
+                  <LanguageTab language={language} playing={session && session.locale} onPick={(choice) => void window.sslink.setLanguage(choice).then(setLanguage, (err) => setError(romError(err)))} />
                   <h3>{t.look.theme}</h3>
                   <ThemeTab locale={locale} theme={settings.theme} onPick={(theme) => change({ theme })} />
                   <LayoutTab locale={locale} settings={settings} onChange={change} />

@@ -4,7 +4,6 @@ export const es = {
   notNow: 'Ahora no',
   restartNow: 'Reiniciar ahora',
 
-  /** Cómo se llama cada funcionalidad, por su id: en el aviso de la columna y en Diagnóstico. */
   /** Los juegos y sus versiones, por su id: los mismos nombres que en los datos de cada motor. */
   games: {
     'soul-silver': 'Pokémon SoulSilver',
@@ -31,6 +30,7 @@ export const es = {
   },
   unverifiedVersion: (version: string) => `${version} (no verificada)`,
 
+  /** Cómo se llama cada funcionalidad, por su id: en el aviso de la columna y en Diagnóstico. */
   features: {
     'status-panel': 'Tu equipo',
     'friend-panel': 'Panel de amigos',
