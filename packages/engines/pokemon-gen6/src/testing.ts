@@ -48,10 +48,11 @@ export function editTeamXY(memory: Memory, change: (mon: TeamMonEdit, slot: numb
           view.setUint8(0x62, 10);
         },
         exp: () => view.getUint32(0x10, true),
-        veteran() {
-          view.setUint32(0x10, 60 ** 3, true);
-          view.setUint8(0xec, 60);
+        veteran(level = 60) {
+          view.setUint32(0x10, level ** 3, true);
+          view.setUint8(0xec, level);
         },
+        owner: (id) => view.setUint32(0x0c, id, true),
         become(species, item) {
           view.setUint16(0x08, species, true);
           view.setUint16(0x0a, item, true);
@@ -73,8 +74,10 @@ export interface TeamMonEdit {
   strong(move: number): void;
   /** Su experiencia. */
   exp(): number;
-  /** De nivel 60, con su experiencia: los rivales de las pruebas no le hacen subir, que rehace sus estadísticas. */
-  veteran(): void;
+  /** De nivel 60 o el que se diga, con su experiencia: los rivales de las pruebas no le hacen subir, que rehace sus estadísticas. */
+  veteran(level?: number): void;
+  /** De ese entrenador: a uno sin medallas, los de otro no le obedecen. */
+  owner(id: number): void;
   /** De otra especie, con ese objeto. */
   become(species: number, item: number): void;
 }
@@ -129,6 +132,14 @@ export function moneyXY(memory: Memory): number {
   const data = typeof at === 'number' && follow(game, at + program.gameData);
   const raw = data && bytes(game, data + program.story.blocks.misc.memory + 8, 4);
   return raw ? new DataView(raw.slice().buffer).getUint32(0, true) : 0;
+}
+
+/** Cambia el número de entrenador de la partida en marcha, y el de los suyos: dos copias de la misma pasan a ser de dos jugadores. */
+export function trainerIdXY(memory: Memory, id: number): boolean {
+  const game = gameOf(memory);
+  const at = started(game);
+  const data = typeof at === 'number' && follow(game, at + program.gameData);
+  return !!data && memory.write(game.region, data + program.story.blocks.trainer.memory + program.story.profile.trainerId, new Uint8Array(Uint32Array.of(id).buffer)) && editTeamXY(memory, (mon) => mon.owner(id));
 }
 
 /** El código de los combates está puesto en el juego y retendría el siguiente. */
@@ -209,6 +220,7 @@ export function progressXY(memory: Memory) {
     memory.write(game.region, address, Uint8Array.of(on ? was | (1 << bit) : was & ~(1 << bit)));
   };
   return {
+    flag: (id: number) => (now()[flags + (id >> 3)] & (1 << (id & 7))) !== 0,
     variable: (id: number) => now()[2 * (id - vars.first)] | (now()[2 * (id - vars.first) + 1] << 8),
     put(moment: Moment) {
       for (const bit of moment.badges ?? []) setBit(misc + badges, bit, true);

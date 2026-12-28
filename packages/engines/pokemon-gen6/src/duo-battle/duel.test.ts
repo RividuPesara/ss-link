@@ -387,6 +387,92 @@ describe('quien se une', () => {
   });
 });
 
+describe('los dos ante el mismo miembro de la Liga (ADR 0057)', () => {
+  const [MALVA, ROOM, BEATEN, CLEARED] = [269, 251, 375, 2640];
+  const SCRIPT = 0x0a90_0000;
+  const held = (frames = 2) => {
+    for (const g of [a, b]) g.challenge(MALVA, 0, { script: SCRIPT });
+    run(frames);
+  };
+  const beside = () => {
+    held();
+    const lead = a.duel.challenge()!;
+    a.duel.fightTogether();
+    b.duel.fightBeside(lead);
+    run(60);
+  };
+
+  test('el reto dice quién es, y si la partida ya la ha ganado', () => {
+    b.flag(CLEARED);
+    held(1);
+    expect(a.duel.challenge()).toEqual({ trainers: [MALVA], names: ['T269'], seat: 'league-malva' });
+    expect(b.duel.challenge()).toEqual({ trainers: [MALVA], names: ['T269'], seat: 'league-malva', cleared: true });
+  });
+
+  test('los que quedan por delante salen de la zona cargada, también en combate, y de las marcas', () => {
+    expect(a.duel.ahead()).toEqual([]);
+    a.zone(ROOM, new Uint8Array(0x20));
+    a.flag(BEATEN);
+    a.modules('DllBattle');
+    expect(a.duel.ahead()).toEqual(['league-siebold', 'league-wikstrom', 'league-drasna', 'league-diantha']);
+    a.reset();
+    expect(a.duel.ahead()).toEqual([]);
+  });
+
+  test('el compañero lucha desde su propio combate, en el puesto 2, y su guion sigue', () => {
+    beside();
+    const event = b.currentEvent;
+    expect([a.duel.phase(), b.duel.phase(), b.currentEvent]).toEqual(['fighting', 'fighting', event]);
+    expect([a, b].map((g) => [SETUP.linked, SETUP.seat].map(g.setupByte))).toEqual([[1, 0], [1, 2]]);
+    expect([a, b].map((g) => g.side(1).map((m) => m.level))).toEqual([[63, 63], [63, 63]]);
+    expect(b.heard).toEqual(a.heard);
+    a.endBattle(1);
+    b.endBattle(1, [mon({ pid: 3, level: 8, exp: 600 })]);
+    run(20);
+    expect(b.duel.outcome()).toMatchObject({ result: 'won', trainers: [MALVA], prize: 500, exp: [{ exp: 88 }] });
+    expect([b.paid, b.clean(), b.duel.phase()]).toEqual([[500], true, 'idle']);
+  });
+
+  test('al perder, es el guion de cada uno quien lleva a curarse', () => {
+    beside();
+    a.endBattle(0);
+    b.endBattle(1);
+    run(20);
+    expect([a, b].map((g) => [g.duel.outcome()?.result, g.wentHome])).toEqual([['lost', 0], ['lost', 0]]);
+  });
+
+  test.each([['antes de empezar', 3], ['a mitad', 60]])('si el retado se va %s, su combate vuelve a como estaba y lo pelea a solas', (_, frames) => {
+    held();
+    const lead = a.duel.challenge()!;
+    if (frames > 10) a.duel.fightTogether();
+    b.duel.fightBeside(lead);
+    run(frames);
+    b.duel.partnerGone();
+    for (let i = 0; i < 4; i++) b.frame();
+    expect([b.duel.outcome()?.result, b.duel.phase(), b.setupByte(SETUP.linked), b.clean()]).toEqual(['void', 'busy', 0, true]);
+    expect(b.side(1).map((m) => m.level)).toEqual([63, 63]);
+    b.endBattle(1);
+    for (let i = 0; i < 6; i++) b.frame();
+    expect(b.paid).toEqual([500]);
+  });
+
+  test('sin combate retenido, o con uno que no se puede cargar, no hace nada', () => {
+    b.duel.fightBeside({ trainers: [MALVA], names: [] });
+    expect(b.duel.phase()).toBe('idle');
+    held(1);
+    b.duel.fightBeside({ trainers: [9999], names: [], seat: 'league-malva' });
+    expect(b.duel.phase()).toBe('challenged');
+  });
+
+  test('sin poder volver atrás, cada uno pelea el suyo', () => {
+    b.canCheckpoint = false;
+    held();
+    b.duel.fightBeside(a.duel.challenge()!);
+    run(3);
+    expect([b.duel.outcome()?.result, b.duel.phase(), b.setupByte(SETUP.linked)]).toEqual(['void', 'busy', 0]);
+  });
+});
+
 describe('un estado guardado', () => {
   test('de antes de tener nuestra memoria: el combate no vale, y se vuelve a pedir', async () => {
     const other = new FakeDuo([mon({ pid: 1, level: 10 })]);

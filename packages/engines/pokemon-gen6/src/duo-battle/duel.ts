@@ -9,9 +9,10 @@ import { decodePartyPk6, type DuoBattle, type DuoChallenge, type DuoOutcome, typ
 import { type CallPlace, type GameCall, GameCaller, moduleSegment, OwnMemory } from '@ss-link/system-3ds';
 import { program } from '../game';
 import type { Field as MapField } from '../overworld/field';
-import { bytes, follow, type Game, modules, pokemon, readProgram, started } from '../readers';
+import { bytes, flagReader, follow, type Game, loadedMap, modules, pokemon, readProgram, started } from '../readers';
 import { BOSSES, extrasFor } from './difficulty';
 import { type DuoCode, findDuoCode, oneFoePieces, PATCH_SIZE } from './functions';
+import { aheadOf, CLEARED, seatOf } from './league';
 import { BOX_SIZE, boxAt, buildProgram, EVENT, type Field, isJump, NEW_MON, OWN, PATIENCE, PHASE, PLACES, type Program, QUEUE, SETUP } from './program';
 import type { Trainers } from './trainers';
 import { endPacket, fillIn, helloPacket, isOrder, isSafe, OURS, readOut, readSync, SCENE_SIZE, syncPacket, targetOf } from './wire';
@@ -180,6 +181,18 @@ export class Duel implements DuoBattle {
 
   fightTogether(settings?: DuoSettings, partnerLevel?: number): void {
     if (this.state === 'challenged' && this.held()) this.begin('fighting', 0, this.asChallenged(settings, partnerLevel));
+  }
+
+  /** Los dos ante el mismo miembro de la Liga (ADR 0057): decide el juego de la pareja, y este lucha desde su propio combate. */
+  fightBeside(lead: DuoChallenge): void {
+    if (this.state !== 'challenged' || !this.held() || !this.canLoad(lead)) return;
+    this.current = lead;
+    this.begin('joining', 1, this.asBeside());
+  }
+
+  ahead(): string[] {
+    const [map, flag] = [loadedMap(this.game), flagReader(this.game)];
+    return map !== null && flag ? aheadOf(map, flag) : [];
   }
 
   join(challenge: DuoChallenge): void {
@@ -380,7 +393,9 @@ export class Duel implements DuoBattle {
     const setup = event + EVENT.setup;
     const trainers = this.trainersOf(setup);
     const usual = this.u8(setup + SETUP.foe) === TRAINER && this.u8(setup + SETUP.rule) <= DOUBLE && this.u8(event + EVENT.canLose) === 0 && !(this.u32(setup + SETUP.marks) & CAN_LOSE);
-    const challenge = { trainers: trainers.map(({ id }) => id), names: trainers.map(({ name }) => name) };
+    const seat = seatOf(trainers.map(({ id }) => id));
+    const shared = seat && { seat, ...(flagReader(this.game)?.(CLEARED) ? { cleared: true } : {}) };
+    const challenge: DuoChallenge = { trainers: trainers.map(({ id }) => id), names: trainers.map(({ name }) => name), ...shared };
     if (!usual || !this.canLoad(challenge)) return void this.box('phase', PHASE.alone);
     this.event = event;
     this.current = challenge;
@@ -476,6 +491,18 @@ export class Duel implements DuoBattle {
 
   private *asPartner(): Script {
     yield* this.takeMap();
+    yield* this.follows();
+  }
+
+  /** El compañero que también esperaba ante ese miembro de la Liga: su propio combate, y su guion sigue con lo que pase. */
+  private *asBeside(): Script {
+    this.wayBack = this.game.memory.checkpoint();
+    if (!this.wayBack) throw new GaveUp();
+    yield* this.follows();
+  }
+
+  /** El combate retenido del compañero pasa a ser el del retado. */
+  private *follows(): Script {
     this.state = 'fighting';
     yield; // quien lleva los paquetes lo ve ahora, y prepara por dónde mandarlos
     this.outbox.push(helloPacket(1, new Uint8Array(SCENE_SIZE)));

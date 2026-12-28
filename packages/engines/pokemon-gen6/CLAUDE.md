@@ -50,7 +50,8 @@ Motor Pokémon (6.ª generación): X e Y (capa `engine`: depende de `core`, `fam
   - Lo que se puede megaevolucionar lo dice el bit 0 de `+0x14A` de los datos del entrenador, no el Mega-Aro.
   - **Dificultad** (`difficulty.ts`, ADR 0047): los jefes y de quién salen sus Pokémon de más; los líderes, del Castillo de Batalla. `grow` crea con la función del juego (`NEW_MON`, los datos que rellena el cargador de entrenadores, `0x4289F8`) y `raise` sube con otra; las dos, en el juego del retado. Lo que un entrenador paga es `TRAINER_AT.pays` × 4 × el nivel de su último Pokémon, y al acabar se multiplica por `SETUP.prizeTimes`, en coma flotante.
   - A solas contra dos entrenadores, `BATTLE` solo lee al primero: sin arreglar.
-  - No se declaran los salvajes ni la Liga: faltan (#455 y la parte 4 de #454). Sin comprobar: otras ROMs que las europeas 1.0.
+  - **La Liga** (`league.ts`, ADR 0057): los cinco miembros, sus marcas y sus mapas, de los guiones. El compañero que también esperaba ante el mismo (`asBeside`) convierte su propio combate, en el puesto 2, y su guion hace lo demás. A AZ, en el desfile, cada uno lo pelea a solas: su combate no pasa por el evento que se retiene (visto en los dos juegos).
+  - No se declaran los salvajes: faltan (#455). Sin comprobar: otras ROMs que las europeas 1.0.
 - `INSTANT_TEXT` (`instant-text.ts`, ADR 0068): dos órdenes del programa, buscadas en la memoria la primera vez (son cuatro megas). Vale para los bocadillos, los menús y los combates; los carteles ya salían de golpe.
 - `WIDE_VIEW` no se da: la pantalla ya es ancha (ADR 0064).
 - `script.ts`: abre los guiones, que son programas de Pawn (AMX) con las celdas comprimidas: funciones, llamadas con sus datos y qué funciones corre cada número de guion. No los ejecuta. Lo que un guion pide al juego va por un número (`NATIVE`) sin nombre en la ROM. Lo que es solo de X o de Y va detrás de preguntar por el juego: `GameVersion.number`.

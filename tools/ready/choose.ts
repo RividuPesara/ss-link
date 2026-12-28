@@ -61,7 +61,7 @@ const RULES: Rule[] = [
   { files: /^(tools\/n3ds\/exp\.|packages\/engines\/pokemon-gen6\/src\/exp\/)/, tests: [...on(Y, 'reparto-xy', 'tope-xy'), ...on(X, 'reparto-xy', 'tope-xy')] },
   { files: /^(tools\/n3ds\/aids|packages\/engines\/pokemon-gen6\/src\/(party-care|repel|instant-text))\./, tests: [...on(Y, 'aids-xy'), ...on(X, 'aids-xy')] },
 
-  { files: /^(tools\/duo-battle\/xy|packages\/engines\/pokemon-gen6\/src\/duo-battle\/)/, tests: [...on(Y, 'pareja-xy', 'pareja-mas-xy', 'pareja-historia-xy', 'dificultad-xy'), ...on(X, 'pareja-xy', 'pareja-mas-xy', 'pareja-historia-xy', 'dificultad-xy')] },
+  { files: /^(tools\/duo-battle\/xy|packages\/engines\/pokemon-gen6\/src\/duo-battle\/)/, tests: [...on(Y, 'pareja-xy', 'pareja-mas-xy', 'pareja-historia-xy', 'dificultad-xy', 'liga-xy', 'sala-liga-xy'), ...on(X, 'pareja-xy', 'pareja-mas-xy', 'pareja-historia-xy', 'dificultad-xy', 'liga-xy', 'sala-liga-xy')] },
 
   { files: /^tools\/story\/xy-scenes\./, look: LOOK.scenes },
   { files: /^(tools\/story\/xy|packages\/engines\/pokemon-gen6\/src\/story\/.*)\./, tests: [...on(Y, 'story-xy'), ...on(X, 'story-xy')], look: LOOK.scenes },

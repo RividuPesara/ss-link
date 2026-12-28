@@ -41,10 +41,11 @@ const withMove = (raw: Uint8Array, move: number) => editPartyPk6(raw, (d) => d.s
 const team = (trainerClass: number, ...mons: [species: number, level: number][]): TrainerTeam => ({ trainerClass, moves: false, mons: mons.map(([species, level]) => ({ species, level, form: 0 })) });
 /**
  * El 1 lleva uno solo; el 2, tres; el 3 y el 4, dos; el 5, de la clase del 1, tiene uno que prestarle. El 573, el 438 y el 324
- * son los de Beni, un jefe: del último, a este le tocan dos.
+ * son los de Beni, un jefe: del último, a este le tocan dos. El 269 es Malva, del Alto Mando.
  */
 const TEAMS: (TrainerTeam | null)[] = Object.assign([null, team(1, [504, 10]), team(2, [504, 11], [505, 12], [506, 13]), team(3, [504, 9], [505, 9]), team(3, [504, 8], [505, 8]), team(1, [519, 10])], {
   573: { ...team(4, [341, 7]), moves: true }, 438: team(4, [341, 16]), 324: team(4, [663, 48], [407, 49], [342, 52]),
+  269: team(5, [668, 63], [324, 63]),
 });
 /** Los movimientos: los propios de un entrenador, los de su nivel al nacer, y los de su nivel cuando se le vuelven a poner. */
 export const MOVES = { own: 1, born: 2, relearned: 3 };

@@ -42,6 +42,14 @@ export function readLanguage(game: Game): number | null {
   return language && language in archives.messages ? language : null;
 }
 
+/** El mapa de la zona cargada, que también se sabe en un combate, o null. */
+export function loadedMap(game: Game): number | null {
+  const at = started(game);
+  const zone = typeof at === 'number' && follow(game, at + program.zone.at);
+  const map = zone && bytes(game, zone + program.zone.map, 2);
+  return map ? map[0] | (map[1] << 8) : null;
+}
+
 /** Si una marca de la partida está puesta, o null si no se pueden leer. */
 export function flagReader(game: Game): ((flag: number) => boolean) | null {
   const { at, count } = mapItems.flags;

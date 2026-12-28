@@ -27,7 +27,7 @@ export function openApp(ctx: { ports: PortRegistry; events: EventBus<CoreEvents>
   const client = new RoomClient({ serverUrl: url, appVersion: '0.0.0', locale: 'es' });
   const sentAt: number[] = [];
   let packets = 0;
-  const hello: PeerHello = { systemId: 'nds', familyId: 'pokemon', engineId: ctx.match?.engineId ?? null, versionId: ctx.match?.versionId ?? null, label, familyWire: 1, features: ['friend-panel', ...(onMap ? ['friends-on-map'] : [])] };
+  const hello: PeerHello = { systemId: ctx.rom.systemId, familyId: 'pokemon', engineId: ctx.match?.engineId ?? null, versionId: ctx.match?.versionId ?? null, label, familyWire: 1, features: ['friend-panel', ...(onMap ? ['friends-on-map'] : [])] };
   client.setGame(hello);
   ctx.ports.set(NETWORK, {
     peers: () => client.peers,
