@@ -17,6 +17,7 @@ export function DebugTab({ info, locale }: { info: DebugLine[]; locale: Locale }
   };
   return (
     <>
+      <p className="muted">{t.usage}</p>
       <p className="muted">{t.hint}</p>
       <dl className="debug">
         {info.map(([name, value]) => (
@@ -34,7 +35,6 @@ export function DebugTab({ info, locale }: { info: DebugLine[]; locale: Locale }
           {t.copy}
         </button>
       </div>
-      <p className="muted">{t.usage}</p>
     </>
   );
 }
