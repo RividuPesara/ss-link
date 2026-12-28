@@ -16,10 +16,11 @@ const TOOLS: Record<string, (rom: string, sav: string, out: string) => [cli: str
   // En dos partes, para que corran a la vez.
   'reparto-xy': (rom, sav, out) => ['n3ds/exp.ts', rom, sav, out, '--casos=reparto'],
   'tope-xy': (rom, sav, out) => ['n3ds/exp.ts', rom, sav, out, '--casos=tope'],
-  // Los combates en pareja, con el mismo juego en los dos lados. En tres partes, para que corran a la vez.
+  // Los combates en pareja, con el mismo juego en los dos lados. En partes, para que corran a la vez.
   'pareja-xy': (rom, sav, out) => ['duo-battle/xy.ts', rom, sav, out, '--casos=ganar,perder,uno-prestado,se-va-b'],
   'pareja-mas-xy': (rom, sav, out) => ['duo-battle/xy.ts', rom, sav, out, '--casos=relevo,uno,mega'],
   'pareja-historia-xy': (rom, sav, out) => ['duo-battle/xy.ts', rom, sav, out, '--casos=solo,se-va-a,acompanante,escena'],
+  'dificultad-xy': (rom, sav, out) => ['duo-battle/xy.ts', rom, sav, out, '--casos=jefe-hard,lider-harder,solo-hard,solo-niveles'],
   names: (rom) => ['names/cli.ts', rom],
   overworld: (rom, sav) => ['overworld/cli.ts', rom, sav, '--dialogo', '--interaccion'],
   'overworld-xy': (rom, sav, out) => ['overworld/cli.ts', rom, sav, out],

@@ -159,7 +159,7 @@ pnpm --filter @ss-link/tools exp-xy -- "ruta/a/la.rom.3ds" copia-de-main salida 
 `tools/duo-battle/xy.ts` abre dos juegos, cada uno en su proceso, con el motor de la app, y lleva los paquetes de uno a otro (ADR 0038). El primero es quien reta. Prepara los equipos en la memoria, crea el combate con la función del juego y comprueba el resultado, lo que cobra y gana cada uno, dónde acaba y que se puede guardar, con la lista de lo que cambia en la partida. Las partidas tienen que estar en la hierba de la Ruta 2, con el mapa libre. Con una sola ROM, los dos lados llevan el mismo juego. Cada caso tarda medio minuto, y se pueden correr varios a la vez en procesos distintos.
 
 ```bash
-pnpm --filter @ss-link/tools duo-xy -- "rom X.3ds" copia-de-main ["rom Y.3ds" otra-copia] salida [--casos=ganar,perder,relevo,uno,uno-prestado,solo,se-va-a,se-va-b,acompanante,mega,escena]
+pnpm --filter @ss-link/tools duo-xy -- "rom X.3ds" copia-de-main ["rom Y.3ds" otra-copia] salida [--casos=ganar,perder,relevo,uno,uno-prestado,solo,se-va-a,se-va-b,acompanante,mega,escena,jefe-hard,lider-harder,niveles,solo-hard,solo-niveles]
 ```
 
 ## Comprobar la partida guardada

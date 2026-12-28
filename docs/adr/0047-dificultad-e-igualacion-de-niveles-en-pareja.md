@@ -42,6 +42,12 @@ En Blanco y Negro la regla es la misma (`games/bw/difficulty.ts`): ganan Pokémo
 los líderes, Ghechis, Mirto y Cintia solo tienen un equipo. Reshiram y Zekrom nunca salen de más. El premio de antes de subir lo
 manda el juego del compañero, que no sube a los rivales (`OURS.prize`).
 
+En X e Y (`duo-battle/difficulty.ts` de `pokemon-gen6`), además del rival, los amigos y el Team Flare, ganan Pokémon Corelia, Amaro
+y Lem, de los equipos que llevan en el Castillo de Batalla. Los demás líderes, el Alto Mando y Dianta llevan allí las mismas
+especies: solo se ajustan sus niveles. Los rivales los sube el juego del retado, que es el que manda los equipos al otro. El
+premio no viaja: cada juego calcula el suyo, y al del retado se le baja lo que lo multiplica (`SETUP.prizeTimes`) para que
+quede el de antes de subir.
+
 ### A solas (#119)
 
 Los mismos ajustes valen para los combates de entrenador que acaban a solas, con o sin pareja. `DUO_BATTLE` tiene el
@@ -51,7 +57,7 @@ sea null), el motor retiene los combates de entrenador también sin pareja, y `f
 aplica antes de soltarlo. Así, todo camino que acaba a solas (la pareja dice que no, no contesta, está ocupada o no hay
 pareja) recibe la dificultad sin tocarlo.
 
-En HG/SS, Platino, Diamante, Blanco y Negro, `asAlone` amplía en la copia reversible del combate (hasta 6 con un entrenador, 3 por equipo con dos) y sube
+En HG/SS, Platino, Diamante, Blanco y Negro, X e Y, `asAlone` amplía en la copia reversible del combate (hasta 6 con un entrenador, 3 por equipo con dos) y sube
 los niveles al más alto del equipo, sin huevos, más el desfase. No reparte ni conecta. Ante un fallo, el combate vuelve a
 como estaba y se pelea como en el juego. Los combates con acompañante, los salvajes y la Torre Batalla quedan como en el
 juego. El premio lo calcula el juego con el nivel del último Pokémon del entrenador, así que a solas se gana más: se

@@ -134,11 +134,11 @@ What works:
 - Playing the story as partners, X and Y together (see «Playing the story as partners» below).
 - Experience for the rest of the team (see above) and the level cap: with all eight badges, up to Diantha's level.
 - Trainer battles with a partner, X and Y together (see «Battles with your partner» below).
+- You can choose the difficulty and the level of your opponents, with a partner or alone. Extra Pokémon go to your rival, your friends, Team Flare's admins and Lysandre, and to Korrina, Ramos and Clemont, who get theirs from their Battle Chateau teams. The other bosses, the Elite Four and Diantha included, always use the same species, so only their levels are adjusted.
 
 What doesn't yet:
 
 - Battling against each other, and wild Pokémon or the Pokémon League together.
-- Difficulty.
 - Music at its own pace: when you speed up the game, the sound speeds up too.
 
 Widescreen isn't needed here: the 3DS's top screen is already wide.

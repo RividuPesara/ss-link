@@ -1,11 +1,11 @@
 // Uno de los dos juegos de xy.ts, en su propio proceso (ADR 0005). Usa el motor tal como la app: la capacidad DUO_BATTLE.
 import { isUnavailable } from '@ss-link/core';
-import { BATTLE, type BattleSide, DUO_BATTLE, type DuoChallenge, type DuoOutcome, type DuoPacket, type DuoPhase, EXP_SHARE, REPEL } from '@ss-link/family-pokemon';
+import { BATTLE, type BattleSide, DUO_BATTLE, type DuoChallenge, type DuoOutcome, type DuoPacket, type DuoPhase, type DuoSettings, EXP_SHARE, REPEL } from '@ss-link/family-pokemon';
 import { n3dsSystem, programTails } from '@ss-link/system-3ds';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { allowMegaXY, challengeXY, compareSaves, editTeamXY, fillTeamXY, moneyXY, progressXY, scenesXY, weakenFoesXY } from '../engines';
+import { allowMegaXY, challengeXY, compareSaves, duoReadyXY, editTeamXY, fillTeamXY, moneyXY, progressXY, scenesXY, weakenFoesXY } from '../engines';
 import { inputState } from '../headless/input';
 import { png } from '../headless/png';
 import { closeGame, play } from '../n3ds/play';
@@ -14,13 +14,15 @@ import { closeGame, play } from '../n3ds/play';
 export type Team = 'strong' | 'tackle' | 'one-weak' | 'lone' | 'mega';
 export type WirePacket = [from: number, type: number, data: string];
 export type Order =
-  | { op: 'boot'; team: Team; size: number; share?: number }
+  | { op: 'boot'; team: Team; size: number; share?: number; veteran?: boolean }
   | { op: 'expect'; partner: boolean }
   | { op: 'challenge'; trainers: number[]; ally?: number }
   /** Va a un mapa y pisa la casilla de un guion, con la historia en ese momento. */
   | { op: 'scene'; map: number; tile: number; vars: [number, number][] }
   | { op: 'step'; frames: number; keys: string[]; tap?: [number, number]; packets: WirePacket[] }
-  | { op: 'together' } | { op: 'alone' } | { op: 'gone' } | { op: 'weaken' }
+  /** Los ajustes de los combates a solas (ADR 0047), y el nivel de este jugador. */
+  | { op: 'solo'; settings: DuoSettings } | { op: 'level' }
+  | { op: 'together'; settings?: DuoSettings; level?: number } | { op: 'alone' } | { op: 'gone' } | { op: 'weaken' }
   | { op: 'join'; challenge: DuoChallenge }
   | { op: 'state' }
   | { op: 'saveState' } | { op: 'loadState' }
@@ -33,8 +35,8 @@ export interface Step {
   challenge: DuoChallenge | null;
   outcome: DuoOutcome | null;
   busy: boolean;
-  /** Lo que lee `BATTLE`: especie, forma y PS de cada uno. */
-  battle: { mine: string; foes: string[] } | null;
+  /** Lo que lee `BATTLE`: especie, forma y PS de cada uno; y de los rivales, especie, nivel y movimientos. */
+  battle: { mine: string; foes: string[]; foeLevels: string[] } | null;
 }
 export interface State {
   team: { species: number; level: number; hp: number; maxHp: number; exp: number }[];
@@ -75,12 +77,23 @@ async function main() {
   };
   const at = () => position() ?? { mapId: -1, x: 0, y: 0 };
 
+  /** Espera a que haya leído la ROM, buscado las funciones y puesto su código en la memoria que le da la consola. */
+  const ready = async () => {
+    for (let i = 0; i < 300 && !duoReadyXY(emu); i++) {
+      await new Promise((r) => setTimeout(r, 100));
+      await run(4);
+    }
+    if (!duoReadyXY(emu)) return 'no ha puesto su código en el juego';
+    return duel.available();
+  };
+
   const obey = async (o: Order): Promise<unknown> => {
     switch (o.op) {
       case 'boot': {
         fillTeamXY(emu, o.size);
         editTeamXY(emu, (mon, i) => {
           if (o.team === 'mega' && i === 0) mon.become(LUCARIO, LUCARIONITE);
+          if (o.veteran) mon.veteran();
           if (o.team === 'one-weak') mon.hurt();
           else mon.strong(MOVES[o.team]);
           if (i > 0 && (o.team === 'one-weak' || o.team === 'lone')) mon.faint();
@@ -93,10 +106,7 @@ async function main() {
       }
       case 'expect':
         duel.expect(o.partner);
-        // Lee la ROM, pide su memoria a la consola y busca las funciones.
-        await new Promise((r) => setTimeout(r, 1000));
-        await run(60);
-        return duel.available();
+        return ready();
       case 'challenge': return challengeXY(emu, end, o.trainers, run, o.ally);
       case 'scene': {
         const repel = cap.get(REPEL);
@@ -141,11 +151,15 @@ async function main() {
         await run(o.frames);
         const fight = isUnavailable(battle) ? battle : battle.read();
         const side = (s?: BattleSide) => s ? s.mons.map((m) => `${m.species}${m.form ? `-${m.form}` : ''} ${m.hp}`).join(', ') : '';
-        const now = { out: out.splice(0), phase: duel.phase(), challenge: duel.challenge(), outcome, busy: scenes.busy(), battle: isUnavailable(fight) ? null : { mine: side(fight.player), foes: fight.foes.map(side) } } satisfies Step;
+        const now = { out: out.splice(0), phase: duel.phase(), challenge: duel.challenge(), outcome, busy: scenes.busy(), battle: isUnavailable(fight) ? null : { mine: side(fight.player), foes: fight.foes.map(side), foeLevels: fight.foes.map((f) => f.mons.map((m) => `${m.species} ${m.level} ${m.moves.map(({ id }) => id).join('.')}`).join(', ')) } } satisfies Step;
         outcome = null;
         return now;
       }
-      case 'together': return duel.fightTogether();
+      case 'solo':
+        duel.soloSettings!(o.settings);
+        return ready();
+      case 'level': return duel.fighterLevel!();
+      case 'together': return duel.fightTogether(o.settings, o.level);
       case 'alone': return duel.fightAlone();
       case 'gone': return duel.partnerGone();
       case 'join': return duel.join(o.challenge);

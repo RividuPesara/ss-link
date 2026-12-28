@@ -3,7 +3,7 @@ import type { Memory } from '@ss-link/core';
 import { crc16, editPartyPk6 } from '@ss-link/family-pokemon';
 import { GameCaller, moduleSegment } from '@ss-link/system-3ds';
 import { findDuoCode } from './duo-battle/functions';
-import { PLACES } from './duo-battle/program';
+import { boxAt, PLACES } from './duo-battle/program';
 import { program, saveFile, streets, trashCans } from './game';
 import { wildPart } from './map-file';
 import { type MapCharacter, readField } from './overworld/field';
@@ -48,6 +48,10 @@ export function editTeamXY(memory: Memory, change: (mon: TeamMonEdit, slot: numb
           view.setUint8(0x62, 10);
         },
         exp: () => view.getUint32(0x10, true),
+        veteran() {
+          view.setUint32(0x10, 60 ** 3, true);
+          view.setUint8(0xec, 60);
+        },
         become(species, item) {
           view.setUint16(0x08, species, true);
           view.setUint16(0x0a, item, true);
@@ -69,6 +73,8 @@ export interface TeamMonEdit {
   strong(move: number): void;
   /** Su experiencia. */
   exp(): number;
+  /** De nivel 60, con su experiencia: los rivales de las pruebas no le hacen subir, que rehace sus estadísticas. */
+  veteran(): void;
   /** De otra especie, con ese objeto. */
   become(species: number, item: number): void;
 }
@@ -124,6 +130,9 @@ export function moneyXY(memory: Memory): number {
   const raw = data && bytes(game, data + program.story.blocks.misc.memory + 8, 4);
   return raw ? new DataView(raw.slice().buffer).getUint32(0, true) : 0;
 }
+
+/** El código de los combates está puesto en el juego y retendría el siguiente. */
+export const duoReadyXY = (memory: Memory): boolean => bytes(gameOf(memory), boxAt('armed'), 1)?.[0] === 1;
 
 /**
  * Un combate contra entrenadores, como los que abre el guion de un mapa, sin tener que ir hasta ellos. Con el mapa libre y los
