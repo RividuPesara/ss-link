@@ -248,6 +248,21 @@ describe('RoomObject: avisa al censo de cuánta gente tiene (estadísticas)', ()
     await settle();
   });
 
+  test('si ni siquiera se puede pedir el enlace con el censo, la sala sigue igual', async () => {
+    const room = new RoomObject(Object.assign(new FakeState(), { id: { toString: () => 'abc' } }), { POSTHOG_KEY: 'k' });
+    expect(enter(room, 'Samuel').got).toMatchObject([{ t: 'welcome' }]);
+    await settle();
+  });
+
+  test('tras un fallo pide otro enlace: el de antes puede haberse roto', async () => {
+    const { stubs, room } = setup('k', () => Promise.reject(new Error('caído')));
+    enter(room, 'Samuel');
+    await settle();
+    enter(room, 'Pablo');
+    await settle();
+    expect(stubs).toEqual(['all', 'all']);
+  });
+
   test('contesta cuánta gente hay, también tras hibernar', async () => {
     const { room, state, env } = setup('k');
     enter(room, 'Samuel');

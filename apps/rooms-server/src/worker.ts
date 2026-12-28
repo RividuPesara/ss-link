@@ -118,8 +118,9 @@ export class RoomObject {
   /** Para las estadísticas (stats.ts): la sala no espera a que llegue ni le importa si falla. */
   private tellPlayers(): void {
     if (!this.env.POSTHOG_KEY || !this.state.id) return;
-    this.census ??= census(this.env);
-    const told = tellCensus(this.census, this.state.id.toString(), this.players()).catch(() => void (this.census = null));
+    const room = this.state.id.toString();
+    const tell = async () => tellCensus((this.census ??= census(this.env)), room, this.players());
+    const told = tell().catch(() => void (this.census = null));
     this.state.waitUntil?.(told);
   }
 

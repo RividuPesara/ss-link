@@ -88,8 +88,8 @@ describe('CensusObject (cuánta gente hay en todas las salas)', () => {
     const asked: string[] = [];
     const counts = Object.fromEntries(Array.from({ length: 41 }, (_, i) => [`r${i}`, 1]));
     const census = new CensusObject(fakeState().state, rooms(counts, asked));
-    for (let i = 40; i >= 0; i--) {
-      vi.setSystemTime(40 - i); // r40 es la más antigua, y r0 la última
+    for (let i = 0; i <= 40; i++) {
+      vi.setSystemTime(40 - i); // r0 es la que ha avisado más tarde, aunque sea la primera de la lista
       await report(census, `r${i}`, 1);
     }
     vi.setSystemTime(2 * HOUR);
