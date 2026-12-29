@@ -9,7 +9,7 @@ export const resolve = (...p: string[]) => {
   for (const s of clean(full).split('/')) if (s === '..') out.pop(); else if (s !== '.') out.push(s);
   return out.join('/');
 };
-export const relative = (from: string, to: string) => (to === from ? '' : to.startsWith(`${from}/`) ? to.slice(from.length + 1) : `../${to}`);
+export const relative = (from: string, to: string) => (to === from ? '' : to.startsWith(`${from}/`) ? to.slice(from.length + 1) : ['..', to].join('/'));
 export const existsSync = (p: string) => native.size(p) !== undefined;
 export const readFileSync = (p: string) => native.readAt(p, 0, native.size(p)!);
 export const readFile = async (p: string) => readFileSync(p);

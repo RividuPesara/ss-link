@@ -1,7 +1,7 @@
 // PROTOTIPO: arranca el motor sin ventana, le pide 3 s de refrescos a 60 Hz y cuenta lo que contesta.
 import { spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
-const { WebSocket } = createRequire(new URL('../../rooms-server/package.json', import.meta.url))('ws');
+const { WebSocket } = createRequire(import.meta.url)('ws');
 const [exe, ...args] = process.argv.slice(2);
 const p = spawn(exe, args, { stdio: ['pipe', 'pipe', 'inherit'] });
 p.on('exit', (c) => console.log('salida del motor:', c));

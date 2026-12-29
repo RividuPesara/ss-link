@@ -141,6 +141,9 @@ importers:
       vitest:
         specifier: ^5.1.2
         version: 5.1.2(@types/node@26.6.11)(jsdom@29.1.1)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(tsx@4.23.15))
+      ws:
+        specifier: ^8.23.2
+        version: 8.23.2
 
   apps/rooms-server:
     dependencies:

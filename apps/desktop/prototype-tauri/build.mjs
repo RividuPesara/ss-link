@@ -10,7 +10,7 @@ import { buildApp } from '../build.mjs';
 
 const here = fileURLToPath(new URL('.', import.meta.url));
 const at = (...p) => join(here, ...p);
-const ws = dirname(createRequire(at('../../rooms-server/package.json')).resolve('ws/package.json'));
+const ws = dirname(createRequire(import.meta.url).resolve('ws/package.json'));
 const common = { bundle: true, logLevel: 'warning', absWorkingDir: here, define: { __PRODUCT__: 'null' }, minifyWhitespace: true };
 const node = { ...common, platform: 'node', format: 'cjs', external: ['electron', 'koffi'], alias: { ws } };
 

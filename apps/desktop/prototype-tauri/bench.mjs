@@ -8,7 +8,7 @@ import { basename, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 
-const { WebSocketServer } = createRequire(new URL('../../rooms-server/package.json', import.meta.url))('ws');
+const { WebSocketServer } = createRequire(import.meta.url)('ws');
 const here = fileURLToPath(new URL('.', import.meta.url));
 const [rom, cores, bun, temp, rounds = '5'] = process.argv.slice(2);
 const only = process.env.ONLY?.split(';');
