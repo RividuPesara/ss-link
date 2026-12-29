@@ -12,6 +12,7 @@ export function scrub(message: string, user: string): string {
     .replace(/\b(saves|states)[\\/].*/g, '$1/<archivo>')
     .replace(/[^\n:«"'(<]*\.(?:nds|3ds|cci|cxi|cia|gba|sav|state)\b/gi, '<archivo>');
   // Windows no distingue mayúsculas en el usuario.
-  const name = new RegExp(user.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi');
+  const escaped = user.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const name = new RegExp(`(?<![\\p{L}\\p{N}])${escaped}(?![\\p{L}\\p{N}])`, 'giu');
   return (user.length >= 3 ? clean.replace(name, '<usuario>') : clean).slice(0, MAX);
 }
