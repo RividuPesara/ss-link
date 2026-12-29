@@ -5,6 +5,7 @@ import { dirname, join } from 'node:path';
 import { Script } from 'node:vm';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import { buildSite } from '../build.mjs';
+import { DOCS } from '../docs.mjs';
 
 /** La página en inglés, que es la portada, y la que está en español. */
 const PAGES = ['index.html', 'es/index.html'];
@@ -34,7 +35,14 @@ describe('sin lo que sale del juego (no está en git)', () => {
 
   test('/discord lleva a la invitación, y se puede cambiar: el navegador no se la aprende', () => {
     const { redirects } = JSON.parse(text('vercel.json'));
-    expect(redirects).toEqual([{ source: '/discord', destination: expect.stringMatching(/^https:\/\/discord\.gg\/\w+$/), permanent: false }]);
+    expect(redirects.filter((r) => r.source === '/discord')).toEqual([{ source: '/discord', destination: expect.stringMatching(/^https:\/\/discord\.gg\/\w+$/), permanent: false }]);
+  });
+
+  test('cada carpeta escrita sin la barra final lleva a la que la tiene: sin ella, los enlaces de la página se romperían', () => {
+    const { redirects, trailingSlash } = JSON.parse(text('vercel.json'));
+    const folders = ['es', ...DOCS.map((d) => dirname(d.out))].map((folder) => ({ source: `/${folder}`, destination: `/${folder}/`, permanent: false }));
+    expect(redirects.filter((r) => r.source !== '/discord')).toEqual(folders);
+    expect(trailingSlash).toBeUndefined(); // lo haría de una vez, pero llevaría /discord a /discord/, que no existe
   });
 
   test('las letras van con su licencia', () => {
