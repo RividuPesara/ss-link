@@ -141,7 +141,7 @@ pnpm ready --only IPGS:tope,CPUS:sala     # solo esas pruebas con el juego, sin 
 
 ## Comprobar Pokémon Esmeralda
 
-`tools/emerald` juega sola desde una partida nueva hasta la Ruta 102, sin ventana: elige a Torchic, gana al rival y consigue la Pokédex. Por el camino compara lo que lee el motor (equipo, posición y Pokédex) con la memoria del juego. La posición la mira en todos los fotogramas: si alguna vez se leyera el bloque de la partida mientras el juego lo cambia de sitio, saldría un salto. Tarda alrededor de un minuto.
+`tools/emerald` juega sola desde una partida nueva hasta la Ruta 102, sin ventana: elige a Torchic, gana al rival y consigue la Pokédex. Compara con la memoria del juego la posición que lee el motor, y comprueba que en el equipo esté Torchic, que la Pokédex lo dé por visto y capturado, y que los `usedAt` de los datos sean los de esa ROM. La posición la mira en todos los fotogramas: si alguna vez se leyera el bloque de la partida mientras el juego lo cambia de sitio, saldría un salto. Tarda alrededor de un minuto.
 
 ```bash
 pnpm --filter @ss-link/tools emerald -- "ruta/a/la.rom.gba" salida

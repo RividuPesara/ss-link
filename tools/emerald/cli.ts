@@ -1,5 +1,6 @@
 // Juega Pokémon Esmeralda desde una partida nueva hasta la Ruta 102, sin ventana y solo, y comprueba lo que lee el motor: el
-// equipo, la Pokédex y, en todos los fotogramas, la posición, contra lo que hay en la memoria del juego. Por el camino deja
+// equipo y la Pokédex (que esté Torchic) y la posición, contra la memoria del juego y sin saltos en ningún fotograma. También,
+// que los datos con los que se confirma una ROM modificada (`usedAt`) son los de esta. Por el camino deja
 // tres partidas de prueba: `inicial.sav` (recién elegido el inicial), `hierba.sav` y `entrenador.sav` (sin que la haya visto).
 // Uso (desde la raíz): pnpm --filter @ss-link/tools emerald -- <rom> <carpeta-salida>
 // Las capturas `ficha-*.png` son para comparar a ojo lo que se imprime con lo que enseña el juego.
@@ -7,7 +8,7 @@ import { openEmulator } from '@ss-link/adapter-libretro-desktop';
 import { identifyRom, isUnavailable, type Key, MEMORY, PortRegistry, ROM, startSession, type Unavailable, type VideoFrame } from '@ss-link/core';
 import { abilityName, moveName, natureInfo, PARTY, type PartyMon, POKEDEX, POSITION, speciesName } from '@ss-link/family-pokemon';
 import { gbaSystem } from '@ss-link/system-gba';
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { romFile } from '../../apps/desktop/src/engine/rom-file';
@@ -48,9 +49,19 @@ const describe = (m: PartyMon) =>
 async function main() {
   mkdirSync(outDir, { recursive: true });
   const work = mkdtempSync(join(tmpdir(), 'ss-esmeralda-'));
+  process.on('exit', () => {
+    try {
+      rmSync(work, { recursive: true, force: true });
+    } catch {
+      // El núcleo puede tener aún algo abierto.
+    }
+  });
   const rom = romFile(romPath);
   const id = await identifyRom(rom, romPath, plugins);
   if (id?.match?.level !== 'exact') throw new Error('No es una versión conocida de Pokémon Esmeralda');
+  const { match } = id;
+  // Con la huella exacta, `identifyRom` no lo pregunta.
+  check('el programa no nombra las direcciones donde dicen los datos (usedAt)', (await plugins.engines.find((e) => e.id === match.engineId)?.confirm?.(match, rom)) === true);
   console.log(`${id.match.label} (${id.match.level})`);
 
   const emu = openEmulator(gbaSystem, resolve(__dirname, '..', '..', 'cores'), { system: work, save: work });

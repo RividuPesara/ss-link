@@ -23,6 +23,7 @@ export interface GameVersion extends Record<Address, number> {
   sha1: string;
   gameId: string;
   gameCode: string;
+  language: string;
   /** Un sitio de la ROM donde el código del juego nombra cada dirección: si ahí hay otra, es otro programa. */
   usedAt: Record<Address, number>;
 }
