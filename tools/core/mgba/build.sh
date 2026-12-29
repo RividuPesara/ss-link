@@ -49,12 +49,17 @@ for name in $imports; do
 done
 grep -qx 'msvcrt.dll' <<< "$imports" || { echo "El núcleo no usa msvcrt.dll: no se empaqueta." >&2; exit 1; }
 
-cp "$work/mgba/LICENSE" "$pkg/mgba-LICENSE.txt"
+# En un solo archivo, la de mGBA y la de inih, que va compilada dentro y pide que su aviso acompañe al binario.
+{
+  cat "$work/mgba/LICENSE"
+  printf '\n\n==================================\nmGBA incluye inih:\n'
+  cat "$work/mgba/src/third-party/inih/LICENSE.txt"
+} > "$pkg/mgba-LICENSE.txt"
 cp "$here/build.sh" "$here/source.env" "$pkg/"
 cat > "$pkg/FUENTES.txt" <<EOF
 mGBA $version, compilado para ss-link (https://github.com/SamuelFriasNieto/ss-link, ADR 0080).
 
-Es software libre, MPL-2.0 (mgba-LICENSE.txt). No lleva cambios. Se compila así:
+Es software libre, MPL-2.0, e incluye inih, BSD de 3 cláusulas (las dos, en mgba-LICENSE.txt). No lleva cambios. Se compila así:
 - mGBA: $MGBA_REPO, commit $MGBA_COMMIT
   Su código: $MGBA_REPO/tree/$MGBA_COMMIT
 - MSYS2 MINGW64, con build.sh y source.env (también aquí, y en tools/core/mgba del repositorio de ss-link).
