@@ -4,12 +4,12 @@ import { at, ease, mix } from '../words.ts';
 
 const FADE = 10;
 
-/** Acercarse a un punto de la pantalla (en píxeles de la consola): `scale` aumentos, desde que empieza el trozo. */
-export interface Zoom { readonly x: number; readonly y: number; readonly scale: number }
+/** Acercarse a un punto de la pantalla (en píxeles de la consola): `scale` aumentos, desde que empieza el trozo. `still`: ya acercado, para seguir donde lo dejó el trozo de antes. */
+export interface Zoom { readonly x: number; readonly y: number; readonly scale: number; readonly still?: boolean }
 
 function Clip({ src, skip, fade, zoom }: { src: string; skip: number; fade: boolean; zoom?: Zoom }) {
   const frame = useCurrentFrame();
-  const near = zoom ? mix(1, zoom.scale, ease(frame, 4, 50)) : 1;
+  const near = zoom ? mix(1, zoom.scale, zoom.still ? 1 : ease(frame, 4, 50)) : 1;
   const opacity = fade ? interpolate(frame, [0, FADE], [0, 1], { extrapolateRight: 'clamp' }) : 1;
   return (
     <AbsoluteFill style={{ opacity }}>

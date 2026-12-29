@@ -37,6 +37,7 @@ A quien jugó a Pokémon en la DS y tiene un amigo con quien le gustaría repeti
 - Fondo casi negro con las dos luces (`Backdrop`). Colores y letras, en `src/theme.ts`: son los de la web.
 - El movimiento es suave y sin rebote (`ease`). **Las ventanas viajan** de una escena a otra, y lo que cambia dentro se funde. Un destello solo cuando los dos mundos se juntan: uno o dos por vídeo, tres como mucho.
 - En el mapa se ven 160 filas del juego; si hay texto suyo que leer, las 192 (`rows`).
+- Un ajuste o un aviso de la app se enseña con capturas de verdad (`AppCard`), recortadas para que se lean en el móvil: se quita el hueco vacío de en medio, nunca se cambia lo que dicen.
 - Por encima de 190 px y por debajo de 1600 px solo hay fondo: ahí Instagram pone lo suyo.
 - El logo es el icono de la app (`Logo`).
 
@@ -49,6 +50,8 @@ A quien jugó a Pokémon en la DS y tiene un amigo con quien le gustaría repeti
 
 ## Al publicar
 
-- Texto en inglés: una frase que enganche, qué hace, «Free for Windows, link in bio. Bring your own ROM.», que la app está en español por ahora y se puede ayudar a traducirla (mientras siga abierto el issue #354), y «Unofficial fan project, not affiliated with Nintendo, Game Freak or The Pokémon Company.»
+- Texto en inglés: una frase que enganche, qué hace, «Free for Windows, link in bio. Bring your own ROM.», que es de código abierto y cualquiera puede ayudar, y «Unofficial fan project, not affiliated with Nintendo, Game Freak or The Pokémon Company.»
+- Si el juego que se ve solo funciona en algunos idiomas, el texto dice en cuáles (`docs/playing.md`).
+- Si algo de lo que se cuenta aún no está en la versión publicada, se publica después de que salga.
 - Cinco a siete etiquetas: `#pokemon`, las de los juegos que se ven, `#nintendods` o `#nintendo3ds`, `#retrogaming`, `#opensource`.
 - La etiqueta de contenido hecho con IA hace falta si algo generado pudiera pasar por real (una voz, una persona). El juego grabado y los rótulos no lo son.
