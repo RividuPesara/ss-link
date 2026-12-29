@@ -11,11 +11,12 @@ const { registerHooks, stripTypeScriptTypes } = require('node:module');
 const { fileURLToPath } = require('node:url');
 
 // Los .ts se cargan como módulos ES, que no tienen lo que las herramientas usan de CommonJS.
-// En una sola línea, para que los errores digan la línea del archivo.
+// En una sola línea, para no mover las del mapa que dice a qué línea del .ts corresponde cada una.
 const COMMONJS =
   "import { createRequire as __createRequire } from 'node:module'; const require = __createRequire(import.meta.url), __filename = import.meta.filename, __dirname = import.meta.dirname; ";
 const ENDINGS = ['.ts', '/index.ts'];
 
+process.setSourceMapsEnabled(true);
 registerHooks({
   resolve(name, context, next) {
     if (name.endsWith('.json')) return { ...next(name, context), importAttributes: { type: 'json' } };
@@ -35,7 +36,8 @@ registerHooks({
   },
   load(url, context, next) {
     if (!url.startsWith('file:') || !url.endsWith('.ts')) return next(url, context);
-    const code = stripTypeScriptTypes(fs.readFileSync(fileURLToPath(url), 'utf8'), { mode: 'transform' });
+    const source = fs.readFileSync(fileURLToPath(url), 'utf8');
+    const code = stripTypeScriptTypes(source, { mode: 'transform', sourceMap: true, sourceUrl: url });
     return { format: 'module', shortCircuit: true, source: COMMONJS + code };
   },
 });

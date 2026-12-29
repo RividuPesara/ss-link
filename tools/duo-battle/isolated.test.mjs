@@ -1,4 +1,4 @@
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -50,6 +50,28 @@ test('dos jugadores TS aislados reciben sus órdenes en orden y conservan sus by
     }).trim().split(/\r?\n/);
     for (const side of ['A', 'B']) expect(output.filter(s => s.startsWith(side))).toEqual([side + 1, side + 2]);
     expect(readdirSync(temp).filter(f => f.startsWith('ss-duo-ipc-'))).toEqual([]);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+}, 25000);
+
+test('un error en un .ts dice la línea del archivo, aunque al quitar los tipos cambie', () => {
+  const root = mkdtempSync(join(tmpdir(), 'ss-test-duo-'));
+  try {
+    // La propiedad en el constructor se convierte en varias líneas, y mueve las que van detrás.
+    writeFileSync(join(root, 'fail.ts'), [
+      'class Player {',
+      '  constructor(readonly side: string, readonly step: number) {}',
+      '}',
+      'interface Unused { a: string }',
+      "throw Error(new Player('A', 1).side);",
+    ].join('\n'));
+    const { status, stderr } = spawnSync(process.execPath, ['-r', loader, 'fail.ts'], {
+      cwd: root, encoding: 'utf8', timeout: 20000,
+    });
+    expect(status).toBe(1);
+    expect(stderr).toMatch(/fail\.ts:5\b/);
+    expect(stderr).not.toMatch(/fail\.ts:(?!5\b)\d/);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
