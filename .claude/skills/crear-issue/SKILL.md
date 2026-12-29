@@ -11,7 +11,7 @@ El resultado es un issue publicado que otra persona, u otra sesión con `/trabaj
 
 Saca lo que puedas de la conversación y de las capturas. Si hay varias cosas independientes, haz un issue por cada una, para que se puedan cerrar por separado.
 
-Pregunta solo si sin la respuesta no se sabe de qué trata el issue, y todo en un mismo mensaje. Lo demás que falte (la versión del juego, si pasa siempre…) va en «Por aclarar»: un issue incompleto se completa después, y una idea que no se apuntó se pierde.
+Pregunta solo si sin la respuesta no se sabe de qué trata el issue, y todo en un mismo mensaje. Lo demás que falte (la versión del juego, si pasa siempre…) va en «Open questions»: un issue incompleto se completa después, y una idea que no se apuntó se pierde.
 
 ## 2. Busca si ya existe
 
@@ -19,7 +19,7 @@ Pregunta solo si sin la respuesta no se sabe de qué trata el issue, y todo en u
 gh issue list --state all --search '<dos o tres palabras clave>' --json number,title,state,labels
 ```
 
-Prueba también con un sinónimo o con el nombre del panel o del paquete.
+Busca en inglés y en español: los issues antiguos están en español. Prueba también con un sinónimo o con el nombre del panel o del paquete.
 
 - **Hay uno abierto que trata lo mismo**: no crees otro. Enséñaselo al usuario y ofrécele añadir lo nuevo en un comentario.
 - **Hay uno cerrado y el fallo ha vuelto**: crea el nuevo y cita el anterior.
@@ -37,26 +37,26 @@ Para cuando lo sepas, o cuando veas que hace falta depurar o probar con el juego
 
 ## 4. Redáctalo
 
-En español (en inglés si es para quien quiera colaborar: `good first issue` o `help wanted`), con el título concreto y sin prefijos como `feat:` o `[BUG]`: el tipo ya lo dice la etiqueta. Si afecta a una parte o a un juego concretos, empieza por ahí.
+Siempre en inglés, título y cuerpo, aunque la conversación sea en español. El título, concreto y sin prefijos como `feat:` o `[BUG]`: el tipo ya lo dice la etiqueta. Si afecta a una parte o a un juego concretos, empieza por ahí.
 
-- Bug: lo que se ve mal. «Rival en combate: los Pokémon no se desvelan al salir con dificultad aumentada».
-- Mejora: lo que habrá. «Panel de salvajes: buscador por todos los mapas».
+- Bug: lo que se ve mal. «Rival in battle: Pokémon aren't revealed when sent out with increased difficulty».
+- Mejora: lo que habrá. «Wild Pokémon panel: search across every map».
 
 Usa solo las secciones que tengan algo que decir. Una idea pequeña cabe en dos párrafos.
 
 **Bug**
 
 ```markdown
-## Qué pasa
+## What happens
 <lo que se ve y lo que debería verse, con el ejemplo concreto: juego, versión, situación>
 
-## Cómo reproducirlo
+## How to reproduce it
 <pasos, si se conocen>
 
-## Por dónde empezar
-<archivos, y la causa: «comprobado en el código» o «hipótesis, por confirmar»>
+## Where to start
+<archivos, y la causa: «checked in the code» o «hypothesis, to be confirmed»>
 
-## Por aclarar
+## Open questions
 <lo que no se sabe>
 ```
 
@@ -65,16 +65,16 @@ Usa solo las secciones que tengan algo que decir. Una idea pequeña cabe en dos 
 ```markdown
 <qué se quiere y para qué, en un párrafo>
 
-## Lo que vería el jugador
+## What the player would see
 <comportamiento; sin inventar detalles que el usuario no ha dado>
 
-## Por dónde empezar
+## Where to start
 <paquetes, algo parecido que ya exista, y si parece tocar un contrato>
 
-## Fuera de este issue
+## Out of scope
 <solo si el usuario ha puesto límites>
 
-## Por aclarar
+## Open questions
 <decisiones abiertas>
 ```
 
