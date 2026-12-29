@@ -49,6 +49,14 @@ test('lo que no da, no', () => {
   expect(with_((s) => s.bytes.set([1, 2], 0x400))).toEqual(['0x400 a 0x401 de la partida']);
 });
 
+test('entre los dos guardados puede pasar un segundo del tiempo jugado, y nada más', () => {
+  const at = (hours: number, minutes: number, seconds: number) => saved((s) => s.bytes.set([hours, 0, minutes, seconds], 0x19424));
+  expect(unexpected(at(1, 13, 18), at(1, 13, 19))).toEqual([]);
+  expect(unexpected(at(1, 59, 59), at(2, 0, 0))).toEqual([]);
+  expect(unexpected(at(1, 13, 18), at(1, 13, 30))).toEqual(['tiempo jugado: 4398 s → 4410 s']);
+  expect(unexpected(at(1, 13, 19), at(1, 13, 18))).toEqual(['tiempo jugado: 4399 s → 4398 s']);
+});
+
 test('la segunda copia tiene que ser como la primera', () => {
   const given = saved(gift);
   given[0x24000 + 0x500] ^= 1;
