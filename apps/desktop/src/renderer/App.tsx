@@ -293,7 +293,7 @@ export function App() {
       change({ stateSlot: shortcut.slot });
       return client?.send(shortcut);
     }
-    if (shortcut === 'swap') return change(swap({ direction: settings.direction, split: settings.split, swapped: settings.swapped }));
+    if (shortcut === 'swap') return session?.screens.length === 1 ? undefined : change(swap({ direction: settings.direction, split: settings.split, swapped: settings.swapped }));
     const emote = emoteOf(shortcut);
     if (emote !== null) {
       // Los emotes (ADR 0048) son de los amigos en el mapa: sin ellos, la tecla no hace nada.

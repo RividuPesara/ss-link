@@ -283,6 +283,13 @@ describe('pantallas', () => {
     for (const name of ['X', 'Y', 'Intercambiar pantallas']) expect(rows).not.toContain(name);
   });
 
+  test('con una sola pantalla, el atajo de intercambiarlas no cambia lo elegido para las demás consolas', async () => {
+    await playing(sessionOf({ screens: [{ x: 0, y: 0, width: 240, height: 160, touch: false }] }));
+    const before = window.localStorage.getItem('sslink.player');
+    press('KeyE');
+    expect(window.localStorage.getItem('sslink.player')).toBe(before);
+  });
+
   test('una consola de una pantalla no ofrece disposiciones', async () => {
     await playing(sessionOf({ screens: [{ x: 0, y: 0, width: 240, height: 160, touch: false }] }));
     expect(canvases()).toHaveLength(1);
