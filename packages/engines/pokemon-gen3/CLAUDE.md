@@ -10,3 +10,4 @@ Motor Pokémon (3.ª generación): Esmeralda (capa `engine`: depende de `core`, 
 - El equipo está siempre en el mismo sitio, y en combate es el que lucha. La Pokédex va por el número nacional.
 - El mapa es `grupo << 8 | número`.
 - Se prueba con `tools/emerald`, que juega sola en las dos versiones (docs/herramientas.md).
+- `src/testing.ts` (`/testing`): las direcciones que usa `tools/emerald` para jugar, aparte de las de los datos. Las herramientas no pueden llevarlas ellas (`tools/layers`).
