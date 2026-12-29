@@ -1,9 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { identifyRom, type Locale } from '@ss-link/core';
+import { identifyRom, type Locale, type Plugins } from '@ss-link/core';
 import { romFile } from '../engine/rom-file';
-import { plugins } from '../plugins';
 import { texts, type Texts } from '../texts';
 import { RomLibrary, type Entry, type LibraryStore } from './rom-library';
 
@@ -52,7 +51,7 @@ function list(dir: string): string[] {
   }
 }
 
-export function desktopLibrary(root: string, ask: LibraryStore['ask'], locale: () => Locale): RomLibrary {
+export function desktopLibrary(root: string, ask: LibraryStore['ask'], locale: () => Locale, plugins: Plugins): RomLibrary {
   const t = () => texts[locale()].library;
   const file = join(root, 'rom-library.json');
   const saves = join(root, 'saves');

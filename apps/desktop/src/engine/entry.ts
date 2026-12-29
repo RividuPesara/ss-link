@@ -3,7 +3,7 @@ import { openEmulator, separateCoreThreads } from '@ss-link/adapter-libretro-des
 import { FsStorage } from '@ss-link/adapter-storage-fs';
 import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
-import { plugins } from '../plugins';
+import { pluginsFor } from '../plugins';
 import { consoleFor } from './console-for';
 import { EngineHost } from './host';
 import { readGame } from './reading';
@@ -13,15 +13,18 @@ import { runEngineProcess, type ParentLike } from './process';
 /** Null en desarrollo. Lo pone build.mjs al compilar. */
 declare const __PRODUCT__: object | null;
 
+const release = __PRODUCT__ !== null;
+const plugins = pluginsFor({ release });
+
 separateCoreThreads(); // antes de cargar el núcleo, que crea el hilo que dibuja
 
 runEngineProcess(process.parentPort as unknown as ParentLike, (config, post, romPath) => {
-  const system = consoleFor(romPath, plugins, config.cores, { release: __PRODUCT__ !== null, locale: config.locale, exists: existsSync });
+  const system = consoleFor(romPath, plugins, config.cores, { release, locale: config.locale, exists: existsSync });
   const emulator = openEmulator(system, config.cores, { system: config.system, save: config.saves }, { resolution: config.resolution, locale: config.locale });
   return new EngineHost({
     emulator,
     coreVersion: emulator.coreVersion(),
-    resolution: () => ({ wanted: config.resolution, shown: emulator.resolution }),
+    resolution: () => (emulator.canUpscale ? { wanted: config.resolution, shown: emulator.resolution } : null),
     storage: new FsStorage(config.storageRoot),
     plugins,
     // MessagePortMain no transfiere ArrayBuffers: se copian (~0,4 MB por fotograma, y 3,5 al triple de resolución).
@@ -29,7 +32,7 @@ runEngineProcess(process.parentPort as unknown as ParentLike, (config, post, rom
     readRom: async (path) => new Uint8Array(await readFile(path)),
     romFile,
     locale: config.locale,
-    probe: __PRODUCT__ === null ? readGame : undefined,
+    probe: release ? undefined : readGame,
   });
 });
 

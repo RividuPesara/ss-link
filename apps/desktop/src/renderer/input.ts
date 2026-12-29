@@ -7,6 +7,7 @@ export { JOYPAD };
 
 const RANGE = 0x7fff;
 const PUSH: Record<StickDirection, Stick> = { stickUp: { x: 0, y: -1 }, stickDown: { x: 0, y: 1 }, stickLeft: { x: -1, y: 0 }, stickRight: { x: 1, y: 0 } };
+const X_AND_Y = (1 << JOYPAD.X) | (1 << JOYPAD.Y);
 const TYPING = ['INPUT', 'SELECT', 'TEXTAREA'];
 
 /** ¿Va esta tecla a un control de la ventana (escribir un nombre, mover un deslizador) y no al juego? */
@@ -26,6 +27,7 @@ export class Input {
   private padButtons = 0;
   private padStick = STICK_AT_REST;
   private suspended = false;
+  private withoutXY = false;
   private keys: Map<string, number>;
   private pointer = { x: 0, y: 0, pressed: false };
   private readonly listening = new AbortController();
@@ -59,6 +61,12 @@ export class Input {
     this.stick = on ? STICK_AT_REST : null;
     this.releaseKeys();
     if (!on) this.changed(); // aunque nada se mueva: el último estado llevaba `stick`
+  }
+
+  /** Con una consola que no tiene X ni Y, no se mandan: su emulador puede usarlos para otra cosa. */
+  setWithoutXY(on: boolean): void {
+    this.withoutXY = on;
+    this.update();
   }
 
   /** Lo que tiene pulsado el mando: los botones, como máscara libretro, y el stick izquierdo. */
@@ -136,7 +144,8 @@ export class Input {
   private update(): void {
     const pushed = this.pushed();
     const stick = this.stick && pushed;
-    const b = this.suspended ? 0 : this.keyButtons | this.padButtons | (stick ? 0 : crossOf(pushed));
+    const all = this.suspended ? 0 : this.keyButtons | this.padButtons | (stick ? 0 : crossOf(pushed));
+    const b = this.withoutXY ? all & ~X_AND_Y : all;
     if (b === this.buttons && stick?.x === this.stick?.x && stick?.y === this.stick?.y) return;
     this.buttons = b;
     this.stick = stick;

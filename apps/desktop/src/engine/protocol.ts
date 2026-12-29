@@ -80,6 +80,7 @@ export type FromEngine =
    * a 1× a otras velocidades. `savedAt`: cuándo se guardó la partida por última vez, si hay. `states`: los huecos de
    * estados de esta ROM. `canWiden`: el juego sabe enseñar más mundo a los lados (ADR 0064). `resolution`: la que se
    * pidió al abrir el juego y la que hay; si no coinciden, este equipo no puede (ADR 0070).
+   * Null: con esta consola no se puede subir.
    */
   | {
       t: 'session';
@@ -96,8 +97,10 @@ export type FromEngine =
       screens: ScreenArea[];
       /** La consola tiene joystick (ADR 0076). */
       stick: boolean;
+      /** La consola no tiene X ni Y. */
+      withoutXY: boolean;
       canWiden: boolean;
-      resolution: { wanted: number; shown: number };
+      resolution: { wanted: number; shown: number } | null;
       savedAt: number | null;
       states: StatesInfo;
     }

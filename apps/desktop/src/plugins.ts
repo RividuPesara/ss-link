@@ -6,6 +6,7 @@ import { gen6Engine } from '@ss-link/engine-pokemon-gen6';
 import { pokemonFamily } from '@ss-link/family-pokemon';
 import { statusPanelLogic } from '@ss-link/feature-status-panel/logic';
 import { n3dsSystem } from '@ss-link/system-3ds';
+import { gbaSystem } from '@ss-link/system-gba';
 import { ndsSystem } from '@ss-link/system-nds';
 import { friendPanelLogic } from '@ss-link/feature-friend-panel/logic';
 import { encounterPanelLogic } from '@ss-link/feature-encounter-panel/logic';
@@ -23,6 +24,9 @@ export const plugins: Plugins = {
   engines: [gen4Engine, gen5Engine, gen6Engine],
   features: [statusPanelLogic, friendPanelLogic, friendsOnMapLogic, encounterPanelLogic, expShareLogic, wildPanelLogic, itemPanelLogic, repelLogic, instantTextLogic, rematchLogic],
 };
+
+/** Los de esta app. La GBA aún no tiene motor (#486): solo está en desarrollo, y la versión publicada no la ofrece. */
+export const pluginsFor = ({ release }: { release: boolean }): Plugins => (release ? plugins : { ...plugins, systems: [...plugins.systems, gbaSystem] });
 
 /** Las extensiones de las ROMs de todas las consolas, sin el punto: las que deja elegir el selector de archivos. */
 export const romExtensions = ({ systems }: Pick<Plugins, 'systems'>): string[] => systems.flatMap((s) => s.extensions.map((e) => e.slice(1)));

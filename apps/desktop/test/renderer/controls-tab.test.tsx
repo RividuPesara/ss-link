@@ -4,13 +4,13 @@ import { useState } from 'react';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { buttonLabel, keyLabel } from '../../src/renderer/control-names';
 import { ControlsTab } from '../../src/renderer/ControlsTab';
-import { DEFAULT_CONTROLS, type Controls } from '../../src/renderer/controls';
+import { DEFAULT_CONTROLS, type Action, type Controls } from '../../src/renderer/controls';
 import { SettingsWindow } from '../../src/renderer/SettingsWindow';
 
 afterEach(cleanup);
 
 /** La pestaña dentro de la ventana Ajustes, con estado de verdad, y un mando de mentira al que se le pueden pulsar botones. */
-function show({ padName = null as string | null, stick = false } = {}) {
+function show({ padName = null as string | null, stick = false, useless = [] as Action[] } = {}) {
   const listeners = new Set<(b: number) => void>();
   const onClose = vi.fn();
   let latest: Controls = DEFAULT_CONTROLS;
@@ -30,6 +30,7 @@ function show({ padName = null as string | null, stick = false } = {}) {
                 onChange={setControls}
                 padName={padName}
                 stick={stick}
+                useless={useless}
                 onPadPress={(cb) => {
                   listeners.add(cb);
                   return { dispose: () => listeners.delete(cb) };
@@ -99,6 +100,18 @@ describe('pestaña Controles', () => {
     fireEvent.click(cell('Joystick arriba, teclado: I'));
     key('KeyT');
     expect(w.controls().keyboard.stickUp).toBe('KeyT');
+  });
+
+  test('no sale lo que no hace nada con esta consola', () => {
+    const rows = () => screen.getAllByRole('rowheader').map((r) => r.textContent);
+    show();
+    expect(rows()).toEqual(expect.arrayContaining(['A', 'B', 'X', 'Y', 'L', 'Intercambiar pantallas']));
+    cleanup();
+    show({ useless: ['x', 'y', 'swap'] });
+    expect(rows()).toEqual(expect.arrayContaining(['A', 'B', 'L']));
+    expect(rows()).not.toContain('X');
+    expect(rows()).not.toContain('Y');
+    expect(rows()).not.toContain('Intercambiar pantallas');
   });
 
   test('sin mando, explica cómo hacer que aparezca', () => {

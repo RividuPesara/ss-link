@@ -134,7 +134,7 @@ export function romWithCode(code: string): Uint8Array {
   return rom;
 }
 
-export function setup(opts: { rom?: Uint8Array; features?: FeaturePlugin[]; system?: Partial<SystemPlugin>; engines?: Plugins['engines']; coreVersion?: string; resolution?: () => { wanted: number; shown: number }; probe?: () => unknown; locale?: Locale } = {}) {
+export function setup(opts: { rom?: Uint8Array; features?: FeaturePlugin[]; system?: Partial<SystemPlugin>; engines?: Plugins['engines']; coreVersion?: string; resolution?: () => { wanted: number; shown: number } | null; probe?: () => unknown; locale?: Locale } = {}) {
   let scheduled = 0;
   const emulator = new FakeEmulator();
   const storage = new FakeStorage();

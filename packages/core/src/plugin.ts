@@ -107,6 +107,8 @@ export interface SystemPlugin {
   screens: ScreenArea[];
   /** Tiene un joystick, aparte de la cruceta (ADR 0076). Sin él, el del mando hace de cruceta. */
   stick?: boolean;
+  /** No tiene botones X e Y: la app no los enseña ni los manda. Algún emulador los usa para otra cosa, como el turbo. */
+  withoutXY?: boolean;
   /**
    * Null si no es una ROM de esta consola. Si lo es pero no se puede jugar (está cifrada), falla con un mensaje para el
    * jugador, en el idioma `locale`: aún no hay sesión de la que leerlo (ADR 0074 y 0075). Lee solo los bytes de la cabecera: el archivo puede ocupar 2 GB (ADR 0072).

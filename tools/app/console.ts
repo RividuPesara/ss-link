@@ -1,10 +1,9 @@
 import { systemFor, type ScreenArea } from '@ss-link/core';
-import { n3dsSystem } from '@ss-link/system-3ds';
-import { ndsSystem } from '@ss-link/system-nds';
+import { systems } from '../systems';
 
 /** Las pantallas de la consola de esa ROM, para saber qué se toca. */
 export function screensOf(rom: string): readonly ScreenArea[] {
-  const system = systemFor(rom, { systems: [ndsSystem, n3dsSystem] });
+  const system = systemFor(rom, { systems });
   if (!system) throw new Error(`No sé de qué consola es ${rom}`);
   return system.screens;
 }

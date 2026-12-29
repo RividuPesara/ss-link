@@ -193,13 +193,19 @@ describe('EngineHost', () => {
   test('la sesión lleva las pantallas de la consola', async () => {
     const { host, posted } = setup();
     await host.handle({ t: 'load', romPath: PATH });
-    expect(posted.find((m) => m.t === 'session')).toMatchObject({ screens: [{ y: 0, touch: false }, { y: 192, touch: true }], stick: false });
+    expect(posted.find((m) => m.t === 'session')).toMatchObject({ screens: [{ y: 0, touch: false }, { y: 192, touch: true }], stick: false, withoutXY: false });
   });
 
   test('la sesión dice qué resolución se ha pedido y cuál hay, vista con el juego ya cargado (ADR 0070)', async () => {
     const t: ReturnType<typeof setup> = setup({ resolution: () => ({ wanted: 2, shown: t.emulator.rom ? 2 : 1 }) });
     await t.host.handle({ t: 'load', romPath: PATH });
     expect(t.posted.find((m) => m.t === 'session')).toMatchObject({ resolution: { wanted: 2, shown: 2 } });
+  });
+
+  test('y si esa consola no la puede subir', async () => {
+    const { host, posted } = setup({ resolution: () => null });
+    await host.handle({ t: 'load', romPath: PATH });
+    expect(posted.find((m) => m.t === 'session')).toMatchObject({ resolution: null });
   });
 
   test('si falla un guardado periódico, avisa del error sin tumbar el motor', async () => {

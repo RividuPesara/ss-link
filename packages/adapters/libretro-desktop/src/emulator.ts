@@ -89,6 +89,11 @@ export class LibretroEmulator implements Emulator, Memory {
     return this.resolutionWith(!!this.hardware?.active);
   }
 
+  /** ¿Sabe este núcleo dibujar a más resolución que la consola? Que este equipo pueda es otra cosa: lo dice `resolution`. */
+  get canUpscale(): boolean {
+    return this.profile.upscaling !== 'none';
+  }
+
   private resolutionWith(ourGl: boolean): number {
     const { upscaling } = this.profile;
     return upscaling === 'own' || (upscaling === 'our-gl' && ourGl) ? (this.options.resolution ?? 1) : 1;

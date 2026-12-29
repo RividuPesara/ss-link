@@ -27,13 +27,14 @@ export type DebugLine = [name: string, value: string];
 export function debugInfo({ version, session, speed, realSpeed, padName, locale }: DebugSources): DebugLine[] {
   const t = texts[locale].debug;
   const chosen = times(speed, locale);
+  const { wanted, shown } = session?.resolution ?? { wanted: 1, shown: 1 };
   const game: DebugLine[] = session
     ? [
         [t.game, `${sessionName(session, locale)} (${session.gameCode})`],
         [t.recognized, t.levels[session.level ?? 'no']],
         [t.engine, [session.hello.engineId, session.hello.versionId].filter(Boolean).join(' · ') || t.none],
         [t.speed, realSpeed === null ? chosen : t.realSpeed(chosen, times(realSpeed, locale))],
-        [t.resolution, session.resolution.shown === session.resolution.wanted ? `${session.resolution.shown}×` : t.lowerResolution(session.resolution.shown, session.resolution.wanted)],
+        [t.resolution, shown === wanted ? `${shown}×` : t.lowerResolution(shown, wanted)],
         ...session.features.map((f): DebugLine => [featureName(f, locale), f.available ? t.works : `${t.unavailable}${f.reason ? `: ${f.reason}` : ''}`]),
       ]
     : [[t.game, t.none]];

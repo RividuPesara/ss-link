@@ -75,6 +75,7 @@ describe.skipIf(!existsSync(join(CORES, 'mgba_libretro.dll')))('la GBA con el n�
 
   test('por mucha resolución que se pida, dibuja a la de la consola', () => {
     expect(emu.resolution).toBe(1);
+    expect(emu.canUpscale).toBe(false);
   });
 
   test('el código cambiado en la ROM y en la RAM se ejecuta, y volver atrás deshace los dos', () => {

@@ -13,10 +13,11 @@ function header({ title = 'POKEMON EMER', code = 'BPES', fixed = 0x96 } = {}): U
   return rom;
 }
 
-test('es una consola de una pantalla, sin táctil ni joystick', () => {
+test('es una consola de una pantalla, sin táctil, joystick ni botones X e Y', () => {
   expect(gbaSystem).toMatchObject({ kind: 'system', id: 'gba', name: 'Game Boy Advance', extensions: ['.gba'] });
   expect(gbaSystem.screens).toEqual([{ x: 0, y: 0, width: 240, height: 160, touch: false }]);
   expect(gbaSystem.stick).toBeUndefined();
+  expect(gbaSystem.withoutXY).toBe(true);
 });
 
 test('su memoria es una sola región, desde la RAM hasta el final de la ROM más grande', () => {

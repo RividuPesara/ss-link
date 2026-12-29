@@ -34,6 +34,7 @@
     "@ss-link/feature-status-panel": "workspace:*",
     "@ss-link/feature-wild-panel": "workspace:*",
     "@ss-link/system-3ds": "workspace:*",
+    "@ss-link/system-gba": "workspace:*",
     "@ss-link/system-nds": "workspace:*",
     "koffi": "^3.4.1",
     "react": "^19.3.1",

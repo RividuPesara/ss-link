@@ -12,7 +12,7 @@ import { Closing } from './closing';
 import { Language } from './language';
 import { devOptions, half, pressMs } from './dev-options';
 import { DISCORD_URL } from './links';
-import { plugins, romExtensions } from '../plugins';
+import { pluginsFor, romExtensions } from '../plugins';
 import { desktopLibrary } from './library-file';
 import { LibrarySession } from './rom-library';
 import { RomAccess } from './rom-access';
@@ -33,6 +33,7 @@ declare const __PRODUCT__: Product | null;
 declare const __POSTHOG_KEY__: string | null;
 const product = __PRODUCT__;
 const release = product !== null;
+const plugins = pluginsFor({ release });
 
 /**
  * Opciones de desarrollo: `--rom=<ruta>` carga una ROM al abrir; `--screenshot=<png>` captura la ventana (y su texto, en `<png>.txt`) tras `--after=<ms>` y sale;
@@ -145,7 +146,7 @@ function run(): void {
       noLink: true,
     });
     return response === cancelId ? -1 : response;
-  }, locale);
+  }, locale, plugins);
   const session = new LibrarySession(library, readConfig().lastRom);
   const choose = async (last?: string) => {
     const res = await dialog.showOpenDialog(win, {

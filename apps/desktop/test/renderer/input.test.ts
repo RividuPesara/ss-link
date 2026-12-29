@@ -182,6 +182,28 @@ describe('el stick izquierdo en una consola sin joystick (DS)', () => {
   });
 });
 
+describe('una consola sin X ni Y (GBA)', () => {
+  const X_AND_Y = (1 << JOYPAD.X) | (1 << JOYPAD.Y);
+
+  test('no le llegan, ni del teclado ni del mando; los demás botones, sí', () => {
+    input.setWithoutXY(true);
+    window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyS' })); // X
+    window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyA' })); // Y
+    input.setPad(X_AND_Y, STICK_AT_REST);
+    expect(changes).toEqual([]);
+    input.setPad(X_AND_Y | (1 << JOYPAD.L), STICK_AT_REST);
+    expect(input.state.buttons).toBe(1 << JOYPAD.L);
+  });
+
+  test('al cambiar de consola con el mando pulsado, se sueltan o vuelven', () => {
+    input.setPad(X_AND_Y, STICK_AT_REST);
+    input.setWithoutXY(true);
+    expect(changes.at(-1)!.buttons).toBe(0);
+    input.setWithoutXY(false);
+    expect(changes.at(-1)!.buttons).toBe(X_AND_Y);
+  });
+});
+
 describe('una consola con joystick (3DS)', () => {
   const key = (type: string, code: string) => window.dispatchEvent(new KeyboardEvent(type, { code }));
   beforeEach(() => input.setStick(true));

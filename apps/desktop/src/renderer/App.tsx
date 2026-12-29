@@ -248,6 +248,7 @@ export function App() {
   }, [input, session?.screens]);
 
   useEffect(() => input?.setStick(!!session?.stick), [input, session?.stick]);
+  useEffect(() => input?.setWithoutXY(!!session?.withoutXY), [input, session?.withoutXY]);
 
   // Los controles: se recuerdan y llegan al teclado del juego y a los atajos. Con la ventana abierta, el juego no recibe nada.
   useEffect(() => saveControls(window.localStorage, controls), [controls]);
@@ -566,7 +567,7 @@ export function App() {
                 </>
               ),
             },
-            { id: 'video', label: t.settings.tabs.video, content: <VideoTab locale={locale} resolution={settings.resolution} opened={session && session.resolution} filter={settings.filter} wide={settings.wide} canWiden={session && session.canWiden} screens={session?.screens ?? []} onChange={change} /> },
+            { id: 'video', label: t.settings.tabs.video, content: <VideoTab locale={locale} resolution={settings.resolution} opened={session && session.resolution} canUpscale={session?.resolution !== null} filter={settings.filter} wide={settings.wide} canWiden={session && session.canWiden} screens={session?.screens ?? []} onChange={change} /> },
             {
               id: 'controls',
               label: t.settings.tabs.controls,
@@ -577,6 +578,7 @@ export function App() {
                   onChange={setControls}
                   padName={padName}
                   stick={!!session?.stick}
+                  useless={[...(session?.withoutXY ? (['x', 'y'] as const) : []), ...(session?.screens.length === 1 ? (['swap'] as const) : [])]}
                   onPadPress={(cb) => {
                     padPress.current.add(cb);
                     return { dispose: () => padPress.current.delete(cb) };

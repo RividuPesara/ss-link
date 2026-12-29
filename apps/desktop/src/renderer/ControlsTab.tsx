@@ -13,6 +13,8 @@ export interface ControlsTabProps {
   padName: string | null;
   /** La consola que está abierta tiene joystick (ADR 0076): se enseñan sus direcciones. */
   stick: boolean;
+  /** Lo que con ella no hace nada, y no se enseña: X e Y si no los tiene, y cambiar las pantallas si solo hay una. */
+  useless: readonly Action[];
   /** Avisa de cada botón del mando que se pulsa mientras la pestaña está a la vista. */
   onPadPress(listener: (button: number) => void): Disposable;
 }
@@ -110,6 +112,7 @@ export function ControlsTab(p: ControlsTabProps) {
       {pad}
     </tr>
   );
+  const useful = (action: Action) => !p.useless.includes(action);
   const row = (action: Action) => line(action, cell('gamepad', action));
   const stickRow = (action: Action) => line(action, <td className="muted">{t.leftStick}</td>);
 
@@ -125,7 +128,7 @@ export function ControlsTab(p: ControlsTabProps) {
           </tr>
         </thead>
         <tbody>
-          {CONSOLE_BUTTONS.map(row)}
+          {CONSOLE_BUTTONS.filter(useful).map(row)}
           {p.stick && STICK_DIRECTIONS.map(stickRow)}
         </tbody>
         <tbody>
@@ -134,7 +137,7 @@ export function ControlsTab(p: ControlsTabProps) {
               {t.shortcuts}
             </th>
           </tr>
-          {APP_SHORTCUTS.map(row)}
+          {APP_SHORTCUTS.filter(useful).map(row)}
         </tbody>
       </table>
       <p className="muted">{t.reserved}</p>

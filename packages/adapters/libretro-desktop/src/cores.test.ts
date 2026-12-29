@@ -34,6 +34,7 @@ test.skipIf(!existsSync(join(CORES, 'azahar_libretro.dll')))('el emulador de 3DS
   try {
     expect(emu.coreVersion()).toMatch(/^Azahar .*-sslink\.\d+$/);
     expect(emu.resolution).toBe(2);
+    expect(emu.canUpscale).toBe(true);
     expect(emu.regions()).toEqual([region]);
     expect(emu.read('main', { address: 0x0010_0000, length: 4 })).toBeNull();
     expect(emu.zones()).toEqual([]);

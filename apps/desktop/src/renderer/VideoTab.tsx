@@ -17,6 +17,8 @@ export interface VideoTabProps {
   resolution: number;
   /** La resolución que se pidió para el juego cargado y la que tiene; null si no hay ninguno. */
   opened: { wanted: number; shown: number } | null;
+  /** Falso con una consola cuya resolución no se puede subir: no se ofrece. */
+  canUpscale: boolean;
   filter: ImageFilter | null;
   wide: WideRatio | null;
   canWiden: boolean | null;
@@ -25,21 +27,23 @@ export interface VideoTabProps {
   onChange(patch: { resolution: number } | { filter: ImageFilter | null } | { wide: WideRatio | null }): void;
 }
 
-export function VideoTab({ resolution, opened, filter, wide, canWiden, screens, locale, onChange }: VideoTabProps) {
+export function VideoTab({ resolution, opened, canUpscale, filter, wide, canWiden, screens, locale, onChange }: VideoTabProps) {
   const t = texts[locale].video;
   const needsGpu = isShader(filter);
   const missing = useMemo(() => needsGpu && !canFilter(), [needsGpu]);
   return (
     <>
-      <fieldset className="video">
-        <legend>{t.resolution}</legend>
-        <Choices name="resolution" options={SCALES} value={resolution} onPick={(n) => onChange({ resolution: n })} />
-        <p className="muted">
-          {t.resolutionHint}
-        </p>
-        {opened && opened.wanted !== resolution && opened.shown !== resolution && <p>{t.nextTime}</p>}
-        {opened && opened.wanted === resolution && opened.shown < resolution && <p>{t.noResolution}</p>}
-      </fieldset>
+      {canUpscale && (
+        <fieldset className="video">
+          <legend>{t.resolution}</legend>
+          <Choices name="resolution" options={SCALES} value={resolution} onPick={(n) => onChange({ resolution: n })} />
+          <p className="muted">
+            {t.resolutionHint}
+          </p>
+          {opened && opened.wanted !== resolution && opened.shown !== resolution && <p>{t.nextTime}</p>}
+          {opened && opened.wanted === resolution && opened.shown < resolution && <p>{t.noResolution}</p>}
+        </fieldset>
+      )}
       <fieldset className="video">
         <legend>{t.filter}</legend>
         <Choices name="filter" options={FILTERS.map((id) => [id, t.filters[id ?? 'pixels']])} value={filter} onPick={(id) => onChange({ filter: id })} />
