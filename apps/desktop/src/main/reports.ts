@@ -37,7 +37,7 @@ export class Reports {
     if (HANDLER.test(f.context) && f.type === 'Error') return;
     const context = scrub(f.context, this.deps.user);
     const message = scrub(f.message, this.deps.user);
-    const trace = frames(f.stack, this.deps.readMap);
+    const trace = frames(f.stack, this.deps.readMap).map((s) => ({ ...s, function: scrub(s.function, this.deps.user) }));
     const top = trace.find((s) => s.in_app);
     // Los agrupamos nosotros. Sin la línea, que cambia con cada versión; y si no hay más, por el mensaje, sin sus números.
     const where = top ? `${top.filename} ${top.function}` : context || message.replace(/\d+/g, '#');
@@ -55,19 +55,20 @@ export class Reports {
       ],
       $exception_fingerprint: id,
       process,
-    });
+    }, this.game);
   }
 
-  problem(problem: Problem, details: Record<string, string> = {}): void {
+  /** `game`: null si no tiene que ver con el juego abierto. */
+  problem(problem: Problem, details: Record<string, string> = {}, game = this.game): void {
     if (this.deps.key === null) return;
-    const id = JSON.stringify([problem, details, this.game]);
+    const id = JSON.stringify([problem, details, game]);
     if (this.problems.has(id)) return;
     this.problems.add(id);
-    this.send('game_problem', { problem, ...details });
+    this.send('game_problem', { problem, ...details }, game);
   }
 
   /** Nunca falla. Y avisa con `warn`: `console.error` volvería aquí. */
-  private send(event: string, properties: Record<string, unknown>): void {
-    capture(this.deps, event, { ...properties, game: this.game ?? 'none' }).catch((err) => console.warn('No se pudo enviar un aviso de error:', (err as Error).message));
+  private send(event: string, properties: Record<string, unknown>, game: string | null): void {
+    capture(this.deps, event, { ...properties, game: game ?? 'none' }).catch((err) => console.warn('No se pudo enviar un aviso de error:', (err as Error).message));
   }
 }

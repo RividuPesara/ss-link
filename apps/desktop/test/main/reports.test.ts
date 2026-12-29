@@ -54,6 +54,19 @@ test('la línea no separa un error de otro: es el mismo en la versión siguiente
   expect(sent).toHaveLength(2);
 });
 
+test('una carpeta con paréntesis no se cuela en el nombre de una función', () => {
+  const { sent, reports } = setup();
+  reports.failure('main', failure({ stack: 'Error\n    at C:\\Users\\Eva (casa)\\dist\\main.js:1:1' }));
+  expect(JSON.stringify(sent)).not.toContain('Eva');
+});
+
+test('un archivo rechazado no se le apunta al juego abierto', () => {
+  const { sent, reports } = setup();
+  reports.game = 'platinum';
+  reports.problem('unsupported_rom', { file_type: 'nds' }, null);
+  expect(sent[0]!.properties.game).toBe('none');
+});
+
 test('dos caídas del motor con distinto código de Windows son dos errores', () => {
   const { sent, reports } = setup();
   for (const code of [-1073741819, 0xc0000409 | 0, 0xc0000409]) reports.failure('engine', crash('EngineCrash', code));

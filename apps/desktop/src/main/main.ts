@@ -190,7 +190,7 @@ function run(): void {
       noLink: true,
     });
     return response === cancelId ? -1 : response;
-  }, locale, (why, path) => reports.problem(why, { file_type: romExtensions(plugins).find((e) => `.${e}` === extname(path).toLowerCase()) ?? 'other' }));
+  }, locale, (why, path) => reports.problem(why, { file_type: romExtensions(plugins).find((e) => `.${e}` === extname(path).toLowerCase()) ?? 'other' }, null));
   const session = new LibrarySession(library, readConfig().lastRom);
   const choose = async (last?: string) => {
     const res = await dialog.showOpenDialog(win, {

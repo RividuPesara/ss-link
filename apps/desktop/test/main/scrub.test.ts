@@ -11,9 +11,12 @@ test.each([
   ['No sirve «Pokémon de Ana.nds» aquí', 'No sirve «<archivo>» aquí'],
   ['falla wss://salas.dev/room/ABCD?name=Ana ahora', 'falla <url> ahora'],
   ['el equipo de anita dice no', 'el equipo de <usuario> dice no'],
+  ['el equipo de ANITA dice no', 'el equipo de <usuario> dice no'],
   ["Cannot read properties of undefined (reading 'x')", "Cannot read properties of undefined (reading 'x')"],
 ])('%s', (text, clean) => {
   expect(scrub(text, 'anita')).toBe(clean);
 });
+
+test('un usuario con signos raros no rompe nada', () => expect(scrub('hola a.(b', 'a.(b')).toBe('hola <usuario>'));
 
 test('no envía textos sin fin', () => expect(scrub('a'.repeat(9999), '').length).toBe(500));

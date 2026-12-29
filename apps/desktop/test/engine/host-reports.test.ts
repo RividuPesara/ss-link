@@ -15,7 +15,7 @@ test('cuenta cada funcionalidad que no está en este juego', async () => {
   expect(s.problems).toEqual([['feature_unavailable', { feature: 'falta' }]]);
 });
 
-test('cuenta una partida atascada', async () => {
+test('cuenta una partida atascada, y que no se ha sabido reparar', async () => {
   const engine: EnginePlugin = {
     ...gen4Engine,
     activate(ctx, match) {
@@ -28,6 +28,9 @@ test('cuenta una partida atascada', async () => {
   await load(s);
   s.advance(100);
   expect(s.problems).toContainEqual(['save_stuck']);
+  s.storage.data.set('saves/juego.sav', new Uint8Array(8));
+  await s.host.handle({ t: 'repair' });
+  expect(s.problems).toContainEqual(['save_not_repaired']);
 });
 
 test('cuenta una partida que el emulador no acepta', async () => {
@@ -36,6 +39,15 @@ test('cuenta una partida que el emulador no acepta', async () => {
   s.emulator.writeSaveRam = () => false;
   await load(s);
   expect(s.problems).toEqual([['save_rejected']]);
+});
+
+test('cuenta un estado que el emulador no acepta', async () => {
+  const s = setup();
+  await load(s);
+  await s.host.handle({ t: 'state', action: 'save', slot: 1 });
+  s.emulator.rejectsNextState = true;
+  await s.host.handle({ t: 'state', action: 'load', slot: 1 });
+  expect(s.problems).toEqual([['state_rejected']]);
 });
 
 test('si no se puede cargar el juego, el error también va al registro', async () => {
