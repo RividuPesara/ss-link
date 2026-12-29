@@ -7,6 +7,9 @@ test.each([
   ['nds', 'EK2A', 4],
   ['nds', 'IRBS', 5],
   ['nds', 'IPGS', 4],
+  ['gba', 'BPES', 3],
+  ['gba', 'BPEE', 3],
+  ['gba', 'IRBS', 3],
 ] as const)('generación de %s con código %s', (systemId, gameCode, expected) => {
   expect(generationOf({ systemId, header: { gameCode, title: '' }, sha1: '' })).toBe(expected);
 });

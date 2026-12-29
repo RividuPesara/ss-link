@@ -7,8 +7,9 @@ export type Generation = 4 | 5 | 6;
 const GEN5_CODES: readonly string[] = ['IRA', 'IRB', 'IRD', 'IRE'];
 
 // El sistema 3DS entrega los cuatro caracteres que siguen a CTR-P-.
-export function generationOf(rom: RomInfo): Generation {
+export function generationOf(rom: RomInfo): Generation | 3 {
   const { gameCode } = rom.header;
+  if (rom.systemId === 'gba') return 3; // todos los de Game Boy Advance
   if (rom.systemId === '3ds' && (gameCode === 'EKJA' || gameCode === 'EK2A')) return 6;
   return GEN5_CODES.includes(gameCode.slice(0, 3)) ? 5 : 4;
 }
