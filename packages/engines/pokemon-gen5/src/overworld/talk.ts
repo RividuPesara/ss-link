@@ -80,6 +80,8 @@ export class Talk {
     private readonly region: string,
     private readonly room: Room,
     private readonly caller: GameCaller,
+    /** Dónde están los botones que se están pulsando. */
+    private readonly heldButtons: number,
   ) {}
 
   private u32 = (address: number) => this.memory.read(this.region, { address, length: 4 })?.u32(address) ?? 0;
@@ -141,7 +143,7 @@ export class Talk {
   /** Abre los eventos que el juego no abre. `listening`: si hay quien atienda a un amigo. */
   open(f: Field, talker: Talker | null, isOurs: Ours, listening: boolean, create: number): void {
     this.count++;
-    const held = (f.held & BUTTON_A) !== 0;
+    const held = (this.u32(this.heldButtons) & BUTTON_A) !== 0;
     const pressed = held && !this.taken && !f.event;
     this.taken = held || f.event !== 0;
     if (this.asked !== null && !this.caller.running()) {

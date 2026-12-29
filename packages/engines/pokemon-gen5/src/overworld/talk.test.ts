@@ -217,7 +217,7 @@ describe('con el juego acelerado', () => {
     overworld.talk.listen();
     game.event(true);
     run(2);
-    game.w16(program.map.held, 1);
+    game.w16(loadVersions()[0].heldButtons, 1);
     game.event(false);
     run(20);
     expect(overworld.talk.peer).toBeNull();

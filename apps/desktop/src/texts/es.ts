@@ -24,6 +24,7 @@ export const es = {
     'platinum-es': 'Pokémon Edición Platino (España)',
     'soul-silver-es': 'Pokémon Edición Plata SoulSilver (España)',
     'black-es': 'Pokémon Edición Negra (España)',
+    'white-en': 'Pokémon White (EE. UU. y Europa, inglés)',
     'white-es': 'Pokémon Edición Blanca (España)',
     'x-eu': 'Pokémon X (Europa)',
     'y-eu': 'Pokémon Y (Europa)',

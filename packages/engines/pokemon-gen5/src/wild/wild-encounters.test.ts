@@ -203,7 +203,7 @@ describe('los de todos los mapas', () => {
   });
 
   test('en un idioma sin datos también se buscan, sin enjambres, y lo del mapa dice que no se sabe', async () => {
-    const { wild } = wildOf({ map: SWARMS }, 'IRAO');
+    const { wild } = wildOf({ map: SWARMS }, 'IRAJ');
     expect((await wild.all!())?.flatMap((a) => a.groups).some((g) => g.variant)).toBe(false);
     expect(wild.here()).toMatchObject({ unavailable: true });
   });

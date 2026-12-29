@@ -24,6 +24,7 @@ export const en: Texts = {
     'platinum-es': 'Pokémon Platinum (Spain)',
     'soul-silver-es': 'Pokémon SoulSilver (Spain)',
     'black-es': 'Pokémon Black (Spain)',
+    'white-en': 'Pokémon White (USA and Europe, English)',
     'white-es': 'Pokémon White (Spain)',
     'x-eu': 'Pokémon X (Europe)',
     'y-eu': 'Pokémon Y (Europe)',

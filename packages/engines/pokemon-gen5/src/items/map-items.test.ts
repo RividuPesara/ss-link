@@ -192,7 +192,7 @@ describe('cuándo se sabe', () => {
   });
 
   test('en un idioma sin datos no se sabe', () => {
-    const items = play('IRAO', rom({ events: nothing }), { map: ROUTE }).capabilities.get(MAP_ITEMS);
+    const items = play('IRAJ', rom({ events: nothing }), { map: ROUTE }).capabilities.get(MAP_ITEMS);
     expect(isUnavailable(items) ? items : items.here()).toMatchObject({ unavailable: true });
   });
 });
