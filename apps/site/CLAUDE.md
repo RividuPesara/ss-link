@@ -1,12 +1,12 @@
 # @ss-link/site
 
-La web pública (capa `app`, ADR 0069): una sola página estática, en inglés y en español, sin framework. No importa nada de la app ni de los paquetes. Lo que se le parece (colores, bocadillos, tarjetas, lista de juegos) es una copia: si cambia allí, se pasa a mano.
+La web pública (capa `app`, ADR 0069): páginas estáticas, en inglés y en español, sin framework: la portada, la guía y los juegos compatibles. No importa nada de la app ni de los paquetes. Lo que se le parece (colores, bocadillos, tarjetas, lista de juegos) es una copia: si cambia allí, se pasa a mano.
 
 ## La página quieta y lo que se mueve
 
 `src/index.html`, `src/es/index.html` y `src/style.css` son la página, y se publican sin tocar. **Tiene que bastar sin programa**: textos, una foto por escena con su descripción y la descarga. Lo nuevo se escribe ahí primero, y `live/` lo mueve después.
 
-**Son dos páginas iguales, una por idioma:** la portada, en inglés, y `es/`. Lo que cambies en una, cámbialo en la otra: un test compara sus etiquetas. Lo que solo hace falta en una lleva `data-only` (hoy, en la inglesa, la pregunta de si la app está en inglés y el aviso de que los clips están en español, que se quita cuando deje de ser verdad). Los términos del juego llevan su nombre oficial en cada idioma, y lo que imita a la app, las palabras de sus `texts/`. Lo poco que dicen los programas está en `src/texts.ts`. Lo compartido se pide desde `es/` con `../`.
+**La portada son dos páginas iguales, una por idioma:** la inglesa, en `/`, y `es/`. Lo que cambies en una, cámbialo en la otra: un test compara sus etiquetas. Lo que solo hace falta en una lleva `data-only` (hoy, en la inglesa, la pregunta de si la app está en inglés y el aviso de que los clips están en español, que se quita cuando deje de ser verdad). Los términos del juego llevan su nombre oficial en cada idioma, y lo que imita a la app, las palabras de sus `texts/`. Lo poco que dicen los programas está en `src/texts.ts`. Lo compartido se pide desde `es/` con `../`.
 
 El estado va en `<html>`, y `style.css` se guía por él:
 
@@ -23,6 +23,14 @@ Reglas, casi todas con su test:
 - No se pide nada a otros sitios ni se guarda nada del visitante.
 - Los textos se leen en los siete temas: contraste de 4,5 o más.
 - Un clip se pide al acercarse a su escena. La página entera no pasa de 5 MB.
+
+## La guía y los juegos compatibles
+
+`/guide/`, `/games/`, `/es/guia/` y `/es/juegos/` salen al construir de `docs/playing.md`, `docs/games.md` y sus `.es.md`, que también se leen en GitHub. **El texto se toca allí, siempre en los dos idiomas.** `docs.mjs` los convierte (con `marked`) y `src/doc.html` es lo que los rodea; no llevan programa.
+
+- Son para quien nunca ha visto la app: frases cortas, y los botones con las palabras de los `texts/` de la app en cada idioma.
+- `test/docs.test.mjs` compara los dos idiomas (apartados, tablas, listas y enlaces) y sigue cada enlace, ancla incluida. Las anclas son las de GitHub: si cambias un título, cambian.
+- La tabla de juegos se escribe a mano, y el test la compara con los `packages/engines/*/versions/*.json`: ✅ justo donde hay datos de esa versión. Qué es 🟡 o ❌ sin datos lo decide cada motor (ADR 0008). Un juego nuevo se añade también a `NAMES`, en el test.
 
 ## Dónde está cada cosa
 

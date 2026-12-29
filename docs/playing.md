@@ -1,193 +1,303 @@
-# How to play
+# How to play with ss-link
 
-Everything the app does, in detail. To install it, see the [README](../README.md#install).
+ss-link opens your own Pokémon game on your PC and connects it with your friends' over the internet. Everyone plays their own save. You see each other walking around on the map, you can play the story together, and you can battle side by side or against each other.
 
-The app is in English and Spanish. It follows your system's language, and you can choose another in **Settings → Appearance** (in Spanish, **Ajustes → Aspecto**). With a game open, its own messages change the next time you open a game. This guide gives the names of buttons and menus in Spanish, with their meaning in English next to them.
+This guide starts from zero. If you only want to get going, read as far as [Play with a friend](#play-with-a-friend) and come back when you need the rest.
 
-Click **Abrir una ROM** (open a ROM) and choose yours: `.nds` for the DS games, `.3ds` or `.cci` for Pokémon X and Y. Next time, the home screen shows where you saved and your team: **Seguir jugando** (keep playing) continues from there, **Cambiar de ROM** (change ROM) picks another file of the same game, and the covers below are your other games. At the top right you can create a room or join one with a code. The app only loads ROMs chosen this way (or with `--rom`): the window can't ask to open any other path.
+## Before you start
 
-These are the default controls. You can change them in **Ajustes → Controles** (settings → controls), for both keyboard and controller:
+You need:
 
-| DS button | Keyboard | Controller (Xbox / PlayStation) |
+- A PC with 64-bit Windows 10 or 11.
+- Your own ROM: a file with a copy of your game cartridge. ss-link doesn't include any games, and we won't tell you where to get one. [Check that your game and its language work](games.md).
+- For Pokémon X and Y, a bit more: see [what they need](games.md#pokémon-x-and-y).
+
+A controller is optional. If you want to play with friends, each of them needs the app and their own ROM too.
+
+## Install
+
+1. Download [ss-link-Setup.exe](https://github.com/SamuelFriasNieto/ss-link/releases/latest/download/ss-link-Setup.exe) and open it.
+2. Windows warns you that it doesn't know the publisher, because the app isn't digitally signed yet. Click **More info** and then **Run anyway**.
+3. The app installs and opens by itself. You'll also find it on the desktop and in the Start menu.
+
+The app is in English or Spanish, whichever your Windows uses. You can change it in **Settings → Appearance**. Your game stays in its own language.
+
+### If Windows blocks it
+
+If you don't get the **Run anyway** option, you have *Smart App Control* turned on (Windows Security → App & browser control). It doesn't allow unsigned apps. Before turning it off, read what Windows says on that screen: on some versions you can't turn it back on without reinstalling the system.
+
+### New versions and uninstalling
+
+New versions download by themselves. When one is ready, the app tells you, and uses it the next time you open it or right away with **Restart now**. Save inside the game first: anything not saved there is lost, just like turning off the console.
+
+To uninstall it, go to Settings → Apps in Windows. Your saves are kept in `%APPDATA%\ss-link\`. Some app files may be left in `%LOCALAPPDATA%\sslink\`: you can delete that folder, because there are no saves in it.
+
+## Open your game
+
+Click **Open a ROM** and choose your file: `.nds` for the DS games, `.3ds` or `.cci` for Pokémon X and Y. If you have it in a `.zip`, extract it first.
+
+The game starts, and you play it as on the console. These are the main buttons; [the rest are below](#controls):
+
+| Button | Keyboard | Controller (Xbox / PlayStation) |
+|---|---|---|
+| Move | Arrow keys | D-pad or left stick |
+| A | `X` | Right (B / ○) |
+| B | `Z` | Bottom (A / ✕) |
+| X | `S` | Top (Y / △) |
+| Start | `Enter` | Start |
+| Touch screen | Mouse | — |
+
+**Save inside the game, from its own menu, before you close the app.** That is your save, as on the console.
+
+Next time, the home screen shows your game, where you saved and your team. Click **Keep playing** to continue. The covers below are your other games, and **Change ROM** picks another file of the same game. Each ROM keeps its own save.
+
+If the app says that your version hasn't been tested, you can play anyway: [this is what it means](games.md#what-the-app-tells-you-about-your-rom).
+
+## Play with a friend
+
+A **room** is where you meet. It holds 8 players.
+
+1. One of you clicks **Create room**, types a name and gets a 6-character code, such as `K7QX2M`. Click the code to copy it, and send it to your friends.
+2. The others click **I have a code**, type it and click **Join**.
+3. Everyone opens their game. That's it: you're connected.
+
+You can join a room before or after opening a game, and you stay in it if you change games. The app remembers your name and the last code, so next time you only have to click **Join**. Anyone with the code can come in, so only give it to people you want there.
+
+In the column to the right of the game you'll see each person, with where they are and their team in small. Click one to see their whole team and these buttons:
+
+- **Follow**: an arrow over the game takes you to them.
+- **Challenge**: you [battle against each other](#battle-against-a-friend).
+- **Partner up**: you [play the story together](#play-the-story-together).
+
+The chat is below. It works whatever game each of you is playing.
+
+### Which games can meet
+
+| If you play… | On the map, you see friends who play… | You can partner up and battle with… |
+|---|---|---|
+| HeartGold or SoulSilver | HeartGold or SoulSilver | HeartGold or SoulSilver |
+| Platinum | Platinum, Diamond or Pearl | Platinum |
+| Diamond or Pearl | Diamond, Pearl or Platinum | Diamond or Pearl |
+| Black or White | Black or White | Black or White |
+| X or Y | X or Y | X or Y (you can't battle against each other yet) |
+
+Your games can be in different languages. HeartGold, SoulSilver, Platinum, Diamond and Pearl players also see each other's team and location, even if they can't meet on the map. With any other mix, you share the room and the chat.
+
+### See each other on the map
+
+When a friend is on your map, they walk around in your game like any other character. Outdoors, you see them up to 20 tiles away. You can walk through them.
+
+- **Talk to them** with A to open a menu where you can challenge them.
+- **Send an emote** with keys `1` to `8` or the right stick of the controller: a bubble appears over your character for 2 seconds.
+- **Follow** them to always know where they are. A label tells you how far away they are, with an arrow in their color. You can follow several people at once.
+
+While you're in a menu, a conversation or a battle, friends may disappear for a moment. That's on purpose: it keeps them out of your save.
+
+## Play the story together
+
+Click a friend in the room and then **Partner up**. If they accept, you are partners in those two saves, and the app remembers it for next time.
+
+From then on:
+
+- **What one wins counts for both.** If your partner beats a Gym Leader, you get the Badge, the TM and what happens next in the story, even if you weren't connected.
+- **You battle together.** When a Trainer challenges one of you, the other can join.
+- **Trainers aren't repeated.** The ones your partner beats on routes and in Gyms stop challenging you.
+
+It also works with your rival and the villains of each game. The [notes on each game](#whats-different-in-each-game) say what isn't shared.
+
+What you should know:
+
+- Your partner's victories arrive when your character is free on the map, and the app tells you. **Save inside the game to keep them.**
+- If you weren't in the room together, you only receive what your partner had saved.
+- It never takes away anything you already have. Once you save, what you received can't be undone.
+- If you're further behind, some victories wait until you reach that point in the story. That way you don't miss anything you need, such as Surf.
+- Sometimes you have to go into a place and come back out for the story to continue. The app tells you which one.
+- **End partnership** stops the sharing. You keep what you already have.
+
+### Battles with your partner
+
+When a Trainer challenges one of you, the other sees **Do you want to join?**, wherever they are. If they click **Join**, it's a double battle: you each bring your first three Pokémon able to battle, and you each control your own.
+
+- The one who was challenged waits for up to a minute. **Fight alone** starts without waiting.
+- If you win, you both get the experience and the prize money. If you lose, you both go back to the Pokémon Center.
+- If a Pokémon wants to learn a fifth move, the app asks you which one to forget.
+- A Trainer with a single Pokémon sends out another similar one, so there's one for each of you.
+- With **Always join without asking**, the app stops asking. To go back, click **Ask me first** in the room.
+
+You can't join the first battle against the rival, the ones the game lets you lose, or the ones where a character from the story already fights at your side.
+
+If the connection drops, wait: you have 20 seconds to come back. If the one who joined leaves, the game chooses for their Pokémon until the end. If the one who was challenged leaves, the battle doesn't count for the other.
+
+### Wild Pokémon together
+
+If your partner is within 8 tiles of you when a wild Pokémon appears, they join automatically and you fight two. You can catch them. Turn it off with **Join my partner's wild battles**, in the room.
+
+You fight alone if you have a Repel on, and with special Pokémon, such as roaming ones. It isn't available in X and Y yet.
+
+### The Pokémon League together
+
+Each of you wins your own League, but you can fight it side by side. If you both talk to the same member of the Elite Four, you battle together and it counts in both saves. The app tells you when your partner is waiting for you. It isn't available in X and Y yet.
+
+## Battle against a friend
+
+Click a friend in the room and then **Challenge**, or talk to them on the map with A. You choose a single or a double battle, whether it gives Exp. Points, and whether you bet money.
+
+It isn't available in X and Y yet, and you can't battle in the Underground of Diamond, Pearl and Platinum.
+
+## What the app tells you while you play
+
+The column to the right of the game reads your game and helps you without leaving it:
+
+- **Where you are**, with the wild Pokémon that appear there, at what level and how often. A full Poké Ball means you've caught it; an empty one, that you've only seen it. Click a Pokémon to see what it may hold, which EVs it gives and which moves it learns.
+- **Search**: type a Pokémon or an item in the box at the top, and it tells you where to find it in the whole game.
+- **Items**: the two closest ones, with how many steps away they are and in which direction. **All items** shows everything on the map and crosses out what you already have. Hidden ones appear as «???» so as not to spoil them; **Name hidden items** tells you what they are.
+- **Your team**: click your own name in the room. Click a Pokémon to see its stats and the moves it has yet to learn.
+- **Your opponent**, during a battle. You choose what it shows in **Settings → Game**: you can hide whatever you want to find out for yourself.
+
+The search doesn't include everything: headbutt trees, the Safari Zone, some swarms, roaming Pokémon, gifts and evolutions are missing. Neither do the items: shops and a few gifts aren't listed.
+
+If you don't want the column, **Options → Hide the column** gives its space to the game. In **Settings → Appearance** you can remove only some of its parts.
+
+## Make the game easier, harder or faster
+
+None of this is on when you start. You can change it at any time in **Settings → Game**, unless we say otherwise.
+
+- **Difficulty**: bosses bring more Pokémon. With **Hard**, up to two more; with **Harder**, as many as they can. Some bosses always keep their team: see [each game](#whats-different-in-each-game).
+- **Match levels**: your opponents' levels go up to match your team's. They never go down.
+- **Exp. Points for the rest of the team**: Pokémon that don't battle earn between 50 and 100% of what the others do. The ones that battle don't lose anything.
+- **Level cap**: your Pokémon stop gaining Exp. Points when they reach the level of the next Gym Leader. You can move it up or down with **Offset**.
+- **Rematches with beaten Trainers**: talk to a Trainer or a Gym Leader you've already beaten and you can battle them again, with their usual team. Rivals and the Elite Four don't offer it, and it isn't available in X and Y yet.
+- **Instant text**: messages appear all at once.
+- **Repel**, in the column: **Weak** keeps away wild Pokémon with a lower level than the first one in your team, and **All** keeps away every one of them as you walk. It turns off when you close the game.
+- **Heal**, next to your team in the room: it leaves your team as if you'd been to a Pokémon Center. It works on the map, not in battles.
+
+With a partner, you share the difficulty and the levels. Everything else is only yours.
+
+## Controls
+
+These are the default ones. You can change them in **Settings → Controls**: click a box and then press the key or the button.
+
+| Button | Keyboard | Controller (Xbox / PlayStation) |
 |---|---|---|
 | D-pad | Arrow keys | D-pad or left stick |
-| A | X | Right (B / ○) |
-| B | Z | Bottom (A / ✕) |
-| X | S | Top (Y / △) |
-| Y | A | Left (X / □) |
-| L / R | Q / W | LB / RB |
-| Start | Enter | Start |
-| Select | Right Shift | Back |
+| A | `X` | Right (B / ○) |
+| B | `Z` | Bottom (A / ✕) |
+| X | `S` | Top (Y / △) |
+| Y | `A` | Left (X / □) |
+| L / R | `Q` / `W` | LB / RB |
+| Start | `Enter` | Start |
+| Select | Right `Shift` | Back |
 | Touch screen | Mouse on the bottom screen | — |
-| Emotes (!, ?, ♥, smile, ✖, ✔, …, Zzz) | 1 to 8 | Right stick: up is !, and the rest follow clockwise |
+| Circle Pad (X and Y) | `I` `J` `K` `L` | Left stick |
+| Emotes | `1` to `8` | Right stick |
+| Slower / faster | `,` / `.` | LT / RT |
+| Swap screens | `E` | R3 |
 
-Any controller that Windows recognizes will work. If yours doesn't show up, press a button on it with the app window in front.
+The letters on the controller follow the position they have on the console, so A is on the right. Any controller that Windows recognizes will work. If yours doesn't appear, press one of its buttons with the app in front.
 
-## Icons and options
+## Speed, sound and picture
 
-Above the side column there are five icons: back to the games, save states, sound, full screen and **Opciones** (options), which holds everything else. If the speed isn't 1× or you have fixed the time of day, it's shown next to the options icon.
+The icons above the column are, in order: back to the games, save states, sound, full screen and **Options**.
 
-| Control | What it does | Shortcut |
-|---|---|---|
-| Estados (save states) | Saves the game exactly as it is in one of 4 slots, so you can return to it whenever you want. **Deshacer carga** (undo load) takes you back to where you were before the last load | `F1`–`F4` load slots 1–4; with left `Shift`, they save to them |
-| Velocidad (speed) | From 0.5× to 5×. It holds as long as your PC keeps up; if not, it gradually drops to the highest speed your PC can sustain, says so next to the options icon, and goes back up as soon as it can | `,` lowers it and `.` raises it; on a controller, LT and RT |
-| Sonido (sound) | The speaker icon mutes it. In the options you'll find the volume and **Música y efectos a 1×** (music and effects at 1×): they play at normal speed even when the game is sped up | |
-| Hora (time of day) | Keeps the game in the **morning** (mañana, 8:00), **daytime** (día, 13:00), **evening** (tarde, 18:00) or **night** (noche, 22:00), or follows your PC's clock. It changes the time, not the date, and the minutes keep running | |
-| Ajustes (settings) | **Partida** (game): difficulty, level matching, experience for the rest of the team (see below) and what you see of your opponent. **Aspecto** (appearance): eight themes, light and dark, and what the column shows. **Vídeo** (video): the resolution (2× or 3× draws the map and everything else in 3D with much sharper edges; text, menus and characters keep their pixels; it applies the next time you open a game and needs a graphics card with OpenGL 4.3), the image filter (**Píxeles** leaves the picture as it is, **Suave** blurs it slightly, **xBRZ** redraws the edges and **LCD** imitates the console's screen grid) and widescreen (16:10 or 16:9), which shows more of the world on both sides of the top screen while on the map; battles and menus stay in 4:3. **Controles** (controls): which key and which controller button does each DS button and each shortcut; click a box and then press the key or button, and `Esc` cancels. **Diagnóstico** (diagnostics): how the app is doing, with a button to copy it and another to report a problem on [Discord](https://ss-link-app.vercel.app/discord) | `Esc` closes it |
-| Pantalla completa (full screen) | Only the game screens | `Esc` to exit |
-| Pantallas (screens) | How much space the game takes and how much of it goes to the top screen; stacked or side by side, with the top or the touch screen larger; and swapping them | `E` (R3 on a controller) swaps them |
-| Columna (column) | **Ocultar la columna** (hide the column) removes what's on the right (where you are and the room), and the game takes its place. The icons stay, arranged vertically, and the first one brings the column back. Questions from your partner still appear | |
+- **Speed**: from 0.5× to 5×. If your PC can't keep up, the app goes down to the highest speed it can hold.
+- **Music and effects at 1×**: they sound normal even when you speed up the game. Not available in X and Y.
+- **Time in the game**: leave it on your PC's clock, or fix it in the morning, day, evening or night.
+- **Size** and **Layout**: how much space the screens take, and whether they go stacked or side by side.
+- **Full screen**: only the game. `Esc` to exit.
 
-Everything is remembered for next time. With sound at 1×, when the game waits for a tune to finish, that wait isn't sped up.
+In **Settings → Video** you'll also find:
 
-In the options, next to the name of the game, you can see when you last saved.
+- **Resolution**: 2× or 3× makes everything in 3D much sharper. It needs a graphics card with OpenGL 4.3, or the one X and Y already ask for. It applies the next time you open a game.
+- **Image filter**: how the picture is enlarged. **Pixels** leaves it as it is.
+- **Widescreen**: on the map, the top screen shows more of the world on both sides. Battles and menus stay as they were. X and Y don't need it.
 
-The save you make inside the game is written to `%APPDATA%\ss-link\saves\` every few seconds, when you load another ROM and when you close the window, and only if it has changed. Before the first write of each session, the app copies the existing save to `<game>.sav.bak` (just one copy: the next session that saves replaces it). If something goes wrong, this is how to recover it:
+## Your saves
+
+There are two ways to save, and they aren't the same:
+
+- **Saving inside the game**, from its menu. This is your real save. The app writes it to disk within a few seconds, and when you close the window.
+- **Save states**: a snapshot of the exact moment. There are 4 slots for each ROM. `F1` to `F4` load them, and left `Shift` with `F1` to `F4` saves them. Saving to a slot in use replaces it without asking. **Undo load** takes you back to where you were before the last load.
+
+Save states don't replace saving inside the game. Loading one doesn't touch your save, but if you save inside the game afterwards, that becomes your save.
+
+### Recover an earlier save
+
+Your saves are in `%APPDATA%\ss-link\saves\`. The first time you save in each session, the app keeps a copy of the previous one, ending in `.sav.bak`. If you save after loading a save state, the one you had is kept too, ending in `.sav.estado.bak`. There's only one of each.
+
+To go back to that copy:
 
 1. Close the app.
-2. In `%APPDATA%\ss-link\saves\`, set `<game>.sav` aside (move it to another folder or rename it). Careful: File Explorer hides extensions by default, so `<game>.sav.bak` appears as `<game>.sav`; check the *Type* column or turn on *View → Show → File name extensions*.
-3. Rename `<game>.sav.bak` to `<game>.sav`.
+2. In that folder, move the file ending in `.sav` somewhere else.
+3. Rename the copy so that it ends in `.sav`, without the `.bak` or `.estado.bak`.
 
-**Save states don't replace saving inside the game.** They are a snapshot of the moment, one per slot and per ROM, stored in `%APPDATA%\ss-link\states\` (about 18 MB each). Saving to a slot in use replaces it without asking, and *Deshacer carga* only remembers the last load, until you close the app or change ROMs.
+Windows hides the ends of file names. To see them, turn on **View → Show → File name extensions** in File Explorer.
 
-Loading a state doesn't touch your save: if you load one and close the app, the last thing you saved inside the game is still there. If you save inside the game after loading, that becomes your save, as on a console, and the previous one is kept in `<game>.sav.estado.bak` (only the latest). You recover it the same way as the `.sav.bak`.
+## What's different in each game
 
-## Experience for the rest of the team
+### HeartGold and SoulSilver
 
-In HeartGold, SoulSilver, Platinum, Diamond, Pearl, Black (Spanish), White, X or Y, **Ajustes → Partida** (settings → game) lets you choose how much experience goes to the Pokémon that don't battle: from 50 to 100% of what each one that does battle earns, and those lose nothing. It's off by default, applies to all your saves and can be changed in the middle of a battle.
+- Your friends' Pokémon follow them on the map, Shiny ones included.
+- Team Rocket, the Kimono Girls and Red are shared with your partner too. The Elite Four and the Champion aren't.
 
-- The game does the rest: the message for each one, levels, moves and evolutions.
-- Effort values are given in full. Eggs, fainted Pokémon and those at level 100 earn nothing.
-- In Black and White, the game then adjusts each one's share to its level, as it does with the Exp. Share item: a low-level Pokémon may earn more than the one that battles.
-- While this is on, the Exp. Share item has no extra effect. In X and Y, your choice replaces the half that the Exp. Share gives, whether it's on or off; with the option off, the Exp. Share works as usual.
-- In X and Y, Pokémon you catch count too, as the game always does.
-- In battles with a partner, each player uses their own setting, and the Pokémon that don't take part in the battle earn experience too.
+### Platinum, Diamond and Pearl
 
-## Rematches
+- You also see today's swarm, the Poké Radar Pokémon and the Pokémon of the day.
+- While a character from the story is walking with you, as in Eterna Forest, there are no battles with your partner.
+- With the Poké Radar and in the Great Marsh, you each fight your own wild Pokémon.
+- After some victories you have to go into a Gym and come back out: Maylene's and Byron's, and also Crasher Wake's in Platinum and Fantina's in Diamond and Pearl. In Platinum, after Cyrus in Celestic Town, it's the ruins.
+- In Platinum, what happens at the top of Mt. Coronet and in the Distortion World isn't shared. In Diamond and Pearl, beating Cyrus there is, but you each face Dialga or Palkia in your own save.
+- In Diamond and Pearl, difficulty doesn't give extra Pokémon to Gym Leaders, the Elite Four or Cynthia.
 
-In HeartGold, SoulSilver, Platinum, Diamond, Pearl, Black (Spanish) or White, turn on **Revancha con entrenadores vencidos** (rematch with beaten Trainers) in **Ajustes → Partida** (settings → game). When you talk to a Trainer or a Gym Leader you have already beaten, a question appears once they finish speaking: **Combatir** (battle) or **Ahora no** (not now). It's off by default and applies to all your saves.
+### Black and White
 
-- They bring their usual team. You earn experience and money, and losing works as in any battle. Leaders don't give the badge or the TM again.
-- On a controller, A battles and B says not now. On the keyboard, `Tab` and `Enter` choose, and `Esc` says not now.
-- If you have a partner nearby, they are asked to join, as in any other Trainer battle. Difficulty and level matching apply too.
-- Rivals and the Elite Four don't offer it.
-
-## Playing with a friend (rooms)
-
-On the home screen, click **Crear sala** (create room), type your name and create it: you get a 6-character code (for example `K7QX2M`) to give to your friend. They click **Tengo un código** (I have a code), type it and click **Unirse** (join). With a game open, you'll find the same thing in the column, under **Sala** (room). The room doesn't depend on the game: you can join before loading a ROM, and you stay in it if you switch games. The app remembers your name and the last code, so going back to your room is just clicking **Unirse**. A room holds 8 players, and anyone with the code can join. Click the code to copy it.
-
-Each person is listed once, you first, with where they are and a miniature of their team. Click a friend to open their full team below, with **Retar** (challenge), **Seguir** (follow: a label and an arrow over the game tell you where they are) and **Emparejar** (become partners). Click yourself to see your own team; next to it is **Curar** (heal). The chat is below.
-
-**Where you are.** The top of the column tells you which place you are in, which wild Pokémon appear, at what level and how often, which ones you've caught (full Poké Ball) or only seen (empty Poké Ball), and which item is closest. Click a Pokémon to open the rest below: what it can hold, which effort values it gives and which moves it learns. During a battle, your opponent is shown instead.
-
-**Finding a wild Pokémon.** The box at the top of the column searches every map in the game at once: type a Pokémon or an item and you'll see where to find it, how, at what time of day, at what level and how likely it is. It doesn't cover headbutt trees, or the Safari Zone and the mass outbreaks in HeartGold and SoulSilver.
-
-**Items on the map.** The two closest are always shown, with how many steps away they are and in which direction. «Todos los objetos» (all items) shows what you can get where you are: on the ground, hidden and given to you, with the direction and the number of steps in a straight line, and what you already have crossed out. Hidden items appear as «???» to avoid spoilers; «Nombrar ocultos» (name hidden items) tells you what they are. Shops aren't included, nor are a few gifts that the game records in another way.
-
-**What it will learn.** Click yourself in the room to see your team: when you click a Pokémon, its card stays open and shows the moves it has yet to learn by level, with their type, category, power, accuracy, PP and description, taken from your ROM. A button shows the earlier ones too, and «Datos» (details) has the usual information. Close it with the ✕, with Escape or by clicking outside. It also works with:
-
-- an opposing trainer's team (except the ones still shown as «?»);
-- your friends' teams, where a note tells you if they are playing a different game;
-- a wild Pokémon in battle, under «Movimientos que aprende» (moves it learns);
-- the wild Pokémon of the place you're in: click a species to see the whole list, with the moves it learns from its level onwards highlighted.
-
-If you hide your opponent's level or moves in the settings, the list doesn't appear.
-
-**Constant Repel.** Under «Repelente» (Repel), in the column, choose which wild Pokémon stay away as you walk: with «Débiles» (weak), those at a lower level than the first Pokémon in your team, like the Repel item; with «Todos» (all), every one of them. It's highlighted while it's on. It starts turned off every time you open a game, and it only affects you. In Black and White, «Débiles» doesn't stop the Pokémon in rustling grass, just like the item; «Todos» does. In the other games, while it's on, you don't join your partner's wild battles.
-
-**Pokémon Platinum.** What works for now:
-
-- «Tu equipo» (your team), «Rival en combate» (opponent in battle), «Salvajes» (wild Pokémon, with today's mass outbreak, the Poké Radar and the daily Pokémon) and «Objetos» (items).
-- Experience for the rest of the team and the level cap.
-- The room, the chat, and your friends' teams and locations, even if they play HeartGold or SoulSilver (with Black and White, only the chat).
-- You also see other Platinum players on the map, and you can talk to them with A and challenge them to a battle, even if their game is in another language (not in the Underground).
-- With another Platinum player you can play the story as partners: Gym Leaders, your rival, the Team Galactic bosses and regular trainers. You can also battle trainers together, and the Pokémon League: if you both talk to the same member, you fight together and it counts in both saves.
-- You can choose the difficulty and the level of your opponents, with a partner or alone.
-- Wild battles with a partner: if your partner is nearby when a wild Pokémon appears in the grass or on the water, they join automatically and you fight two, which you can catch. While using the Poké Radar, with a Repel active or in the Great Marsh, each of you stays on your own.
-
-**Pokémon Diamond and Pearl.** They are the same game with different wild Pokémon, and you can play one or the other in the same room. What works for now:
-
-- «Tu equipo», «Rival en combate», «Salvajes» (with today's mass outbreak, the Poké Radar and the daily Pokémon) and «Objetos», as above.
-- Sound at its own pace, experience for the rest of the team and the level cap.
-- The room, the chat, and your friends' teams and locations, whichever of the games above they play (with Black and White, only the chat).
-- You also see Diamond, Pearl and Platinum players on the map, and you can talk to them with A.
-- With a Diamond or Pearl player you can play the story as partners, including trainer battles and the Pokémon League; with a Platinum player you can't.
-- You can choose the difficulty and the level of your opponents, with a partner or alone. Gym Leaders, the Elite Four and Cynthia don't get extra Pokémon at any difficulty, because in these games they only have one team; their levels are still adjusted.
-- Wild battles with a partner, as in Platinum.
-- You can challenge Diamond or Pearl players to a battle (not in the Underground), but not Platinum players.
-
-**Pokémon Black and White.** They work in Spanish, and White also in English (USA and Europe). You can play with the room, the chat, your team and the teams of friends who also play Black or White, save states, speed, music at its own pace, widescreen, instant text, trainer battles with a partner, experience for the rest of the team, the level cap (with all eight badges, up to Ghetsis's level), healing, the constant Repel and the console clock. Black and White players see each other on the map, with emotes and the follow arrow, can talk to each other with A, and can challenge each other to a battle, Black against White included: single or double, with a wager and experience if you both want them. They can also play the story as partners and battle trainers together, the Pokémon League included (see below), and fight wild Pokémon together: if your partner is nearby when one appears, they join automatically and you fight two. Either of you can catch one, and catching it ends the battle for both. In dark grass, with a Repel active, or with roaming, mass outbreak and story Pokémon, each of you stays on your own. You can choose the difficulty and the level of your opponents, with a partner or alone; Gym Leaders, Ghetsis, Alder and Cynthia don't get extra Pokémon at any difficulty, because they only have one team. In a battle you see the wild Pokémon's card or, if you turn it on in **Ajustes → Partida**, the Trainer's team; not in battles against other people or in the Battle Subway. A Pokémon's card also shows the moves it learns by level. The side column shows the wild Pokémon of the place you're in, for the season you're playing in and with today's mass outbreak, and its items, with the ones you already have crossed out; the search covers the whole game. You can share a room with friends who play the other games, but only to chat: from each other you just see the name, the game and a note saying so.
+- In battles with your partner, you each bring your whole team, and experience is given out at the end.
+- The Pokémon League: you can go in any order, and whoever arrives first waits for the other. N, Ghetsis and Alder also count in both saves if you face them together.
+- When Cheren would fight at your side, your partner takes his place. Triple and rotation battles are the game's usual ones.
+- If one of you leaves a battle halfway, you both go back to just before it.
+- With wild Pokémon, catching one ends the battle for both. In dark grass and with swarms, you each fight your own.
+- Cheren, Bianca and N are shared, but not Team Plasma's Grunts, the first battles at home or anything from the League onwards.
+- After winning the Gyms in Striaton, Nacrene, Mistralton, Icirrus or Opelucid City, the other has to go in and come back out.
+- Exp. Points for the rest of the team are adjusted to each Pokémon's level, as the Exp. Share does. A low-level one may earn more than the one that battles.
+- Difficulty doesn't give extra Pokémon to Gym Leaders, Ghetsis, Alder or Cynthia.
+- **Weak** doesn't keep away Pokémon in rustling grass. **All** does.
 
 <a id="pokemon-x-and-y"></a>
 
-**Pokémon X and Y.** These are the first 3DS games, and support is just starting. It's been tested with the European cartridges, in version 1.0 and without updates, and works in whichever language you chose when you started your save.
+### Pokémon X and Y
 
-What works:
+They are the first 3DS games, and the newest in ss-link. What's still missing:
 
-- Playing and saving, with save states, speed from 0.5× to 5× if your PC keeps up, and 2× or 3× resolution. The left stick of your controller is the circle pad; on the keyboard, it's `I`, `J`, `K` and `L`.
-- «Tu equipo» (your team), with each Pokémon's icon, moves, ability, nature and stats, named as in your game. Click a Pokémon and open **Movimientos** to see what it learns by level, with descriptions in the language of your save. During battle, you can follow your team's current HP, see which Pokémon are on the field and inspect wild Pokémon, including hordes.
-- The wild Pokémon of the place you're in, with separate lists for grass, each flower color, Surf, Rock Smash, each rod, hordes (and how often one appears), rustling bushes, shadows, Pokémon that drop from the ceiling and trash cans (with the days some of them appear), and the search for the whole game. The Friend Safari isn't included.
-- The items of the place you're in: on the ground (Mega Stones included), hidden and given to you, with the ones you already have crossed out. What someone gives you every day isn't included, nor are a few gifts that the game records in another way.
-- The room, the chat, and the teams and locations of friends who also play X or Y. You can share a room with friends who play the DS games, but only to chat.
-- Seeing each other on the map, X and Y players together, with emotes and the follow arrow, and talking to a friend with A (see «Friends on the map» below). For now, the menu that opens only tells you that you can't battle each other yet.
-- Healing your team, the constant Repel and instant text, as in the DS games. With «Todos» nothing comes out as you walk: no hordes, nothing from the flowers, and nothing jumps out of rustling bushes, shadows or ceilings. «Débiles» works like the item, so Pokémon lying in wait still jump out.
-- Playing the story as partners, X and Y together (see «Playing the story as partners» below).
-- Experience for the rest of the team (see above) and the level cap: with all eight badges, up to Diantha's level.
-- Trainer battles with a partner, X and Y together (see «Battles with your partner» below).
-- You can choose the difficulty and the level of your opponents, with a partner or alone. Extra Pokémon go to your rival, your friends, Team Flare's admins and Lysandre, and to Korrina, Ramos and Clemont, who get theirs from their Battle Chateau teams. The other bosses, the Elite Four and Diantha included, always use the same species, so only their levels are adjusted.
+- Battling against each other.
+- Fighting wild Pokémon and the Pokémon League with your partner.
+- Rematches.
+- Music at its normal speed when you speed up the game.
 
-What doesn't yet:
+What's different:
 
-- Battling against each other, and wild Pokémon or the Pokémon League together.
-- Music at its own pace: when you speed up the game, the sound speeds up too.
+- Your friends look like the game's default boy or girl, not like the clothes they chose, and always on foot.
+- In battles with your partner, you each bring your whole team, and you can each Mega Evolve one Pokémon. If one of you leaves halfway, you both go back to just before the battle.
+- When a character would fight at your side, your partner takes their place. Triple, rotation and Sky Battles are the game's usual ones.
+- Not shared: Korrina at the top of the Tower of Mastery, the last battle with Lysandre, or anything from the League onwards.
+- After Clemont you have to go into Prism Tower and come back out, and after the Gyms in Laverre, Anistar and Snowbelle City, into the Gym.
+- Difficulty gives extra Pokémon to your rival, your friends, Team Flare's admins, Lysandre, Korrina, Ramos and Clemont. The rest keep their team.
+- **Weak** doesn't stop the Pokémon that jump out of bushes, shadows or ceilings. **All** does.
+- The first time you see each place, the game may slow down for a moment.
 
-Widescreen isn't needed here: the 3DS's top screen is already wide.
+**Save indoors in Lumiose City.** The original game has a bug: if you save on some of the city's streets, it may freeze when you continue. If it happens to you, ss-link notices it after about 10 seconds and offers to **Recover save**: you continue inside a building on the same street, with everything else as it was. Your original save is kept next to it, ending in `.sav.reparada.bak`.
 
-What you need:
+## If something goes wrong
 
-- A graphics card, or integrated graphics, with **Vulkan 1.1** and up-to-date drivers. Without it, the app tells you when you open the game; the DS games work anyway.
-- About 1.5 GB of free memory while you play.
-- A **decrypted** ROM of your cartridge. If it's encrypted, the app says so, because it can't read it.
+- **The app doesn't accept my ROM.** Look at [which games work](games.md) and [what file you need](games.md#which-rom-you-need).
+- **It says that my version hasn't been tested.** You can play. If something doesn't work, [tell us](#tell-us-about-it).
+- **I don't see my friend on the map.** Check that your games [can meet](#which-games-can-meet), that you've both left the title screen, and that you're in the same place.
+- **I can't join the room.** Check the code. If the app says it's too old, close it and open it again to update it.
+- **The game is slow.** Lower the speed, and the resolution in **Settings → Video**.
+- **My controller doesn't work.** Press one of its buttons with the app in front, and look at **Settings → Controls**.
+- **A DS game doesn't start.** The app doesn't need the console's BIOS, but if you have yours, try copying `bios7.bin`, `bios9.bin` and `firmware.bin` to `%APPDATA%\ss-link\system\`.
+- **I've lost progress.** Look at [how to recover an earlier save](#recover-an-earlier-save).
 
-The first time you see each place or battle, the game may slow down for a moment while your graphics card gets ready. After saving inside the game, wait a second before closing the app.
+### Tell us about it
 
-**Save indoors in Lumiose City.** Version 1.0 of X and Y has a well-known bug: if you save on some spots of the city's streets, the game may freeze when you continue. ss-link notices it after about 10 seconds and offers **Recuperar partida** (recover save): you continue inside a building on the same street, with your team and everything else as it was. The original save is kept in `<game>.sav.reparada.bak` (only the latest), and you can put it back the same way as the `.sav.bak`. If you choose **Ahora no** (not now), nothing changes: you can load a save state or open the game again.
+Tell us on [Discord](https://ss-link-app.vercel.app/discord) or with [a GitHub form](https://github.com/SamuelFriasNieto/ss-link/issues/new/choose). Include what **Settings → Diagnostics → Copy** gives you: it says which game and version you have, and nothing personal. Don't share ROMs or saves.
 
-If you open a 3DS game that ss-link doesn't know, you can play it, but without the features that need to understand it.
-
-**Friends on the map.** In HeartGold, SoulSilver, Platinum, Diamond or Pearl, in any language the app recognizes, in Black (Spanish) and White, and in X and Y, the other players in the room who are in your region walk around in your game like any other character. In HeartGold and SoulSilver their Pokémon follows them, Shiny ones included. You see them if they are on your map or, outdoors, up to 20 tiles away. You can walk through them. Everyone in the room is always visible: the only way into a room is with its code. In X and Y, friends look like the default boy or girl without the hat, not in the clothes they chose, and always on foot: someone on a bike, on skates or riding a Pokémon is seen running at that speed, and someone using Surf, swimming.
-
-- While you are in a menu, a conversation or a battle, they disappear and then come back. That way they never end up in your save. In Black and White they stay with menus and conversations open, and they don't end up in your save either.
-- Someone using Surf is seen on the water, riding their Pokémon (swimming, in X and Y). Someone using Fly isn't seen while flying: they appear where they land. On a bike, surfing or wherever the game doesn't let the Pokémon out, you see them without it.
-- **Emotes:** keys 1 to 8 or the controller's right stick. A bubble appears over your character for 2 seconds, and others see it if you are in view.
-- **Follow** (Seguir): in the room, when you click a friend. A label at the top of the game tells you where they are («Ana · 11 casillas», 11 tiles away; «en otro mapa», on another map; «juega a…», playing another game), with an arrow in their color: over their head if you can see them, or at the edge of the screen, pointing towards them. You can follow several people at once.
-
-**Playing the story as partners.** In the room, click a friend and then **Emparejar** (become partners). They must be playing HeartGold or SoulSilver if you are playing one of those two, Platinum if you are playing Platinum, Diamond or Pearl if you are playing one of those two, Black or White if you are playing one of those two, or X or Y if you are playing one of those two. If they accept, you are partners in those two saves. When one of you beats a Gym Leader, the other's save receives the badge, the TM and what happens next in the story, even if they aren't connected at that moment (as long as the winner has saved). It also works with your rival, Team Rocket, the Kimono Girls and Red (in Platinum, Diamond and Pearl, your rival and Team Galactic; and in Platinum, Volkner and Flint in the Battle Zone; in Black and White, Cheren, Bianca and N, but not Team Plasma's Grunts; in X and Y, your rival, your friends, Professor Sycamore and the Team Flare battles that move the story): once one of you has won, the other doesn't have to fight that battle if they aren't already standing in front of it.
-
-- It arrives when your character is free on the map, and the panel tells you. **Save inside the game to keep it.** If you quit without saving, you only receive again what your partner has saved: if neither of you saves, you both go back to that point.
-- It never takes away anything you already have, but once saved it can't be undone.
-- The partnership is remembered on this PC, for that save. **Deshacer pareja** (end partnership) stops sharing; you keep what you already have.
-- If you are behind, some victories wait until you reach that point in the story, so you don't skip anything you need, such as Surf.
-- The Elite Four and the Champion aren't shared: each of you wins your own League. In Platinum, neither is what happens at the top of Mt. Coronet and in the Distortion World. In Diamond and Pearl, the victory over Cyrus at the top is shared, but each of you faces Dialga or Palkia in your own save. In Black and White, neither are the first battles at home or anything from the League onwards. In X and Y, neither are Korrina at the top of the Tower of Mastery (where you get the Mega Ring), the last battle with Lysandre, or anything from the League onwards.
-- Trainers that one of you beats on routes and in Gyms stop challenging the other.
-
-In Platinum, when you receive the victory over Maylene, Crasher Wake or Byron, the story continues at the door of their Gym: the panel tells you which one to enter and leave again. The same happens with Cyrus in Celestic Town, at the ruins; you receive Surf (HM03) right away. In Diamond and Pearl it happens with Maylene, Fantina and Byron, and in Black and White with the Gyms in Striaton, Nacrene, Mistralton, Icirrus and Opelucid City. In X and Y it happens with Clemont, at Prism Tower, and with the Gyms in Laverre, Anistar and Snowbelle City.
-
-**Battles with your partner.** When your partner is in the room and a trainer challenges one of you, the other sees **¿Te unes?** (will you join?), wherever they are. If they accept, you fight a double battle together: each with your first three Pokémon able to battle, and each controlling only your own. The one who was challenged waits on their map for up to a minute, and can click **Pelear a solas** (fight alone).
-
-- If you win, you both get the experience, the prize money and the defeated trainer. If you lose, you both go back to the Pokémon Center. Afterwards, each of you continues where you were.
-- If a Pokémon wants to learn a move and already knows four, the app asks you which one to forget. Evolutions happen as usual.
-- A trainer with a single Pokémon sends out another similar one, so there is one on each side.
-- **Unirme siempre sin preguntar** (always join without asking) is remembered with the partnership. You turn it off with **Preguntarme antes** (ask me first), below it.
-- In Black and White and in X and Y you each bring your whole team, and a trainer on their own sends out two at a time from the same team. In Black and White, experience is given out when the battle ends instead of after each Pokémon.
-- In X and Y, a Pokémon that wants to learn a move asks you in the battle itself, as always, and each of you can Mega Evolve one Pokémon.
-- In Black and White and in X and Y, if either of you leaves halfway, you both go back to just before the battle, and the one who was challenged fights it alone.
-- In Black and White, you can take on the Elite Four in any order: whoever arrives first waits for the other. N and Ghetsis, at the end of your first League, and Alder afterwards also count in both saves if you both stand before them.
-- In Black and White, when Cheren would fight at your side, your partner takes his place. Triple and rotation battles, and the first two at home, are the game's usual ones. In X and Y it's the same with anyone who would fight at your side, and triple, rotation and Sky Battles are the game's usual ones.
-- If the connection drops for less than 20 seconds, just wait. If the player who joined leaves, the game chooses for their Pokémon until the end. If the player who was challenged leaves, the other returns to their map as they were.
-- You can't join the first battle against the rival, battles the game lets you lose, or battles where a story character already fights at your side, such as Lance.
-- In Platinum, Diamond and Pearl, while a story character is walking with you (as in Eterna Forest), your battles are the game's usual ones, and you can't join your partner's either: the panel tells you.
-
-## BIOS
-
-melonDS DS starts without real BIOS files (it uses free replacements). If a game doesn't work, copy your own `bios7.bin`, `bios9.bin` and `firmware.bin` to `%APPDATA%\ss-link\system\`.
+The app also sends anonymous notices about which games are opened and what fails. [This is exactly what it sends](../README.md#what-the-app-sends).

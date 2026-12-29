@@ -1,10 +1,11 @@
-// Construye la página, en sus dos idiomas, en dist/, lista para abrirla con doble clic o publicarla tal cual: el HTML y los estilos se copian sin tocar,
-// y el programa lo junta esbuild.
+// Construye la web, en sus dos idiomas, en dist/, lista para abrirla con doble clic o publicarla tal cual: el HTML de la portada y los
+// estilos se copian sin tocar, el programa lo junta esbuild y la guía y los juegos salen de los Markdown de docs/ (docs.mjs).
 import { build } from 'esbuild';
-import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { DOCS, renderDoc } from './docs.mjs';
 
 const here = fileURLToPath(new URL('.', import.meta.url));
 const { resolve } = createRequire(import.meta.url);
@@ -43,6 +44,11 @@ export async function buildSite({ outDir = join(here, 'dist'), mediaDir = join(h
     const font = resolve(`${name}/files/${file}`);
     copyFileSync(font, join(outDir, 'fonts', file));
     copyFileSync(join(dirname(font), '..', 'LICENSE'), join(outDir, 'fonts', `${name.split('/')[1]}-OFL.txt`));
+  }
+
+  for (const doc of DOCS) {
+    mkdirSync(dirname(join(outDir, doc.out)), { recursive: true });
+    writeFileSync(join(outDir, doc.out), renderDoc(readFileSync(join(here, '../../docs', doc.source), 'utf8'), doc));
   }
 
   const missing = [];

@@ -4,7 +4,7 @@
 
 [![Two ss-link windows, Leo's and Ana's, showing the same moment in both games](https://ss-link-app.vercel.app/media/share.jpg)](https://ss-link-app.vercel.app/)
 
-**[See it in action](https://ss-link-app.vercel.app/)** · **[Download for Windows](https://github.com/SamuelFriasNieto/ss-link/releases/latest/download/ss-link-Setup.exe)** · **[How to play](docs/playing.md)** · **[Discord](https://ss-link-app.vercel.app/discord)**
+**[See it in action](https://ss-link-app.vercel.app/)** · **[Download for Windows](https://github.com/SamuelFriasNieto/ss-link/releases/latest/download/ss-link-Setup.exe)** · **[How to play](docs/playing.md)** · **[Supported games](docs/games.md)** · **[Discord](https://ss-link-app.vercel.app/discord)**
 
 - **See each other on the map.** Join the same room with a code, up to eight players, and your friends walk around in your game.
 - **Battle together.** When a trainer challenges your partner, you can jump in and fight the battle as a team. You can also battle each other.
@@ -12,7 +12,7 @@
 - **The guide is built in.** Which wild Pokémon and items are nearby, what each Pokémon will learn, and who you are up against.
 - **Plus what you expect from a good emulator:** speed from 0.5× to 5×, save states, controller support, widescreen and eight themes.
 
-It works with Pokémon HeartGold, SoulSilver, Platinum, Diamond and Pearl, and with Black and White in Spanish and White in English. **Pokémon X and Y** (3DS) are just starting: you can play, save and share a room where you see each other on the map, with each other's team and location, play the story as partners, battle trainers together, heal your team, keep wild Pokémon away and get instant text, and [the rest is on its way](docs/playing.md#pokemon-x-and-y). You need your own ROM: there are none here, and we won't tell you where to get one. This is a fan project, not affiliated with Nintendo, Game Freak or The Pokémon Company.
+It works with Pokémon HeartGold, SoulSilver, Platinum, Diamond and Pearl, and with Black and White in Spanish and White in English. **Pokémon X and Y** (3DS) are just starting: you can play, save and share a room where you see each other on the map, with each other's team and location, play the story as partners, battle trainers together, heal your team, keep wild Pokémon away and get instant text, and [the rest is on its way](docs/playing.md#pokemon-x-and-y). [Check your game and language](docs/games.md). You need your own ROM: there are none here, and we won't tell you where to get one. This is a fan project, not affiliated with Nintendo, Game Freak or The Pokémon Company.
 
 **The app and the website are in English and Spanish.** The app follows your system's language, and you can change it in **Settings → Appearance**. If you'd like to add another one, [you can help](CONTRIBUTING.md). Your game can be in a different language.
 
@@ -26,11 +26,7 @@ For 64-bit Windows 10 or 11. All you need is your own ROM. Pokémon X and Y also
 2. Windows warns you that it doesn't know the publisher, because the app isn't digitally signed: click **More info → Run anyway**.
 3. The app installs and opens by itself. You'll find it on the desktop and in the Start menu.
 
-If Windows blocks it without giving you that option, you have *Smart App Control* turned on (Windows Security → App & browser control), which doesn't allow unsigned apps. Before turning it off, read what Windows says on that screen: on some versions you can't turn it back on without reinstalling the system.
-
-**New versions** download by themselves. When one is ready, the app tells you and uses it the next time you open it, or right away with **Reiniciar ahora** (restart now). Save inside the game first: anything not saved there is lost, just like turning off the console.
-
-**Uninstalling** (Settings → Apps) removes the app but keeps your saves in `%APPDATA%\ss-link\`. Some app files may be left in `%LOCALAPPDATA%\sslink\`; you can delete that folder, there are no saves in it.
+The guide explains [what to do if Windows blocks it](docs/playing.md#if-windows-blocks-it), and [how it updates and how to uninstall it](docs/playing.md#new-versions-and-uninstalling).
 
 ## What the app sends
 
@@ -91,7 +87,7 @@ packages/
   adapters/                  libretro-desktop, storage-fs, ui-bridge-electron, network-websocket (rooms)
 apps/desktop/                the Electron app (composition root: src/plugins.ts)
 apps/rooms-server/           rooms server: Cloudflare (Workers + Durable Objects) and local Node
-apps/site/                   the public website: one static page, no framework
+apps/site/                   the public website: static pages, no framework
 tools/                       layer rules, harness gate, pinned core, next release number, ADRs, two copies of the app for multiplayer testing, memory research
 docs/adr/                    architecture decisions
 ```

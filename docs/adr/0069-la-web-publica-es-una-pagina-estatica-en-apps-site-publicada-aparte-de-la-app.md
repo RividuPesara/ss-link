@@ -18,6 +18,8 @@ Para probar ss-link había que llegar al repositorio, buscar la última versión
 
 **Una página por idioma, cada una con su dirección:** inglés en `/` y español en `/es/` (#480). Un enlace normal lleva de una a otra: funciona sin programa y no hay nada que recordar del visitante. Son dos HTML escritos enteros, y un test comprueba que tienen las mismas partes. Los clips son los mismos.
 
+**La guía y los juegos compatibles son Markdown de `docs/`, convertido al construir** (#509). `docs/playing.md` y `docs/games.md`, con su `.es.md`, se leen igual en GitHub y en la web, y quien cambia algo de la app los toca sin saber nada de ella. Los convierte `marked`, que solo hace falta para construir. La tabla de juegos se escribe a mano, porque los datos de las versiones no dicen qué funciona sin ellos (ADR 0008), y un test la compara con los `versions/*.json`: leerlos en un test no es importar un paquete.
+
 **Un clip por escena, con los dos juegos juntos.** Cada ventana pinta su mitad en un lienzo. Así van siempre en el mismo instante y el móvil solo reproduce un vídeo.
 
 **Lo que sale del juego va en `apps/site/media/`, que git ignora.** En el repositorio está solo la lista (`media.json`). Sin esos archivos, la página se construye y pasa los tests, también en la integración continua.
@@ -35,6 +37,8 @@ Para probar ss-link había que llegar al repositorio, buscar la última versión
 - **React, como en la app, o un generador como Astro:** ayudan con muchas páginas o mucho estado. Aquí serían una dependencia más que tener al día.
 - **Elegir el idioma por el del navegador:** pide programa o un servidor que redirija, y quien quiera el otro tendría que elegirlo en cada visita o dejar algo guardado.
 - **Una plantilla con los textos aparte, como en la app (ADR 0075):** con dos idiomas ahorra poco, y la página dejaría de ser un HTML que se lee y se publica sin tocar. Con un tercero habría que volver a pensarlo.
+- **La guía en HTML, como la portada:** habría que mantener el mismo texto en dos sitios, o dejar GitHub sin guía. La portada tiene poco texto y mucho dibujo; la guía, al revés.
+- **La tabla de juegos generada de los `versions/*.json`:** aun así habría que escribir a mano los idiomas sin datos.
 - **Rehacer el prototipo desde cero:** costaba más y arriesgaba lo que había gustado.
 - **Usar en la guía los paneles de la app:** un cambio en ellos podría romper la web, y la web, la publicación de la app.
 - **Guardar los clips en el repositorio:** repartiría imágenes de Nintendo con el código, y se quedarían en su historial.
@@ -44,5 +48,6 @@ Para probar ss-link había que llegar al repositorio, buscar la última versión
 ## Consecuencias
 
 - Lo que cambie en la app y se vea en la web (los juegos comprobados, los temas, los paneles, el aviso de Windows) hay que pasarlo a mano.
+- Una versión nueva de un juego no pasa los tests hasta que está en la tabla de juegos, en los dos idiomas.
 - Git no guarda los clips. Hay que conservarlos aparte, y si cambia uno, ajustar los tiempos de lo que pasa encima.
 - El plan gratuito de Vercel tiene un tope de 100 GB al mes, y al pasarlo puede pausar la web. Por eso la página entera no pasa de 5 MB y cada clip se pide al acercarse a su escena.

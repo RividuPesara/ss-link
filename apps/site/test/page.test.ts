@@ -25,8 +25,8 @@ const WORDS = {
     download: ['Download', 'Download for Windows', 'Download for Windows'],
     send: ['Send to PC', 'Send it to my PC', 'Send it to my PC'],
     anyway: 'Download the installer anyway',
-    install: 'install',
-    anchor: '\n## Install\n',
+    blocked: 'guide/index.html#if-windows-blocks-it',
+    gamesPage: 'games/index.html',
     ways: ['Join the Discord', 'Test your game', 'Translate the app', 'Write code'],
     sections: ['top', 'what-it-does', 'contribute', 'questions'],
     chapters: ['1 See each other on the map', '2 Do you want to join?', '3 Each with your own team', '4 The badge belongs to both of you'],
@@ -46,8 +46,8 @@ const WORDS = {
     download: ['Descargar', 'Descargar para Windows', 'Descargar para Windows'],
     send: ['Enviar al PC', 'Envíamelo al PC', 'Envíamelo al PC'],
     anyway: 'Bajar el instalador de todas formas',
-    install: 'instalar',
-    anchor: '<a id="instalar"></a>', // el README está en inglés: el ancla va a mano
+    blocked: 'guia/index.html#si-windows-la-bloquea',
+    gamesPage: 'juegos/index.html',
     ways: ['Entra en el Discord', 'Prueba tu juego', 'Traduce la app', 'Escribe código'],
     sections: ['inicio', 'que-hace', 'colabora', 'preguntas'],
     chapters: ['1 Os veis por el mapa', '2 ¿Te unes?', '3 Cada uno con su equipo', '4 La medalla es de los dos'],
@@ -138,8 +138,10 @@ describe.each(LANGS)('la página en «%s»', (lang) => {
       const outside = all('a[href^="http"]').map((a) => a.getAttribute('href')!);
       for (const href of outside) expect(href.startsWith(REPO) || href === DISCORD, href).toBe(true);
       expect(outside).toContain(REPO);
-      expect(outside.filter((h) => h === `${REPO}#${is.install}`)).toHaveLength(2); // qué hacer si Windows no deja seguir
-      expect(readFileSync('../../README.md', 'utf8')).toContain(is.anchor);
+    });
+
+    test('si Windows no deja instalarla, dos enlaces llevan a ese apartado de la guía (que existe lo mira docs.test.mjs)', () => {
+      expect(all('a').filter((a) => a.getAttribute('href') === is.blocked)).toHaveLength(2);
     });
 
     test('las formas de ayudar llevan a algún sitio', () => {
@@ -157,7 +159,7 @@ describe.each(LANGS)('la página en «%s»', (lang) => {
 
     test('quien tiene el juego en otro idioma y ve que algo no va, tiene dónde contarlo', () => {
       const answer = all('.faq details').find((d) => text(d).includes(is.otherLanguage))!;
-      expect(answer.querySelector('a')?.getAttribute('href')).toBe(DISCORD);
+      expect(all('a', answer).map((a) => a.getAttribute('href'))).toEqual([DISCORD, is.gamesPage]);
     });
 
     test('cada enlace de dentro lleva a algo que existe', () => {
@@ -311,7 +313,7 @@ describe('las dos páginas son la misma', () => {
   });
 
   test('con los mismos enlaces de fuera y los mismos números en las tarjetas', () => {
-    const outside = (page: Document) => Array.from(page.querySelectorAll('a[href^="http"]:not([data-only] a)'), (a) => a.getAttribute('href')!.replace('#instalar', '#install'));
+    const outside = (page: Document) => Array.from(page.querySelectorAll('a[href^="http"]:not([data-only] a)'), (a) => a.getAttribute('href')!);
     expect(outside(en)).toEqual(outside(es));
     const numbers = (page: Document) => Array.from(page.querySelectorAll('.card'), (c) => text(c).match(/\d+/g));
     expect(numbers(en)).toEqual(numbers(es));

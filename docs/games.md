@@ -1,0 +1,57 @@
+# Supported games
+
+Look for your game and its language before you download [ss-link](playing.md).
+
+## Games and languages
+
+| Game | English | Spanish | Other languages |
+|---|---|---|---|
+| Pokémon HeartGold | ✅ Tested | 🟡 Should work | 🟡 Should work |
+| Pokémon SoulSilver | 🟡 Should work | ✅ Tested | 🟡 Should work |
+| Pokémon Platinum | ✅ Tested | ✅ Tested | 🟡 Should work |
+| Pokémon Diamond | 🟡 Should work | ✅ Tested | 🟡 Should work |
+| Pokémon Pearl | ✅ Tested | 🟡 Should work | 🟡 Should work |
+| Pokémon Black | ❌ Not yet | ✅ Tested | ❌ Not yet |
+| Pokémon White | ✅ Tested | ✅ Tested | ❌ Not yet |
+| Pokémon X | ✅ Tested | ✅ Tested | ✅ Tested |
+| Pokémon Y | ✅ Tested | ✅ Tested | ✅ Tested |
+
+- ✅ **Tested**: we've played it with ss-link.
+- 🟡 **Should work**: the app is made for every language of these games, but we haven't tested this one thoroughly. If you try it, [tell us how it went](https://github.com/SamuelFriasNieto/ss-link/issues/new?template=he-probado-mi-version.yml).
+- ❌ **Not yet**: the game may open, but almost nothing ss-link adds works, including seeing your friends.
+
+You and your friends can play in different languages. To know which games can meet in the same room, look at [the guide](playing.md#which-games-can-meet).
+
+### Pokémon X and Y
+
+Each cartridge has several languages, and it works in whichever you chose when you started your save. We've only tested **European** cartridges, in **version 1.0** and without updates. Others may not work.
+
+They are the newest games in ss-link, and [some things are still missing](playing.md#pokémon-x-and-y). They also need:
+
+- A graphics card, or integrated graphics, with **Vulkan 1.1** and up-to-date drivers. If yours doesn't have it, the app tells you when you open the game.
+- About 1.5 GB of free memory while you play.
+
+### Other games
+
+Any other game, such as Black 2, White 2, Omega Ruby or Alpha Sapphire, doesn't work yet: the app says it isn't supported and doesn't open it. If you'd like one, tell us on [Discord](https://ss-link-app.vercel.app/discord).
+
+## Which ROM you need
+
+A ROM is a file with a copy of your cartridge. It has to be yours: ss-link doesn't include any, and we won't tell you where to get one.
+
+| Games | File | Watch out for |
+|---|---|---|
+| HeartGold, SoulSilver, Platinum, Diamond, Pearl, Black and White | `.nds` | If it's in a `.zip`, extract it first |
+| X and Y | `.3ds` or `.cci` | It has to be **decrypted**. If it's encrypted, the app tells you |
+
+The tested English games are the European ones, except White, which is the same in the USA and Europe.
+
+## What the app tells you about your ROM
+
+When you choose your ROM, the app looks at what's inside, not at its name. This is what may happen:
+
+- **It opens without saying anything**: it's exactly one of the versions we've tested.
+- **It says that this version hasn't been tested**: it's one of these games, but in another language or region, or with some change inside, such as a ROM hack. Click **Use it anyway** to play. In the games marked with ✅ or 🟡, most things should work. If something doesn't, the app tells you or turns it off.
+- **It says that the game isn't supported**: it isn't one of the games in the table.
+
+To see which one is yours with the game open, go to **Settings → Diagnostics → Recognized**.
