@@ -25,7 +25,7 @@ Con una ROM de **3DS**, la partida es el archivo `main` de su carpeta, `touch` v
 pnpm --filter @ss-link/tools headless -- "ruta/a/la.rom.3ds" copia-de-main salida tools/headless/plan-xy.json --leer=0x005E9E90:4
 ```
 
-Con una ROM de **GBA** se puede empezar de cero, con un guion en vez de la copia. Todavía no hay motor, así que el plan espera valores de la memoria (`mem:`, más abajo). `plan-esmeralda.json` llega a Villa Raíz con las dos versiones, y `--leer` sigue el puntero de `gSaveBlock1Ptr`: X, Y (dos bytes cada una), grupo de mapas y mapa.
+Con una ROM de **GBA** se puede empezar de cero, con un guion en vez de la copia. El motor aún no sabe si el personaje responde ni si hay un combate, así que el plan espera valores de la memoria (`mem:`, más abajo) o `position`. `plan-esmeralda.json` llega a Villa Raíz con las dos versiones, y `--leer` sigue el puntero de `gSaveBlock1Ptr`: X, Y (dos bytes cada una), grupo de mapas y mapa.
 
 ```bash
 pnpm --filter @ss-link/tools headless -- "ruta/a/la.rom.gba" - salida tools/headless/plan-esmeralda.json "--leer=[0x03005D8C]:6"
@@ -135,9 +135,19 @@ pnpm ready --only IPGS:tope,CPUS:sala     # solo esas pruebas con el juego, sin 
 - **Qué se prueba con cada archivo** está en `tools/ready/choose.ts`. El código que ninguna regla conoce pasa las pruebas generales. Si añades una parte nueva al motor, o un caso que la cubra, pon ahí su regla. Una prueba solo entra si pasa en `main`.
 - **Las partidas son fijas**: `.pruebas/fijas/<código del juego>.sav`, en el clon principal, que no va al repositorio (`IPGS`, `CPUS`, `ADAS`, `IRBS` y, de 3DS, `EK2A` y `EKJA`, que son su archivo `main`). No uses la que estás jugando: cambia cada día, y con ella el resultado. Vale cualquiera pasada la introducción con la que pasen las pruebas.
 - **Las ROMs** se buscan por el código de su cabecera en `.pruebas/roms`, en Descargas y en la carpeta que diga `SS_LINK_ROMS`.
-- **La GBA** no usa partida fija: `gba` empieza una nueva y falla si no llega a Villa Raíz, y `partida-gba` guarda en ella, cierra y la vuelve a abrir.
+- **La GBA** no usa partida fija: `gba` empieza una nueva y falla si no llega a Villa Raíz, `partida-gba` guarda en ella, cierra y la vuelve a abrir, y `equipo-gba` juega hasta la Ruta 102 («Comprobar Pokémon Esmeralda»).
 - Si a un juego le falta la ROM o la partida, lo dice como «SIN PROBAR» y sigue con lo demás.
 - Si fallan los tipos, los tests o el build, no prueba los juegos: el código va a cambiar.
+
+## Comprobar Pokémon Esmeralda
+
+`tools/emerald` juega sola desde una partida nueva hasta la Ruta 102, sin ventana: elige a Torchic, gana al rival y consigue la Pokédex. Por el camino compara lo que lee el motor (equipo, posición y Pokédex) con la memoria del juego. La posición la mira en todos los fotogramas: si alguna vez se leyera el bloque de la partida mientras el juego lo cambia de sitio, saldría un salto. Tarda alrededor de un minuto.
+
+```bash
+pnpm --filter @ss-link/tools emerald -- "ruta/a/la.rom.gba" salida
+```
+
+Deja en la carpeta tres partidas de prueba para esa versión: `inicial.sav`, recién elegido el inicial; `hierba.sav`, en la hierba de la Ruta 102; y `entrenador.sav`, a la vista de un entrenador que aún no te ha visto. Las capturas `ficha-*.png` son para comparar a ojo la naturaleza, la habilidad, los stats y los movimientos con lo que imprime. Para llegar a otro sitio, `player.ts` sabe andar hasta una casilla, cruzar puertas y rutas, hablar, combatir y guardar.
 
 ## Comprobar Pokémon X e Y
 

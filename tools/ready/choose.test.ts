@@ -110,6 +110,12 @@ describe('las pruebas que tocan', () => {
     expect(fromScratch('IPGS:ganar')).toBe(false);
   });
 
+  test('el motor de Esmeralda, jugando desde cero en las dos versiones', () => {
+    const both = ['BPES:equipo-gba', 'BPEE:equipo-gba'];
+    for (const file of ['packages/engines/pokemon-gen3/src/readers.ts', 'packages/engines/pokemon-gen3/versions/emerald-es.json', 'packages/families/pokemon/src/gen3/pk3.ts', 'tools/emerald/player.ts']) expect(tests(file), file).toEqual(both);
+    for (const id of both) expect([systemOf(id), fromScratch(id)]).toEqual(['gba', true]);
+  });
+
   test('la revancha, en un juego de cada programa, y sus líderes sin pasar por lo demás de su juego', () => {
     const got = ['IPGS', 'CPUS', 'ADAS'].flatMap((code) => [`${code}:revancha`, `${code}:revancha-mas`]);
     expect(tests(gen4 + 'rematch/script.ts')).toEqual(got);

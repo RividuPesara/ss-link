@@ -17,6 +17,9 @@ const GBA = ['BPES:gba', 'BPES:partida-gba', 'BPEE:gba', 'BPEE:partida-gba'];
 /** Guardar, cerrar y abrir otra vez, con el motor de la app. */
 const GBA_SAVE = ['BPES:partida-gba', 'BPEE:partida-gba'];
 
+/** Lo que lee el motor de Esmeralda, jugando desde cero. */
+const EMERALD = ['BPES:equipo-gba', 'BPEE:equipo-gba'];
+
 const on = (code: string, ...names: string[]) => names.map((name) => `${code}:${name}`);
 
 /** Lo principal de cada juego, para lo que lo toca todo. */
@@ -92,6 +95,9 @@ const RULES: Rule[] = [
   { files: /^(tools\/systems\.|tools\/gba-save\/|tools\/headless\/plan-esmeralda|packages\/systems\/gba\/|packages\/adapters\/libretro-desktop\/src\/mgba)/, tests: GBA },
   { files: /^tools\/headless\//, tests: GBA, look: 'Prueba la propia herramienta (docs/herramientas.md).' },
   { files: /^tools\/free-memory\//, look: 'Prueba la propia herramienta (docs/herramientas.md).' },
+
+  // 3.ª generación.
+  { files: /^(tools\/emerald|packages\/engines\/pokemon-gen3|packages\/families\/pokemon\/src\/gen3)\//, tests: EMERALD },
 
   // 4.ª generación.
   { files: at(GEN4_SRC, '(rematch/|games/[^/]+/rematch|testing/rematch)'), tests: [...on(HG, 'revancha', 'revancha-mas'), ...on(PT, 'revancha', 'revancha-mas'), ...on(DP, 'revancha', 'revancha-mas')], look: LOOK.leaders },

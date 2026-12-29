@@ -4,7 +4,7 @@ import { partyMon } from '@ss-link/family-pokemon/testing';
 import { gbaSystem } from '@ss-link/system-gba';
 import { describe, expect, test } from 'vitest';
 import { gen3Engine, identifyGen3 } from './index';
-import { FakeGame, fakeRom, romInfo, sessionOf } from './test/fake-game';
+import { BLOCK1, FakeGame, fakeRom, romInfo, sessionOf } from './test/fake-game';
 import { ADDRESSES, loadVersions, parseVersions } from './versions';
 import emeraldEs from '../versions/emerald-es.json';
 
@@ -136,6 +136,16 @@ describe('la posición', () => {
     expect(position.read()).toMatchObject({ unavailable: true });
     game.playing(0, 16, 1, 1).vblank(false);
     expect(position.read()).toMatchObject({ unavailable: true });
+  });
+
+  test('al salir de un mapa por arriba o por la izquierda, un instante fuera de él: vale la de antes', () => {
+    const game = new FakeGame().playing(0, 9, 11, 0);
+    const position = capability(game, POSITION);
+    const before = position.read();
+    game.place(BLOCK1, 0, 9, 11, -1);
+    expect(position.read()).toEqual(before);
+    game.place(BLOCK1, 0, 16, 11, 19);
+    expect(position.read()).toMatchObject({ mapId: 16, x: 11, y: 19 });
   });
 
   test('una casilla imposible o un puntero a otra parte no se enseñan', () => {

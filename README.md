@@ -73,8 +73,9 @@ packages/
   core/                      the core: ports, capabilities, events, session (knows nothing about games)
   systems/nds/               Nintendo DS: memory map, ROM header and its files
   systems/3ds/               Nintendo 3DS: screens, memory, ROM header and its files
-  systems/gba/               Game Boy Advance: screen, memory and ROM header (only the tools use it for now)
+  systems/gba/               Game Boy Advance: screen, memory and ROM header (only development builds and the tools use it for now)
   families/pokemon/          what all Pokémon games share: capabilities, Gen 4 codecs, network format
+  engines/pokemon-gen3/      Emerald (development builds only for now): your live team, position and Pokédex
   engines/pokemon-gen4/      HeartGold/SoulSilver, Platinum and Diamond/Pearl: code + versions/*.json (data for each version)
   engines/pokemon-gen5/      Black/White: friends on the map, the shared story, battles with a partner and against each other, experience sharing and the level cap, and what the app reads: team, position, Pokédex, names, icons, level-up moves, the current battle, wild Pokémon and map items; widescreen and instant text
   engines/pokemon-gen6/      X/Y: your live team and position, names, icons, wild Pokémon, map items, friends on the map, shared story, trainer battles with a partner, healing, Repel and instant text

@@ -13,7 +13,7 @@ export interface Game {
 }
 
 const PARTY_SIZE = 6;
-/** Una coordenada negativa, que el juego guarda con signo. */
+/** Una coordenada negativa, que el juego guarda con signo: la tiene un instante al salir de un mapa por arriba o por la izquierda. */
 const NEGATIVE = 0x8000;
 
 const view = ({ memory, region }: Game, address: number, length: number) => memory.read(region, { address, length });
@@ -24,17 +24,18 @@ const started = (game: Game) => u32(game, game.version.mapHeader) !== 0;
 
 /**
  * Lo que hay en los bloques de la partida. El juego los cambia de sitio (al entrar en un combate, por ejemplo), y puede
- * tardar más de un fotograma: el puntero ya es el nuevo y ahí aún no está la copia. Mientras, vale lo último que se leyó.
+ * tardar más de un fotograma: el puntero ya es el nuevo y ahí aún no está la copia. Mientras, o si `read` ve que está a
+ * medias (`between`), vale lo último que se leyó.
  */
-function steady<T extends object>(game: Game, read: () => T | Unavailable): () => T | Unavailable {
+function steady<T extends object>(game: Game, read: () => T | Unavailable | 'between'): () => T | Unavailable {
   let last: T | null = null;
   return () => {
     if (!started(game)) {
       last = null;
       return unavailable(game.texts.notStarted);
     }
-    if (!u32(game, game.version.main + program.vblank)) return last ?? unavailable(game.texts.loading);
-    const now = read();
+    const now = u32(game, game.version.main + program.vblank) ? read() : 'between';
+    if (now === 'between') return last ?? unavailable(game.texts.loading);
     last = isUnavailable(now) ? null : now;
     return now;
   };
@@ -76,7 +77,7 @@ export function positionReader(game: Game): PositionReader {
       const at = inBlock(game, game.version.saveBlock1, place.at, place.size);
       if (!at) return unavailable(game.texts.cannotRead);
       const [x, y] = [at.getUint16(place.x, true), at.getUint16(place.y, true)];
-      if (x >= NEGATIVE || y >= NEGATIVE) return unavailable(game.texts.cannotRead);
+      if (x >= NEGATIVE || y >= NEGATIVE) return 'between';
       return { world, mapId: (at.getUint8(place.group) << 8) | at.getUint8(place.map), x, y };
     }),
   };
