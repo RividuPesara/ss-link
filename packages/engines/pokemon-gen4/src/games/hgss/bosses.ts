@@ -1,6 +1,6 @@
 // Los jefes de HeartGold/SoulSilver y lo que el juego hace al vencerlos (ADR 0030 y 0053). Es dato del juego, igual en
-// todas sus versiones: sale de los guiones de github.com/pret/pokeheartgold (los nombres de cada número van al lado) y se
-// contrastó con lo que hace LinkCable. Va en el orden de la historia, que es en el que se dan.
+// todas sus versiones: sale de los guiones de github.com/pret/pokeheartgold (los nombres de cada número van al lado).
+// Va en el orden de la historia, que es en el que se dan.
 
 import type { BossTable } from '../../story/bosses';
 

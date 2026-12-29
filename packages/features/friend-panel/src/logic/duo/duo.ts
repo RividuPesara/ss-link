@@ -12,7 +12,7 @@ import type { DuoPanel, DuoView } from '../../messages';
 import { texts } from '../../texts';
 import { type DuoMsg, type DuoProgress, DUO_VERSION, parseDuoMsg, parseProgress, parseEdit, parseSettings, MAX_EDIT_TIME, type SettingsEdit } from './wire';
 
-/** Lo que dura una petición sin contestar (como en LinkCable). */
+/** Lo que dura una petición sin contestar. */
 export const ASK_MS = 60_000;
 /**
  * Tras emparejarse, cuánto se tarda en creer que el otro ha deshecho la pareja porque su estado no la nombra: hasta que

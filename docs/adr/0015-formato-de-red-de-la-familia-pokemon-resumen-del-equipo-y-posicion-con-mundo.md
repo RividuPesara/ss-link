@@ -27,7 +27,7 @@ La familia ya tenía `WirePokemon` (el PK4 completo, en base64) y `WirePosition`
   - El Pokémon completo (`WirePokemon`) lo usan los combates entre jugadores (ADR 0059). `format` dice cuál es: `pk4` (236 bytes), `pk5` (220) o `pk6` (260). En X e Y los topes de objeto, habilidad y movimiento son 717, 188 y 617. Un equipo va todo en el mismo formato, y un motor rechaza el que no es el suyo.
 - **`POSITION` devuelve también `world`**, el mundo cuyos mapas comparten numeración.
   - Es dato del motor o de la versión, nunca de una funcionalidad.
-  - El motor HG/SS da `johto` para todos sus mapas, Kanto incluido, como hace LinkCable con HeartGold y SoulSilver.
+  - El motor HG/SS da `johto` para todos sus mapas, Kanto incluido.
   - Blanco y Negro dan `unova`. Sus mapas tienen altura: `x` e `y` son las dos coordenadas del plano. La altura no viaja con la posición; sí con el personaje del mapa, si hace falta (`exact`, ADR 0029).
   - X e Y dan `kalos`; el plano es X y Z, y la altura tampoco viaja.
 - **`parseWirePosition`** valida la posición que llega:

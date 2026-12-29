@@ -7,10 +7,10 @@
 
 ## Contexto
 
-El usuario quiere ver a los demás jugadores de la sala andando por su mapa, como en LinkCable, y que funcione entre versiones de HeartGold y SoulSilver. Platino tiene el mismo mapa por dentro (#217).
+El usuario quiere ver a los demás jugadores de la sala andando por su mapa, y que funcione entre versiones de HeartGold y SoulSilver. Platino tiene el mismo mapa por dentro (#217).
 
 - **Para que se vean bien tienen que ser personajes del juego.** Dibujados encima de la imagen taparían casas, árboles y menús.
-- **Crear un personaje exige llamar a funciones del juego.** Moverlo no: basta con escribirle órdenes en su memoria. LinkCable las llama desde un DeSmuME modificado; melonDS DS no lo permite, y el usuario decidió seguir con él.
+- **Crear un personaje exige llamar a funciones del juego.** Moverlo no: basta con escribirle órdenes en su memoria. Un DeSmuME modificado podría llamarlas desde fuera; melonDS DS no lo permite, y el usuario decidió seguir con él.
 - **`Memory.write` no sirve para cambiar código que el juego ya ha ejecutado** (ADR 0021), pero sí para poner código nuevo donde nunca ha habido.
 - **El juego guarda en la partida a todos los personajes que hay en el mapa.** Comprobado: con uno nuestro delante al guardar, al reabrir la partida sigue ahí, plantado y sólido.
 - **Las direcciones cambian de una versión a otra,** y no tenemos las ROMs para comprobarlas.
@@ -27,7 +27,7 @@ El usuario quiere ver a los demás jugadores de la sala andando por su mapa, com
 
 - **Encuentra las funciones por su huella** (`game-code.ts`): sus primeras instrucciones, sin los saltos, que son lo que cambia. Si alguna no aparece **exactamente una vez**, en esa versión no se escribe nada. Las huellas son del juego, no de una versión, como la forma del bloque de la partida (ADR 0018).
 - **Llama al juego con un trocito de código y un buzón** (`game-call.ts`, de `system-nds`). Van en los últimos 256 bytes de la memoria que el sistema del juego declara libre. El código se engancha a la tarea que mueve al protagonista, se ejecuta una vez dentro del bucle normal del juego y deja la tarea como estaba. El buzón dice también si la función sigue en marcha: crear un personaje puede durar más de un fotograma, y no se pide otra cosa hasta que acaba.
-- **Cada amigo es un personaje con un número propio** (del 232 al 238, los de LinkCable), atravesable y no permanente. El propio código lo marca al crearlo, así que nunca hay uno nuestro sin marca.
+- **Cada amigo es un personaje con un número propio** (del 232 al 238), atravesable y no permanente. El propio código lo marca al crearlo, así que nunca hay uno nuestro sin marca.
 - **Con una tarea del mapa en marcha no hay amigos.** Un menú, un diálogo, una puerta o el principio de un combate los quitan a todos, y vuelven al terminar. El juego solo guarda dentro de una tarea de esas, también cuando guarda la historia.
 - **Lo que tenga uno de esos números y no toque se borra**, aunque no haya sala: restos de un estado de guardado, de un combate o de una partida.
 - Antes del primer cambio se comprueba que el protagonista está donde dice el mapa. Si con un mapa en marcha no cuadra durante 10 segundos, se dice que la versión no se reconoce.
@@ -54,11 +54,11 @@ El usuario quiere ver a los demás jugadores de la sala andando por su mapa, com
 
 ## Alternativas consideradas
 
-- **Cambiar al DeSmuME de LinkCable, o compilar un melonDS DS propio:** habría que mantener un emulador, y los estados de guardado actuales no valdrían con el primero. No hace falta: desde dentro se puede llamar a cualquier función.
+- **Cambiar a un DeSmuME modificado, o compilar un melonDS DS propio:** habría que mantener un emulador, y los estados de guardado actuales no valdrían con el primero. No hace falta: desde dentro se puede llamar a cualquier función.
 - **Las direcciones de cada versión en `versions/*.json`:** solo valdría para las versiones de la lista, y sin las ROMs no se pueden comprobar.
 - **Cambiar la ROM al cargarla, como con el sonido (ADR 0021):** el código del ARM9 va comprimido.
 - **Quitar a los amigos solo al guardar:** no hay una señal común a todos los guardados.
-- **Limpiar solo al cargar, como LinkCable:** la partida abierta en otro emulador o en una consola tendría un personaje de más.
+- **Limpiar solo al cargar:** la partida abierta en otro emulador o en una consola tendría un personaje de más.
 
 - **En Blanco y Negro, quitar a los amigos al guardar, como en la 4.ª generación:** no protege más, porque la marca ya los deja fuera, y desaparecerían con cada menú y cada cartel.
 

@@ -1,6 +1,6 @@
 // Los jefes de Platino y lo que el juego hace al vencerlos (ADR 0030 y 0053). Es dato del juego, igual en todas sus
-// versiones: sale de los guiones de github.com/pret/pokeplatinum (los nombres de cada número van al lado) y se contrastó
-// con lo que hace LinkCable. Va en el orden de la historia, que es en el que se dan.
+// versiones: sale de los guiones de github.com/pret/pokeplatinum (los nombres de cada número van al lado). Va en
+// el orden de la historia, que es en el que se dan.
 //
 // No están (ADR 0053): el rival de la Ruta 201, que sigue aunque pierdas; la Columna Lanza y el Mundo Distorsión, sin un
 // punto intermedio seguro; la Liga; y las revanchas. Las marcas «música» y «DUMMY» las pone el guion y no cambian la historia.

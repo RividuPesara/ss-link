@@ -4,7 +4,7 @@
 
 ## Contexto
 
-El panel de objetos (#231, como el «Item Search» de LinkCable) enseña qué se puede conseguir en el mapa donde está el jugador: lo que hay en el suelo, lo oculto y lo que regalan, con lo que ya tiene tachado. Dónde guarda cada juego sus objetos, y cómo apunta los cogidos, cambia de un juego a otro (en Blanco/Negro los ocultos también salen de un guion). El panel no puede saber nada de eso, y debe valer cuando lleguen esos juegos.
+El panel de objetos (#231) enseña qué se puede conseguir en el mapa donde está el jugador: lo que hay en el suelo, lo oculto y lo que regalan, con lo que ya tiene tachado. Dónde guarda cada juego sus objetos, y cómo apunta los cogidos, cambia de un juego a otro (en Blanco/Negro los ocultos también salen de un guion). El panel no puede saber nada de eso, y debe valer cuando lleguen esos juegos.
 
 ## Decisión
 
@@ -29,7 +29,7 @@ En la 4.ª generación (`items/`), todo sale de los eventos y los guiones de la 
 
 - **Interpretar los guiones**: pide saber cuánto mide cada una de las más de 800 órdenes de cada programa.
 - **Una lista de regalos hecha a mano por juego**: exacta, pero hay que hacerla para cada uno, y no vale para un hack que cambie los objetos.
-- **La primera marca que se ponga detrás del regalo, como LinkCable**: en Sinnoh la marca va muchas veces delante, y a menudo la primera de detrás es de un personaje.
+- **La primera marca que se ponga detrás del regalo**: en Sinnoh la marca va muchas veces delante, y a menudo la primera de detrás es de un personaje.
 - **Enseñar los regalos sin marca como pendientes**: se quedarían así para siempre.
 
 ## Consecuencias

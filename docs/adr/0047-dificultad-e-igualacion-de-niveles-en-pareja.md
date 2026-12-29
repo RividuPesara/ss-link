@@ -65,7 +65,7 @@ acepta para no cambiar su código de pago.
 
 ## Alternativas consideradas
 
-- Rellenar con una lista fija a los jefes sin especies nuevas, como LinkCable: otra clase de fuente para pocos combates.
+- Rellenar con una lista fija a los jefes sin especies nuevas: otra clase de fuente para pocos combates.
 - Usar el último resumen del panel podría contar un Pokémon que no ha entrado.
 - Reenviar cada edición como un aviso perdería los cambios hechos sin conexión.
 - A solas, una capacidad y una funcionalidad de dificultad aparte: tendría que conocer los ajustes de la pareja, que viven

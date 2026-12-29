@@ -1,6 +1,6 @@
 # ss-link
 
-App de escritorio (y, algún día, web) para jugar a juegos de consola con amigos por internet, al estilo de LinkCable. Hoy: Pokémon SoulSilver en DS con el núcleo libretro melonDS DS. Arquitectura hexagonal con plugins.
+App de escritorio (y, algún día, web) para jugar a juegos de consola con amigos por internet, cada uno desde su casa. Hoy: Pokémon SoulSilver en DS con el núcleo libretro melonDS DS. Arquitectura hexagonal con plugins.
 
 - Decisiones: `docs/adr/` (léelas antes de cambiar algo de arquitectura)
 

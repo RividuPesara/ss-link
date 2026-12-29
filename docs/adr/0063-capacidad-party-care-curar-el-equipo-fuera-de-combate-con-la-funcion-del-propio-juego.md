@@ -4,9 +4,9 @@
 
 ## Contexto
 
-En LinkCable, el menú «Gameplay» tiene un botón «Heal party» que cura todo el equipo en cualquier momento fuera de combate: todos los PS, sin estados y con los PP al máximo, como en un Centro Pokémon. Aquí queremos lo mismo en el panel «Tu equipo». El panel no puede saber cómo cura cada juego, y escribir a mano los PS, el estado y los PP de cada Pokémon cifrado obligaría a repetir las reglas del juego, con su suma de comprobación.
+Queremos un botón en el panel «Tu equipo» que cure todo el equipo en cualquier momento fuera de combate: todos los PS, sin estados y con los PP al máximo, como en un Centro Pokémon. El panel no puede saber cómo cura cada juego, y escribir a mano los PS, el estado y los PP de cada Pokémon cifrado obligaría a repetir las reglas del juego, con su suma de comprobación.
 
-LinkCable llama a `Party_HealAllMembers` con su DeSmuME modificado, entre dos fotogramas. Nuestro melonDS no está modificado, pero el motor de 4.ª generación ya sabe pedirle al juego que ejecute una de sus funciones dentro de su propio bucle (`GameCaller`, ADR 0028).
+El juego ya tiene la función que lo hace, `Party_HealAllMembers`. Con un emulador modificado se podría llamar entre dos fotogramas. Nuestro melonDS no lo está, pero el motor de 4.ª generación ya sabe pedirle al juego que ejecute una de sus funciones dentro de su propio bucle (`GameCaller`, ADR 0028).
 
 ## Decisión
 
@@ -24,7 +24,7 @@ La familia Pokémon define **`PARTY_CARE`**, sin respaldo de familia (ADR 0009).
 ## Alternativas consideradas
 
 - **Escribir los PS, el estado y los PP en la memoria**: habría que descifrar, cambiar y volver a cifrar cada Pokémon con su suma de comprobación, y calcular los PP máximos igual. Si el juego tiene un Pokémon a medio descifrar en ese momento, se rompe. El juego ya sabe hacerlo bien.
-- **Llamar a la función entre fotogramas, como LinkCable**: necesitaría un melonDS modificado.
+- **Llamar a la función entre fotogramas**: necesitaría un melonDS modificado.
 - **Que la interfaz decida si hay algo que curar con `PARTY`**: `PARTY` no trae el estado ni los Más PP, y añadirlos a `PartyMon` arrastraría el formato de red y el codificador. El motor ya lee la partida.
 - **Curar con el mapa ocupado** (un diálogo, una puerta, una escena): la tarea del protagonista puede no avanzar y la cura se quedaría esperando; un guion podría estar leyendo el equipo. Solo con el mapa libre, como cuando escribe la historia (ADR 0030).
 

@@ -34,7 +34,7 @@ const STEPS: Record<ActorPace, [number, number, number]> = {
 const MAX_BEHIND = 3;
 
 /**
- * Los números de nuestros personajes: ninguno del juego los usa. Uno por amigo (del 232 al 238, los de LinkCable) y, siete
+ * Los números de nuestros personajes: ninguno del juego los usa. Uno por amigo (del 232 al 238) y, siete
  * más allá, uno para su Pokémon que sigue (del 239 al 245, ADR 0049).
  */
 const FIRST_ID = 232;

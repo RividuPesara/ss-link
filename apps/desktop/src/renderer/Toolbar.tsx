@@ -117,7 +117,7 @@ function useMenu() {
   return { open, setOpen, box };
 }
 
-/** Los estados de guardado. Elegir un hueco solo lo elige; guardar en uno ocupado no pregunta, como en LinkCable. */
+/** Los estados de guardado. Elegir un hueco solo lo elige; guardar en uno ocupado no pregunta. */
 function States({ locale, states, slot, onPick, onState }: { locale: Locale; states: StatesInfo; slot: number; onPick(slot: number): void; onState(action: StateAction): void }) {
   const t = texts[locale].states;
   const { open, setOpen, box } = useMenu();

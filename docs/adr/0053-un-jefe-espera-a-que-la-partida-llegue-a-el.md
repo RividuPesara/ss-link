@@ -65,10 +65,10 @@ Además, **el juego no marca como vencidos a los jefes:** la marca de entrenador
 
 ## Alternativas consideradas
 
-- **Dar siempre y saltar hacia delante, como LinkCable:** allí los dos han luchado juntos, y aun así puede dejar a alguien sin Surf.
+- **Dar siempre y saltar hacia delante:** aunque los dos hayan luchado juntos, puede dejar a alguien sin Surf.
 - **Dar también lo que se salta (Surf, los objetos, las escenas):** habría que rehacer media historia a mano para cada jefe.
-- **Dejar lista la escena de la puerta sin esperar, como hace LinkCable en Platino:** salta en medio de la ciudad.
-- **Dar esa escena por pasada:** la historia no se pararía, pero nadie contaría a dónde hay que ir después. LinkCable, en Negro y Blanco, espera a que entres en el gimnasio y avisa: es lo que se hace aquí.
+- **Dejar lista la escena de la puerta sin esperar:** salta en medio de la ciudad.
+- **Dar esa escena por pasada:** la historia no se pararía, pero nadie contaría a dónde hay que ir después. Por eso se espera a que entres en el gimnasio y se avisa.
 - **Compartir la Liga:** tiene sentido cuando se combata juntos (fase 2).
 
 ## Consecuencias

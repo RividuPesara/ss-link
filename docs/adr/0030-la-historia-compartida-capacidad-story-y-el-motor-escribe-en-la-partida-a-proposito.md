@@ -7,12 +7,12 @@
 
 ## Contexto
 
-El usuario quiere hacerse la historia con su compañero, como en el modo Co-op de LinkCable. En esta primera fase: dos jugadores se emparejan para una partida, y lo que uno vence contra un jefe (medalla, MT y la historia que sigue) llega a la partida del otro.
+El usuario quiere hacerse la historia con su compañero. En esta primera fase: dos jugadores se emparejan para una partida, y lo que uno vence contra un jefe (medalla, MT y la historia que sigue) llega a la partida del otro.
 
 - **Hay que reconocer una partida** en otra sala, otro día o tras cargar un estado. ss-link no tiene cuentas.
 - **Hay que saber qué jefes ha vencido una partida, y dárselos a otra.** El juego lo guarda todo en la partida: las medallas en el perfil del entrenador, y los entrenadores vencidos y la historia en sus banderas y variables.
 - **Esta vez lo escrito tiene que quedarse en el `.sav`.** Los amigos del mapa (ADR 0028) no deben acabar en la partida; esto sí.
-- **LinkCable** lo da escribiendo en las banderas y variables y mete la MT llamando a la función del juego que añade objetos. Sus tablas coinciden con los guiones de pret/pokeheartgold.
+- **Se puede dar desde fuera** escribiendo en las banderas y variables. La MT se puede meter llamando a la función del juego que añade objetos o escribiendo en el bolsillo. Qué cambia cada jefe está en los guiones de pret/pokeheartgold.
 
 ## Decisión
 
@@ -29,7 +29,7 @@ El usuario quiere hacerse la historia con su compañero, como en el modo Co-op d
 **El motor de la 4.ª generación la implementa en `story/`,** con los datos de cada programa (`game.json`) y sus tablas de jefes y entrenadores (`story/tables.ts`). HG/SS es la historia `hgss`; Platino, `pt`; y Diamante y Perla, `dp`: solo se emparejan las de la misma. Las posiciones de abajo son las de HG/SS:
 
 - **Lee y escribe en el bloque de la partida** (ADR 0018): el perfil (`PlayerProfile`, en `+0x74`), la mochila (`+0x654`) y las banderas y variables (`SaveVarsFlags`, en `+0xDF4`). Cada parte va seguida de 4 bytes de control. Como el resto del bloque, es del juego y no de cada versión. Comprobado con SoulSilver España.
-- **La tabla de jefes es dato del juego** (`bosses.ts`), sacada de los guiones de pret y contrastada con la de LinkCable: números de entrenador, medalla, MT con su bandera de entregada, entrenadores del gimnasio, banderas que pone y quita, variables que alcanzan, contadores de medallas y los mapas en los que no se da. Empezó con los 16 líderes; el resto llegó con el ADR 0053.
+- **La tabla de jefes es dato del juego** (`bosses.ts`), sacada de los guiones de pret: números de entrenador, medalla, MT con su bandera de entregada, entrenadores del gimnasio, banderas que pone y quita, variables que alcanzan, contadores de medallas y los mapas en los que no se da. Empezó con los 16 líderes; el resto llegó con el ADR 0053.
 - **Dar un jefe** es poner el bit de la medalla y marcar como vencidos a los entrenadores de su gimnasio (a él, el juego no lo marca). También pone y quita sus banderas y sube sus variables, que nunca bajan, salvo donde el propio juego las baja (la Torre Radio recupera una escena aparcada). Si la partida ya tiene la medalla, no se toca nada de ese jefe.
 - **La MT se escribe en su bolsillo como lo deja el juego:** suma si ya la hay, si no ocupa un hueco, y el bolsillo queda ordenado por número. Su bandera de entregada solo se pone si cabe. No se ejecuta código del juego.
 - **Solo se escribe con el mapa en marcha, comprobado y sin ninguna tarea suya,** la condición de los amigos del mapa (ADR 0028). Así el juego no está en una escena ni guardando. El vigilante del mapa (`watchField`) es uno solo y lo comparten los dos.
@@ -53,9 +53,8 @@ El usuario quiere hacerse la historia con su compañero, como en el modo Co-op d
 
 ## Alternativas consideradas
 
-- **Meter la MT llamando a `Bag_AddItem` con `GameCaller`, como LinkCable:** habría que buscar otra huella y compartir el código que se engancha al protagonista con los amigos del mapa. Hacer lo mismo que hace el juego con el bolsillo basta, y no ejecuta nada.
+- **Meter la MT llamando a `Bag_AddItem` con `GameCaller`:** habría que buscar otra huella y compartir el código que se engancha al protagonista con los amigos del mapa. Hacer lo mismo que hace el juego con el bolsillo basta, y no ejecuta nada.
 - **Saber qué jefe ha caído mirando el final de cada combate:** habría que enganchar el combate. El juego ya lo deja apuntado en la partida.
-- **Copiar las tablas de LinkCable:** son trabajo suyo. Las nuestras salen de pret, que es público, y las suyas sirven para contrastar.
 - **Una lista de direcciones por versión:** la forma del bloque es la misma en todas, como ya decidió el ADR 0018.
 
 ## Consecuencias

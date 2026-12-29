@@ -1,6 +1,6 @@
 # @ss-link/feature-wild-panel
 
-Funcionalidad "Salvajes" (capa `feature`: depende de `core` y `family-pokemon`). Qué Pokémon salvajes pueden salir en el mapa donde está el jugador, como el panel «Wild Pokémon» de LinkCable (#169). Solo lee y no viaja por la sala.
+Funcionalidad "Salvajes" (capa `feature`: depende de `core` y `family-pokemon`). Qué Pokémon salvajes pueden salir en el mapa donde está el jugador (#169). Solo lee y no viaja por la sala.
 
 - `src/logic` (`./logic`, corre en el motor): `wildPanelLogic`. Cada 30 fotogramas lee `WILD_ENCOUNTERS.here()` (ADR 0060) y manda los salvajes con lo que la Pokédex (`POKEDEX`, ADR 0061) tiene de sus especies (`dex`, null sin ella; se relee también sin mapa, así la marca sale nada más capturar) y el nombre del sitio, que pide una vez por mapa a `GAME_TEXT.place` con el `mapId` de `POSITION` (null hasta que llega, o si el motor no lo sabe). Sin mapa en marcha (un combate, un menú) sigue mandando los últimos; sin ninguno aún, el motivo. Exige `WILD_ENCOUNTERS`: sin ella no se activa y la columna de la app dice el motivo. Contesta los sprites (`serveSprites`) y los nombres del juego (`serveNames`, ADR 0042). Si la interfaz lo pide (`{ t: 'areas' }`), manda los de todos los mapas (`WILD_ENCOUNTERS.all`) con el nombre de cada sitio, y desde entonces `dex` incluye también sus especies. `search` dice si el motor sabe hacerlo. Nunca DOM ni React.
 - `src/texts`: lo que lee el jugador, en cada idioma (ADR 0075). La interfaz lo elige con su propiedad `locale`, también para escribir los números.

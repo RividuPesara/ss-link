@@ -32,7 +32,7 @@ Una app anterior toma por `null` («no me dibujes») un mensaje cuya `v` no cono
 - **Ampliar `WirePosition`:** una app anterior la descartaría o perdería los campos, y el panel de amigos no los necesita.
 - **Un solo mensaje para el panel y el mapa:** mandaría el equipo entero 15 veces por segundo.
 - **Mandar cada paso en vez de dónde se está:** si se pierde uno, el personaje queda descolocado para siempre.
-- **Repetirlo cada segundo, como LinkCable:** el WebSocket ya entrega todo y en orden.
+- **Repetirlo cada segundo:** el WebSocket ya entrega todo y en orden.
 - **Surf con `v: 2`:** una app anterior dejaría de dibujar al jugador también a pie.
 - **Surf con `v: 2` por otro canal, además del de siempre:** se mandaría todo dos veces, unos 36 mensajes por segundo de los 40 que admite el servidor.
 

@@ -4,7 +4,7 @@
 
 ## Contexto
 
-LinkCable tiene una opción «Widescreen» (16:9 y 16:10) que no estira la imagen: el juego dibuja más mundo a los lados. Lo hace con un DeSmuME modificado, que dibuja el 3D más ancho y entrega los lados aparte del 2D. Aquí queremos lo mismo sin modificar melonDS DS.
+Queremos una vista ancha (16:9 y 16:10) que no estire la imagen: que el juego dibuje más mundo a los lados. Un emulador modificado podría dibujar el 3D más ancho y entregar los lados aparte del 2D. Aquí se busca sin modificar melonDS DS.
 
 ## Decisión
 
@@ -21,7 +21,7 @@ El núcleo define la capacidad opcional **`WIDE_VIEW`**, con un solo método: `a
 
 - **Estirar la imagen**: deforma los personajes y no enseña nada nuevo.
 - **Cambiar la constante de 4:3 en el código del juego** (`writeCode`): se probó. Afecta a todas las escenas, y el combate, que es casi todo 2D, solo sale estirado.
-- **Un melonDS modificado que entregue los lados aparte**, como LinkCable: los textos saldrían en su tamaño, pero habría que mantener el cambio en el dibujado 3D del núcleo.
+- **Un melonDS modificado que entregue los lados aparte**: los textos saldrían en su tamaño, pero habría que mantener el cambio en el dibujado 3D del núcleo.
 - **Volver a 4:3 con un diálogo abierto**: la imagen cambiaría de tamaño cada vez que se habla con alguien. El propietario prefirió los diálogos ensanchados.
 
 ## Consecuencias

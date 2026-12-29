@@ -46,7 +46,7 @@ Los salvajes en pareja (#53, #61, #74) son un combate doble de los dos de la par
 
 ## Alternativas consideradas
 
-- **Mensajes propios fuera de `data`** (como hace LinkCable): habría que ordenarlos con los paquetes, confirmarlos y repetirlos tras un corte, que es justo lo que ya hace `data`.
+- **Mensajes propios fuera de `data`:** habría que ordenarlos con los paquetes, confirmarlos y repetirlos tras un corte, que es justo lo que ya hace `data`.
 - **Que cada juego mire si el otro está cerca:** cada uno vería una posición distinta del otro en un momento distinto, y podrían retener los dos o ninguno. Decide quien provoca el encuentro, con lo que sabe en ese fotograma.
 - **Preguntar «¿Te unes?» como con los entrenadores:** lo descartó #53. Un salvaje sale muy a menudo, y retener el juego hasta contestar rompería el ritmo.
 - **Una capacidad nueva en vez de ampliar `DUO_BATTLE`:** compartiría el conector, el buzón y el estado de la pareja con la de hoy, y las dos tendrían que ponerse de acuerdo para no pisarse.

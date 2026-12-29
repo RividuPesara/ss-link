@@ -28,7 +28,7 @@ Se quiere que los Pokémon que no combaten ganen una parte de la experiencia (is
 
 - **Cambiar los números desde la app en cada fotograma:** con el juego acelerado se saltaría repartos (ADR 0021).
 - **Sumar la experiencia al volver al mapa:** habría que rehacer niveles, movimientos y evoluciones.
-- **Poner y quitar el código al cambiar la opción,** como LinkCable: a mitad de un combate costaría una pausa, y un estado guardado podría traerlo puesto con la opción apagada.
+- **Poner y quitar el código al cambiar la opción:** a mitad de un combate costaría una pausa, y un estado guardado podría traerlo puesto con la opción apagada.
 - **Usar siempre `writeCode`:** unos 55 ms de parón al empezar cada combate, sin necesidad.
 
 ## Consecuencias

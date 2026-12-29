@@ -27,7 +27,7 @@ Ahí, **apagar es poner a cero el dato que lee el bloque**, como en el reparto d
 - **Poner la velocidad del texto en las opciones de la partida:** sigue siendo letra a letra, y acabaría en el `.sav`.
 - **Quitar solo la espera entre letras:** es la velocidad «rápida».
 - **Usar el modo del juego que pinta de golpe** (`TEXT_SPEED_INSTANT`): no crea la tarea del texto, así que no espera al botón ni respeta las pausas.
-- **Cambiar los saltos de `RunTextPrinter` sin bloque propio** en la 4.ª generación, como LinkCable: no necesita memoria libre, pero por cómo quedan los saltos se perderían los avisos que lanzan sonidos, y copia la ventana a la pantalla con cada letra.
+- **Cambiar los saltos de `RunTextPrinter` sin bloque propio** en la 4.ª generación: no necesita memoria libre, pero por cómo quedan los saltos se perderían los avisos que lanzan sonidos, y copia la ventana a la pantalla con cada letra.
 
 ## Consecuencias
 

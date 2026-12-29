@@ -1,6 +1,6 @@
 # @ss-link/feature-item-panel
 
-Funcionalidad "Objetos" (capa `feature`: depende de `core` y `family-pokemon`). Qué objetos se pueden conseguir en el mapa donde está el jugador, como el panel «Item Search» de LinkCable (#231). Solo lee y no viaja por la sala.
+Funcionalidad "Objetos" (capa `feature`: depende de `core` y `family-pokemon`). Qué objetos se pueden conseguir en el mapa donde está el jugador (#231). Solo lee y no viaja por la sala.
 
 - `src/logic` (`./logic`, corre en el motor): `itemPanelLogic`. Cada 30 fotogramas lee `MAP_ITEMS.here()` (ADR 0067) y manda los objetos con el nombre del sitio (`GAME_TEXT.place`, pedido una vez por mapa) y la casilla del jugador (`POSITION`). Sin mapa en marcha, o mientras se leen los de un mapa nuevo, sigue mandando los últimos; si son de otro mapa, con `at` null, para no medir entre mapas, y como mucho `STALE_REFRESHES` veces (unos 2 segundos a 1×): si los nuevos no llegan, el motivo. Sin ninguno aún, también el motivo. Exige `MAP_ITEMS`. Contesta los nombres del juego (`serveNames`, ADR 0042). Nunca DOM ni React.
 - `src/texts`: lo que lee el jugador, en cada idioma (ADR 0075). La interfaz lo elige con su propiedad `locale`.

@@ -41,7 +41,7 @@ La pareja comparte la historia (ADR 0030), pero cada uno pelea solo. El usuario 
 ## Alternativas consideradas
 
 - **Un combate con acompañante en cada juego,** pasando solo lo que elige cada uno: son dos combates calculados por separado, y una diferencia cualquiera daría resultados distintos.
-- **Tablas de direcciones por versión,** como LinkCable: solo valdría para las de la lista, y el usuario no quiere código ni datos distintos para cada una.
+- **Tablas de direcciones por versión:** solo valdría para las de la lista, y el usuario no quiere código ni datos distintos para cada una.
 - **Un solo equipo para los dos lados,** como en los dobles de un entrenador: con `MULTI`, el juego no mira a quién ha sacado ya el otro lado, y podría sacar dos veces al mismo.
 - **Mandar el relevo del retado al compañero:** un paquete nuevo haría que una app anterior diera al otro por ido (ADR 0057), y no hace falta.
 - **Volver al mapa por el camino del combate por conexión:** apunta el resultado en un historial que aquí no existe, y el juego se cuelga.

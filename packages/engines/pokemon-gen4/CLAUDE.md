@@ -139,7 +139,7 @@ Comprobado en `ADAS` con `duo-battle --casos salvaje,salvaje-huir,salvaje-perder
 **Los combates en pareja de Platino** (#223): `DUO_BATTLE`, para cada programa con sus datos (`hasDuo` en `game.ts`) y sus tablas (`duo-battle/tables.ts`, por `storyId`). `Duel` recibe las dos cosas y no tiene números propios. Lo que cambia respecto a HG/SS:
 
 - **Lo que falta no se ofrece, y el panel lo esconde:** sin `hasWildDuo` no hay `wildReady`. Un programa sin fuentes de los jefes (`sources`) tampoco tendría `fighterLevel` ni `soloSettings`.
-- **La dificultad** (`games/pt/difficulty.ts`, ADR 0047): la misma regla que en HG/SS. El Alto Mando, Cintia y Saturno no ganan Pokémon de más, porque sus otros equipos llevan las mismas especies: así se decidió, en vez de rellenar con una lista como LinkCable. El ajuste de niveles sí les vale.
+- **La dificultad** (`games/pt/difficulty.ts`, ADR 0047): la misma regla que en HG/SS. El Alto Mando, Cintia y Saturno no ganan Pokémon de más, porque sus otros equipos llevan las mismas especies: así se decidió, en vez de rellenar con una lista fija. El ajuste de niveles sí les vale.
 - **A solas** (`games/pt/alone.ts`): el rival de la Ruta 201, que el juego deja perder.
 - **La Liga** (`games/pt/league.ts`, ADR 0057): los mapas 175 a 185 y las marcas 176 a 179. La revancha la elige el guion de cada partida (haber detenido a Charon, `B214`). La marca de Cintia (180) no se usa: nadie la borra entre intentos.
 - **Alguien camina contigo** (`partnerFlag`, `FLAG_HAS_PARTNER`): sus combates ya son dobles con acompañante, así que no se retiene ninguno y tampoco te unes al de tu pareja. `available()` dice por qué. Los de un solo combate con acompañante (`COMPANION_TYPE`) sí se comparten, como el de Lance.

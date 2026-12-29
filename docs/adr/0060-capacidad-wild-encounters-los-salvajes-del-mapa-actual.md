@@ -4,7 +4,7 @@
 
 ## Contexto
 
-El panel de salvajes (#169, como el «Wild Pokémon» de LinkCable) enseña qué Pokémon pueden salir en el mapa donde está el jugador. Dónde guarda cada juego sus tablas de encuentros y cómo las organiza cambia de un juego a otro: HG/SS y Platino tienen franjas del día; Blanco/Negro, estaciones y métodos propios (hierba oscura, hierba que se mueve…). El panel no puede saber nada de eso, y debe valer cuando lleguen esos juegos. Su buscador (#171) pregunta además dónde sale una especie, estés donde estés.
+El panel de salvajes (#169) enseña qué Pokémon pueden salir en el mapa donde está el jugador. Dónde guarda cada juego sus tablas de encuentros y cómo las organiza cambia de un juego a otro: HG/SS y Platino tienen franjas del día; Blanco/Negro, estaciones y métodos propios (hierba oscura, hierba que se mueve…). El panel no puede saber nada de eso, y debe valer cuando lleguen esos juegos. Su buscador (#171) pregunta además dónde sale una especie, estés donde estés.
 
 ## Decisión
 
@@ -26,7 +26,7 @@ La familia Pokémon define **`WILD_ENCOUNTERS`**, sin respaldo de familia (ADR 0
 
 ## Alternativas consideradas
 
-- **Leer también de la ROM los del mapa actual en la 4.ª generación, como LinkCable**: allí la tabla cargada basta, no espera a ninguna lectura y es la que usa el juego. La ROM se deja para `all()`.
+- **Leer también de la ROM los del mapa actual en la 4.ª generación**: allí la tabla cargada basta, no espera a ninguna lectura y es la que usa el juego. La ROM se deja para `all()`.
 - **Calcular la estación con el mes de la consola**: es como la calcula el juego, pero la suya se queda atrás hasta que la pone al día.
 - **Que la capacidad busque (`find(especie)`)**: buscar por nombre pide los nombres de especies y objetos en el idioma de quien juega, que son cosa del panel. Con todos los mapas en la interfaz, además, los resultados salen según se escribe.
 - **Que la capacidad dé la hora y el panel elija la lista**: obligaría al panel a saber cómo divide el día cada juego.

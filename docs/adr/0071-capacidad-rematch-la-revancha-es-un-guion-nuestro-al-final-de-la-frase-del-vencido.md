@@ -4,7 +4,7 @@
 
 ## Contexto
 
-Queremos volver a combatir contra entrenadores y líderes ya vencidos (#395). El juego solo mira la marca de vencido, y a quien la tiene le hace decir una frase. LinkCable, la referencia, cambia código del juego en marcha; aquí el núcleo no lo admite para código ya ejecutado. La investigación (#396) comprobó otra vía en la 4.ª y la 5.ª generación.
+Queremos volver a combatir contra entrenadores y líderes ya vencidos (#395). El juego solo mira la marca de vencido, y a quien la tiene le hace decir una frase. Lo directo sería cambiar código del juego en marcha, pero el núcleo no lo admite para código ya ejecutado. La investigación (#396) comprobó otra vía en la 4.ª y la 5.ª generación.
 
 ## Decisión
 
@@ -26,7 +26,7 @@ Queremos volver a combatir contra entrenadores y líderes ya vencidos (#395). El
 ## Alternativas consideradas
 
 - **Quitar la marca de vencido y dejar que rete.** La historia en pareja la repondría (ADR 0030 y 0033), si se guarda o se cierra a medias queda en la partida, y un líder volvería a dar su premio.
-- **Cambiar el código del juego**, como LinkCable: `Memory.write` no vale para código ya ejecutado.
+- **Cambiar el código del juego**: `Memory.write` no vale para código ya ejecutado.
 - **Lanzar el combate llamando a su función** con `GameCaller`: habría que rehacer la presentación, la derrota y la vuelta al mapa, que el guion ya hace.
 - **Preguntar con el «sí o no» del propio juego:** los textos son de la ROM y no hay ninguno que lo diga.
 
