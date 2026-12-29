@@ -326,6 +326,7 @@ describe('las dos páginas son la misma', () => {
     const question = Array.from(en.querySelectorAll('.faq details')).find((d) => text(d.querySelector('summary')) === 'Is the app in English?');
     expect(text(question!.querySelector('p'))).toMatch(/^Yes, in English and Spanish\./);
     expect(text(en.body)).not.toMatch(/only (in|speaks) Spanish/);
+    expect(text(en.querySelector('.faq'))).not.toContain('Unirse'); // el botón también está en inglés
     expect(text(en.querySelector('.hint'))).toContain('recorded with the games in Spanish');
     expect(es.querySelector('[data-only]')).toBeNull();
   });
