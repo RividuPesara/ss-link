@@ -40,6 +40,7 @@
     "@ss-link/core": "workspace:*",
     "@ss-link/system-nds": "workspace:*",
     "@ss-link/system-3ds": "workspace:*",
+    "@ss-link/system-gba": "workspace:*",
     "@ss-link/engine-pokemon-gen4": "workspace:*",
     "@ss-link/engine-pokemon-gen5": "workspace:*",
     "@ss-link/engine-pokemon-gen6": "workspace:*",

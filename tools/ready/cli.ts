@@ -13,7 +13,7 @@ import { type CaseResult, forkCase, SLOTS, takeSlot } from '../duo-battle/batch'
 import { choose } from './choose';
 import { findRoms, findSaves } from './games';
 import { type Job, ownEnv, runAll } from './run';
-import { codeOf, exists, launch, systemOf } from './tests';
+import { codeOf, exists, fromScratch, launch, systemOf } from './tests';
 
 const root = resolve(__dirname, '..', '..');
 const CHECKS = ['lint', 'typecheck', 'test', 'build'];
@@ -58,7 +58,7 @@ async function main(): Promise<boolean> {
   const fixed = join(clone, '.pruebas', 'fijas');
   const saves = findSaves(fixed);
   const roms = tests.length ? await findRoms([process.env.SS_LINK_ROMS ?? '', join(clone, '.pruebas', 'roms'), join(homedir(), 'Downloads')].filter(Boolean)) : new Map<string, string>();
-  const ready = tests.filter((id) => roms.has(codeOf(id)) && saves.has(codeOf(id)));
+  const ready = tests.filter((id) => roms.has(codeOf(id)) && (fromScratch(id) || saves.has(codeOf(id))));
   const missing = tests.filter((id) => !ready.includes(id));
   // Quien pide una prueba por su nombre quiere verla correr: sin ella no hay «Todo bien».
   if (only && missing.length) throw new Error(`Falta la ROM o la partida fija (${join(fixed, '<código>.sav')}) de ${missing.join(', ')}`);
@@ -80,12 +80,12 @@ async function main(): Promise<boolean> {
   const work = mkdtempSync(join(tmpdir(), 'ss-link-ready-'));
   process.on('exit', () => rmSync(work, { recursive: true, force: true }));
   const copies = new Map<string, string>();
-  for (const code of new Set(ready.map(codeOf))) {
+  for (const code of new Set(ready.filter((id) => !fromScratch(id)).map(codeOf))) {
     copies.set(code, join(work, `${code}.sav`));
     copyFileSync(saves.get(code)!, copies.get(code)!);
   }
   const games = ready.map((id): Job => {
-    const { cli, args: options } = launch(id, roms.get(codeOf(id))!, copies.get(codeOf(id))!, join(work, id.replace(':', '-')));
+    const { cli, args: options } = launch(id, roms.get(codeOf(id))!, copies.get(codeOf(id)) ?? '', join(work, id.replace(':', '-')));
     return { id, run: () => forkCase(cli, options, MOST_SECONDS) };
   });
   const ok = await runAll({

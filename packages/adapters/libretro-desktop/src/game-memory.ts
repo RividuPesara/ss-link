@@ -110,8 +110,8 @@ export interface MappedAccess {
   /** Todo o nada: false si alguna parte no está en uso. También vale para código: el emulador olvida el que hubiera traducido ahí. */
   write(address: number, bytes: Uint8Array): boolean;
   zones(): MemoryPart[];
-  /** Lo que se puede escribir pero no va en los estados del núcleo: `checkpoint` lo guarda aparte. Sin él, va todo. */
-  outsideStates?(): MemoryPart[];
+  /** Copia lo que los estados del núcleo no reponen, y devuelve cómo dejarlo así. Sin este método, lo reponen todo. */
+  keepOutside?(): () => void;
 }
 
 /**
@@ -144,14 +144,18 @@ export class MappedMemory implements GameMemory {
 
   /**
    * Un estado del núcleo. Con Azahar, el juego se para 0,5 s al guardarlo y 0,8 al volver; con mGBA, unos milisegundos, y
-   * lo que se tarda en copiar la ROM, que no va en él (ADR 0074).
+   * lo que se tarda en copiar lo que no repone (ADR 0074).
    */
   checkpoint(): { back(): boolean } | null {
     const state = this.core.serialize();
     if (!state) return null;
-    const outside = (this.access.outsideStates?.() ?? []).map(({ address, length }) => ({ address, bytes: this.access.read(address, length) }));
+    const putBack = this.access.keepOutside?.();
     return {
-      back: () => this.core.unserialize(state) && outside.every(({ address, bytes }) => bytes !== null && this.access.write(address, bytes)),
+      back: () => {
+        if (!this.core.unserialize(state)) return false;
+        putBack?.();
+        return true;
+      },
     };
   }
 

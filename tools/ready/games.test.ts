@@ -34,6 +34,15 @@ test('las de 3DS, por el código de su cabecera; las cifradas no valen', async (
   expect([...(await findRoms([dir]))].sort()).toEqual([['EK2A', join(dir, 'y.3ds')], ['EKJA', join(dir, 'x.CCI')]]);
 });
 
+test('las de GBA, también por el de su cabecera, que va en otro sitio', async () => {
+  const header = Buffer.alloc(0xc0);
+  header.write('BPES', 0xac);
+  header[0xb2] = 0x96;
+  writeFileSync(join(dir, 'esmeralda.GBA'), header);
+  writeFileSync(join(dir, 'rota.gba'), Buffer.alloc(0xc0));
+  expect([...(await findRoms([dir]))]).toEqual([['BPES', join(dir, 'esmeralda.GBA')]]);
+});
+
 test('las partidas fijas, por el código del juego', () => {
   writeFileSync(join(dir, 'IPGS.sav'), '');
   writeFileSync(join(dir, 'notas.txt'), '');

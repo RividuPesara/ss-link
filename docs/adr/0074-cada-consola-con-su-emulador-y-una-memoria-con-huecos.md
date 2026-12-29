@@ -23,6 +23,12 @@ Además, hay ROMs de 3DS cifradas. Son de la consola, pero no se pueden jugar, y
 - `write` y `writeCode` van por `sslink_write`, que hace que Azahar olvide el código traducido de ese trozo. Cuesta menos de 1 µs, así que vale igual para datos en cada fotograma. Cambiar código no necesita guardar y cargar un estado, como en la DS (ADR 0037).
 - `checkpoint` es un estado del núcleo (13,3 MB): para el juego 0,5 s al guardarlo y 0,8 al volver. Se acepta porque solo se usa al empezar un combate en pareja o para deshacerlo (ADR 0039). No lleva la partida guardada, que es un archivo: si el juego guarda antes de volver, la partida se queda con lo nuevo. Quien lo use no puede dejar guardar mientras tanto.
 
+**En la GBA la región lleva también la ROM**, porque los juegos ejecutan su código desde ella. `main` va de `0x02000000` a `0x0A000000`, y dentro hay tres zonas: 256 KB, 32 KB y la ROM. mGBA dice dónde las tiene al dar el primer fotograma (`SET_MEMORY_MAPS`); antes no hay memoria que leer. Medido con Esmeralda y con un programa de prueba:
+
+- `writeCode` es solo escribir. mGBA no traduce el código: lo cambiado, en la RAM o en la ROM, se ejecuta en el fotograma siguiente.
+- Un estado de mGBA no repone la ROM ni la partida del cartucho. `checkpoint` guarda las dos aparte (unos 5 ms más), porque tiene que dejar el juego como estaba.
+- Un estado guardado por el jugador no lleva la ROM. Un motor que cambie su código tiene que contar con que la RAM vuelve atrás y la ROM no.
+
 **Las piezas del programa (CRO) se cambian en cuanto aparecen.** Un juego de 3DS carga y descarga trozos de código mientras funciona, como la DS (ADR 0044). En X e Y aparecen enteros de un fotograma a otro, a veces en otra dirección, y al irse dejan su memoria sin usar. Vuelven siempre limpios. Por eso `CodeHooks` de `systems/3ds` no lleva las esperas del de la DS, y no comparten código.
 
 **Las funciones del juego se llaman desde su bucle principal** (`GameCaller` de `systems/3ds`). Un `bl` que el juego ejecuta en cada vuelta pasa a llamar a código nuestro, que mira un buzón, hace la llamada pedida, si la hay, y sigue con lo que el juego iba a hacer. El enganche se queda puesto. En X y en Y se probó con más de cien llamadas seguidas a unas 13 veces la velocidad normal, y cargando estados con lo nuestro dentro y sin ello.
@@ -47,6 +53,7 @@ Además, hay ROMs de 3DS cifradas. Son de la consola, pero no se pueden jugar, y
 - **Una clase de emulador por núcleo**: casi todo (cargar, avanzar, mandos, imagen, sonido, estados) es libretro, igual para los dos.
 - **Una región por zona**: las zonas cambian mientras se juega, y las regiones de un sistema son fijas. Además, un dato que cruza dos zonas seguidas no se podría leer de una vez.
 - **Dar la región entera con ceros en los huecos**: serían 1 GB por copia, y un cero no se distingue de un hueco.
+- **Dejar la ROM fuera de la región de la GBA**: habría que añadir otra forma de cambiar código, y el puerto ya sabe hacerlo.
 - **Que la app recoja el archivo de Azahar**: repetiría para una consola las copias, los avisos y los estados que ya funcionan con `saveRam`.
 - **Una carpeta de Azahar por ROM**: separa las partidas igual, pero al cambiarla de sitio los estados guardarían en la vieja sin avisar.
 - **Comprobar las sumas de la partida**: dirían si está entera, pero son de cada juego, y el adaptador no sabe de juegos.
@@ -58,10 +65,10 @@ Además, hay ROMs de 3DS cifradas. Son de la consola, pero no se pueden jugar, y
 
 ## Consecuencias
 
-- Una consola nueva es un sistema, un perfil y una línea en `cores.ts`.
+- Una consola nueva es un sistema, un perfil y una línea en `cores.ts`. La app la ofrece cuando su sistema entra en `plugins.ts`: hasta entonces solo está en las herramientas (la GBA, `tools/systems.ts`).
 - Lo que un motor meta en un juego de 3DS empieza por pedir `OwnMemory`, y sin ella no se ofrece. Antes de usarla en otro juego, `tools/free-memory` comprueba que no le falta.
 - Un motor de 3DS pide siempre trozos. Lo que recorre la memoria entera buscando algo no vale en ella.
-- A más resolución (ADR 0070), Azahar dibuja él solo y no necesita nuestro OpenGL: la que se pide es la que hay.
+- A más resolución (ADR 0070), Azahar dibuja él solo y no necesita nuestro OpenGL: la que se pide es la que hay. mGBA no sabe: es siempre la de la consola. Lo dice `upscaling`, en el perfil.
 - El sonido de la 3DS no se puede dejar a 1× con el juego acelerado: lo de la DS cambia el programa de sonido de Nintendo (ADR 0021). Suena más rápido, con su tono.
 - Al empezar de cero, el juego crea su partida al arrancar, y la app escribe un `.sav` y avisa de que ha guardado aunque el jugador no lo haya hecho.
 - Si se cierra nada más guardar (hasta 50 fotogramas, 0,8 s de juego), queda la partida anterior.

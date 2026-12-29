@@ -1,6 +1,7 @@
 // Esperar a que el juego esté en un punto (en el mapa, en un combate…) en vez de contar fotogramas a ciegas: lo que tarda en
 // llegar cambia con la partida, el idioma y la velocidad, y una pulsación de más acaba en otro menú.
 import type { Place, Reading } from '../../apps/desktop/src/engine/reading';
+import { parseWatch, type Watch, whereIs } from './watch';
 
 export type { Reading };
 
@@ -10,12 +11,29 @@ export type Condition =
   | { kind: 'battle' }
   | { kind: 'battle-end' }
   | { kind: 'other-map' }
+  /** En ese sitio de la memoria están esos bytes («0a 09»). No necesita motor. */
+  | { kind: 'mem'; where: Watch; bytes: string }
   | ({ kind: 'at' } & Place);
 
-const VALID = 'position, map, map:<mapa>, other-map, at:<mapa>,<x>,<y>, battle, battle-end';
+const VALID = 'position, map, map:<mapa>, other-map, at:<mapa>,<x>,<y>, battle, battle-end, mem:<dirección>:<bytes>=<valor>';
+
+function parseMem(text: string): Condition {
+  const [where, value = ''] = text.split('=');
+  const bytes = value.replaceAll(' ', '').toLowerCase();
+  const wrong = () => new Error(`"mem:${text}" debe ser como mem:0x03005D8C:2=0A09 o mem:[0x03005D8C]+4:2=0A09, con tantos bytes como se leen`);
+  let watch: Watch;
+  try {
+    watch = parseWatch(where);
+  } catch (err) {
+    throw new Error(wrong().message, { cause: err });
+  }
+  if (!/^[0-9a-f]+$/.test(bytes) || bytes.length !== watch.length * 2) throw wrong();
+  return { kind: 'mem', where: watch, bytes: bytes.replace(/..(?!$)/g, '$& ') };
+}
 
 export function parseCondition(text: string): Condition {
   if (text === 'position' || text === 'map' || text === 'battle' || text === 'battle-end' || text === 'other-map') return { kind: text };
+  if (text.startsWith('mem:')) return parseMem(text.slice('mem:'.length));
   const map = /^map:(\d+)$/.exec(text);
   if (map) return { kind: 'map', mapId: Number(map[1]) };
   const at = /^at:(\d+),(\d+),(\d+)$/.exec(text);
@@ -23,8 +41,9 @@ export function parseCondition(text: string): Condition {
   throw new Error(`no conozco la condición "${text}" (válidas: ${VALID})`);
 }
 
-const describe = (c: Condition) => {
+export const describe = (c: Condition) => {
   if (c.kind === 'at') return `at:${c.mapId},${c.x},${c.y}`;
+  if (c.kind === 'mem') return `mem:${whereIs(c.where)}:${c.where.length}=${c.bytes.replaceAll(' ', '')}`;
   return c.kind === 'map' && c.mapId !== undefined ? `map:${c.mapId}` : c.kind;
 };
 
@@ -42,6 +61,8 @@ export interface UntilStep {
 export interface Playing {
   read(): Reading | Promise<Reading>;
   run(frames: number, buttons: string[]): void | Promise<void>;
+  /** Lo que hay ahora en ese sitio («0a 09»), o null si el juego no lo usa. Quien no lee la memoria no lo tiene. */
+  bytes?(where: Watch): string | null;
 }
 
 /** Cada cuántos fotogramas se mira. */
@@ -53,12 +74,12 @@ const HOLD_END = 120;
 
 /** Lo que hace falta para la condición y este juego no sabe decir, o null. */
 function missing({ kind }: Condition, { free, battle }: Reading): string | null {
-  if (kind === 'position') return null;
+  if (kind === 'position' || kind === 'mem') return null;
   const needed = kind === 'battle' || kind === 'battle-end' ? battle : free;
   return typeof needed === 'object' ? needed.reason : null;
 }
 
-function holds(c: Condition, now: Reading, start: Reading): boolean {
+function holds(c: Exclude<Condition, { kind: 'mem' }>, now: Reading, start: Reading): boolean {
   const { free, battle, place } = now;
   if (c.kind === 'position') return place !== null;
   if (c.kind === 'battle') return battle === true;
@@ -72,6 +93,9 @@ function holds(c: Condition, now: Reading, start: Reading): boolean {
 /** Juega hasta que se cumple la condición. Si no llega, falla: quien llama enseña entonces dónde se ha quedado. */
 export async function runUntil({ condition, keys, frames, after, max }: UntilStep, playing: Playing): Promise<void> {
   const name = `until "${describe(condition)}"`;
+  const { bytes } = playing;
+  if (condition.kind === 'mem' && !bytes) throw new Error(`${name}: esta herramienta no lee la memoria del juego`);
+  const met = (now: Reading, start: Reading) => (condition.kind === 'mem' ? bytes!(condition.where) === condition.bytes : holds(condition, now, start));
   let start = await playing.read();
   if (condition.kind === 'other-map' && !start.place) throw new Error(`${name}: no se sabe en qué mapa se está; espera antes a "map"`);
   let spent = 0;
@@ -92,7 +116,7 @@ export async function runUntil({ condition, keys, frames, after, max }: UntilSte
   for (;;) {
     const reason = missing(condition, now);
     if (reason) throw new Error(`${name}: ${reason}`);
-    since = holds(condition, now, start) ? (since ?? spent) : null;
+    since = met(now, start) ? (since ?? spent) : null;
     if (since !== null && spent - since >= hold) return;
     if (spent >= max) throw new Error(`${name}: no ha llegado en ${max} fotogramas`);
 

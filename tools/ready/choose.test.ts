@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
 import { describe, expect, test } from 'vitest';
 import { ALL, choose, WIDE } from './choose';
-import { exists, systemOf } from './tests';
+import { exists, fromScratch, systemOf } from './tests';
 
 const gen4 = 'packages/engines/pokemon-gen4/src/';
 const gen5 = 'packages/engines/pokemon-gen5/src/';
@@ -96,6 +96,17 @@ describe('las pruebas que tocan', () => {
       expect(tests(file), file).toEqual(['EK2A:n3ds', 'EKJA:n3ds']);
     }
     expect(tests('packages/adapters/libretro-desktop/src/azahar-save.ts')).toContain('EK2A:n3ds');
+  });
+
+  test('la GBA, en las dos versiones de Esmeralda y sin partida: empieza de cero', () => {
+    const both = ['BPES:gba', 'BPEE:gba'];
+    for (const file of ['packages/systems/gba/src/index.ts', 'packages/adapters/libretro-desktop/src/mgba-memory.ts', 'tools/core/mgba/source.env', 'tools/headless/plan-esmeralda.json']) expect(tests(file), file).toEqual(both);
+    for (const file of ['packages/adapters/libretro-desktop/src/libretro.ts', 'tools/core/pinned-core.mjs']) expect(tests(file), file).toEqual(expect.arrayContaining([...both, ...WIDE]));
+    for (const id of both) {
+      expect(systemOf(id)).toBe('gba');
+      expect(fromScratch(id)).toBe(true);
+    }
+    expect(fromScratch('IPGS:ganar')).toBe(false);
   });
 
   test('la revancha, en un juego de cada programa, y sus líderes sin pasar por lo demás de su juego', () => {

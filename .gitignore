@@ -9,6 +9,7 @@ bios/
 melonDS DS/
 *.nds
 *.3ds
+*.gba
 *.cci
 *.cxi
 *.cia

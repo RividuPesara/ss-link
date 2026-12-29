@@ -21,7 +21,10 @@ function fake({ frozen = NaN, outside }: { /** Una dirección que se lee, pero e
       return true;
     },
     zones: () => zones.map(({ address }) => ({ address, length: 16 })),
-    outsideStates: () => zones.filter(({ address }) => address === outside).map(({ address }) => ({ address, length: 16 })),
+    keepOutside() {
+      const kept = zones.filter(({ address }) => address === outside).map(({ bytes }) => ({ bytes, copy: bytes.slice() }));
+      return () => kept.forEach(({ bytes, copy }) => bytes.set(copy));
+    },
   };
   const core = {
     serialize: (): Uint8Array | null => Uint8Array.from(zones.flatMap((z) => [...z.bytes])),

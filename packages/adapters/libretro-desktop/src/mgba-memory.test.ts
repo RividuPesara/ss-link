@@ -87,6 +87,16 @@ describe.skipIf(!existsSync(join(CORES, 'mgba_libretro.dll')))('la GBA con el n�
     expect(marks()).toEqual([1, 1]);
   });
 
+  test('volver atrás deshace también lo que el juego haya guardado en el cartucho', () => {
+    const before = emu.saveRam()!;
+    const same = () => Buffer.from(before).equals(emu.saveRam()!); // con `toEqual`, enseñar 128 KB distintos tarda minutos
+    const moment = emu.checkpoint()!;
+    expect(emu.writeSaveRam(before.map((b) => b ^ 0x5a))).toBe(true);
+    expect(same()).toBe(false);
+    expect(moment.back()).toBe(true);
+    expect(same()).toBe(true);
+  });
+
   test('o se escribe todo o nada', () => {
     expect(emu.writeCode('main', [{ address: LOOP, bytes: mov(4) }, { address: EWRAM + 0x3_fffe, bytes: mov(4) }])).toBe(false);
     run();

@@ -17,7 +17,7 @@ test('la app empaquetada tiene que decir su versión, no la de Electron', () => 
 });
 
 test('en el paquete no puede ir nada privado ni ajeno: ROMs, partidas, BIOS ni secretos', () => {
-  const bad = ['x\\Juego.NDS', 'x\\Juego.3DS', 'a.cci', 'a.cxi', 'a.cia', 'saves/juego.sav', 'saves/juego.sav.bak', 'a.dsv', 'a.srm', 'system/bios7.bin', 'system/BIOS9.bin', 'firmware.bin', '.env', 'conf/.env.local', 'dump.ram'];
+  const bad = ['x\\Juego.NDS', 'x\\Juego.3DS', 'x\\Juego.GBA', 'a.cci', 'a.cxi', 'a.cia', 'saves/juego.sav', 'saves/juego.sav.bak', 'a.dsv', 'a.srm', 'system/bios7.bin', 'system/BIOS9.bin', 'firmware.bin', '.env', 'conf/.env.local', 'dump.ram'];
   const good = ['ss-link.exe', 'resources/app.asar', 'resources/cores/melondsds_libretro.dll', 'snapshot_blob.bin', 'v8_context_snapshot.bin', 'locales/es.pak', '/dist/main.js'];
   expect(forbiddenFiles([...good, ...bad])).toEqual(bad);
 });

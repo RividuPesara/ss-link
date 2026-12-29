@@ -28,7 +28,13 @@ describe('parseCondition', () => {
     expect(parseCondition('battle-end')).toEqual({ kind: 'battle-end' });
     expect(parseCondition('other-map')).toEqual({ kind: 'other-map' });
     expect(parseCondition('map:33')).toEqual({ kind: 'map', mapId: 33 });
+    expect(parseCondition('mem:[0x03005D8C]+4:2=00 09')).toEqual({ kind: 'mem', where: { address: 0x03005d8c, plus: 4, length: 2 }, bytes: '00 09' });
+    expect(parseCondition('mem:0x03005D8C:2=0A09')).toEqual({ kind: 'mem', where: { address: 0x03005d8c, length: 2 }, bytes: '0a 09' });
     expect(parseCondition('at:33,120,45')).toEqual({ kind: 'at', mapId: 33, x: 120, y: 45 });
+  });
+
+  test('de la memoria, tantos bytes como se leen', () => {
+    for (const bad of ['mem:0x03005D8C:2=09', 'mem:0x03005D8C:2', 'mem:0x03005D8C:1=zz', 'mem:=09']) expect(() => parseCondition(bad), bad).toThrow(/mem/);
   });
 
   test('rechaza lo que no conoce, diciendo lo que vale', () => {
@@ -44,6 +50,16 @@ describe('runUntil', () => {
     expect(g.frame()).toBeGreaterThanOrEqual(130);
     expect(g.pressed.every((p) => p.frame < 100)).toBe(true);
     await expect(runUntil(until('map'), g.io)).rejects.toThrow(/sin control/);
+  });
+
+  test('mem espera unos bytes de la memoria, aunque no haya motor', async () => {
+    const g = game({ 0: reading({ free: { reason: 'sin motor' }, battle: { reason: 'sin motor' } }) });
+    const io = { ...g.io, bytes: () => (g.frame() < 100 ? null : g.frame() < 200 ? '19 28' : '00 09') };
+    await runUntil(until('mem:[0x03005D8C]+4:2=0009', 1000, [['A']]), io);
+    expect(g.frame()).toBeGreaterThanOrEqual(230);
+    expect(g.pressed.every((p) => p.frame < 200)).toBe(true);
+    await expect(runUntil(until('mem:0x03005D8C:1=07', 60), io)).rejects.toThrow('until "mem:0x03005D8C:1=07": no ha llegado en 60 fotogramas');
+    await expect(runUntil(until('mem:0x03005D8C:1=07'), g.io)).rejects.toThrow(/no lee la memoria/);
   });
 
   test('pulsa hasta que el personaje responde, y ahí deja de pulsar', async () => {

@@ -11,6 +11,9 @@ const [HG, PT, DP, BW] = ['IPGS', 'CPUS', 'ADAS', 'IRBS'];
 /** Pokémon Y, con la partida en español, y X, en inglés: los dos juegos de 3DS. */
 const [Y, X] = ['EK2A', 'EKJA'];
 
+/** Pokémon Esmeralda, en español y en inglés: la GBA. */
+const GBA = ['BPES:gba', 'BPEE:gba'];
+
 const on = (code: string, ...names: string[]) => names.map((name) => `${code}:${name}`);
 
 /** Lo principal de cada juego, para lo que lo toca todo. */
@@ -51,7 +54,8 @@ const RULES: Rule[] = [
   // Lo que no llega al juego.
   { files: /\.md$|\.test\.[a-z]+$|(^|\/)(test|fixtures)\/|^docs\/|^\.|^apps\/site\/|^apps\/rooms-server\/wrangler/ },
   { files: /^tools\/core\/.*\.test\./ },
-  { files: /^(tools\/core\/|scripts\/fetch-core)/, tests: [...WIDE, ...on(HG, 'states')], look: LOOK.core },
+  { files: /^tools\/core\/mgba\//, tests: GBA, look: LOOK.core },
+  { files: /^(tools\/core\/|scripts\/fetch-core)/, tests: [...WIDE, ...on(HG, 'states'), ...GBA], look: LOOK.core },
   { files: /^tools\/((adr|app|chains|coop|harness|layers|ready|release|scaffold|scan)\b|[^/]+\.json$|vitest)/ },
 
   { files: /^(tools\/battle\/xy|packages\/engines\/pokemon-gen6\/src\/battle)\./, tests: [...on(Y, 'battle-xy'), ...on(X, 'battle-xy')] },
@@ -82,7 +86,9 @@ const RULES: Rule[] = [
   { files: /^tools\/story\//, tests: on(HG, 'story', 'saves') },
   { files: /^tools\/wild\//, tests: on(HG, 'wild') },
   { files: /^tools\/sound\//, look: LOOK.sound },
-  { files: /^tools\/(free-memory|headless)\//, look: 'Prueba la propia herramienta (docs/herramientas.md).' },
+  { files: /^(tools\/headless\/plan-esmeralda|packages\/systems\/gba\/|packages\/adapters\/libretro-desktop\/src\/mgba)/, tests: GBA },
+  { files: /^tools\/headless\//, tests: GBA, look: 'Prueba la propia herramienta (docs/herramientas.md).' },
+  { files: /^tools\/free-memory\//, look: 'Prueba la propia herramienta (docs/herramientas.md).' },
 
   // 4.ª generación.
   { files: at(GEN4_SRC, '(rematch/|games/[^/]+/rematch|testing/rematch)'), tests: [...on(HG, 'revancha', 'revancha-mas'), ...on(PT, 'revancha', 'revancha-mas'), ...on(DP, 'revancha', 'revancha-mas')], look: LOOK.leaders },
@@ -147,7 +153,7 @@ const RULES: Rule[] = [
   { files: /^packages\/adapters\/storage-fs\//, tests: on(HG, 'states') },
   { files: /^(packages\/adapters\/network-websocket|apps\/rooms-server)\//, tests: on(HG, 'sala', 'sala-corte') },
   { files: /^packages\/adapters\/ui-bridge-electron\//, look: LOOK.app },
-  { files: /^packages\/adapters\/libretro-desktop\//, tests: [...WIDE, ...on(HG, 'states')] },
+  { files: /^packages\/adapters\/libretro-desktop\//, tests: [...WIDE, ...on(HG, 'states'), ...GBA] },
   // Lo que usa el mapa y además lo demás.
   { files: /^packages\/(engines\/pokemon-gen6\/(versions\/|src\/(game|readers|rom-files)\.)|systems\/3ds\/src\/(game-call|code-hooks|own-memory|arm-asm|arm-finder|program)\.)/, tests: [...on(Y, 'n3ds', 'overworld-xy', 'aids-xy', 'story-xy', 'tope-xy', 'pareja-xy'), ...on(X, 'n3ds', 'overworld-xy', 'aids-xy', 'story-xy', 'tope-xy', 'pareja-xy')] },
   { files: /^packages\/engines\/pokemon-gen6\/src\/(map-file|wild\/(special|table))\./, tests: [...on(Y, 'n3ds', 'aids-xy'), ...on(X, 'n3ds', 'aids-xy')] },

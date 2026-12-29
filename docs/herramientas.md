@@ -25,6 +25,12 @@ Con una ROM de **3DS**, la partida es el archivo `main` de su carpeta, `touch` v
 pnpm --filter @ss-link/tools headless -- "ruta/a/la.rom.3ds" copia-de-main salida tools/headless/plan-xy.json --leer=0x005E9E90:4
 ```
 
+Con una ROM de **GBA** se puede empezar de cero, con un guion en vez de la copia. Todavía no hay motor, así que el plan espera valores de la memoria (`mem:`, más abajo). `plan-esmeralda.json` llega a Villa Raíz con las dos versiones, y `--leer` sigue el puntero de `gSaveBlock1Ptr`: X, Y (dos bytes cada una), grupo de mapas y mapa.
+
+```bash
+pnpm --filter @ss-link/tools headless -- "ruta/a/la.rom.gba" - salida tools/headless/plan-esmeralda.json "--leer=[0x03005D8C]:6"
+```
+
 Para comprobar las copias de la Ruta 2 (`EKJA.sav` y `EK2A.sav`), usa `tools/headless/plan-ruta2-xy.json` en la misma orden. Las capturas muestran al personaje en la hierba, la Pokédex de Kalos Centro con dos capturados y la mochila con nueve Poké Balls. El plan cierra el aviso de amigos del primer arranque. Para preparar partidas más avanzadas, sigue jugando sobre la copia y guarda desde el menú antes de usar `save`. Para leer el combate usa `battle` como se indica más abajo.
 
 Si quedan muchos candidatos, añade más pasos al plan o di el valor que esperas.
@@ -73,7 +79,7 @@ Lo que tarda el juego en llegar a un sitio cambia con la partida y el idioma, y 
 ]
 ```
 
-- **Condiciones**: `position` (hay una posición, aunque el personaje no responda), `map` (el personaje está en el mapa y responde: sin diálogos, menús ni puertas), `map:33` (en ese mapa), `other-map` (en uno distinto del de ahora), `at:33,120,45` (mapa y casilla), `battle` y `battle-end`.
+- **Condiciones**: `position` (hay una posición, aunque el personaje no responda), `map` (el personaje está en el mapa y responde: sin diálogos, menús ni puertas), `map:33` (en ese mapa), `other-map` (en uno distinto del de ahora), `at:33,120,45` (mapa y casilla), `battle` y `battle-end`. Solo en `headless`, y sin necesitar motor: `mem:0x03005D8C:2=0A09` (esos dos bytes, en ese orden) y `mem:[0x03005D8C]+4:2=0009` (los que hay a 4 de donde apunta ese puntero).
 - **`press`** es opcional y se repite mientras espera. La coma alterna (`LEFT,RIGHT`, para pasear por la hierba) y `+` pulsa a la vez (`B+LEFT`). En cuanto se cumple la condición deja de pulsar. `frames` (6, o 24 al andar) y `after` (20) son lo que dura cada pulsación y su pausa.
 - **`max`** (3600, un minuto de juego) corta la espera: la herramienta falla y deja una captura `parado-<paso>` con lo que lee el motor.
 
@@ -129,6 +135,7 @@ pnpm ready --only IPGS:tope,CPUS:sala     # solo esas pruebas con el juego, sin 
 - **Qué se prueba con cada archivo** está en `tools/ready/choose.ts`. El código que ninguna regla conoce pasa las pruebas generales. Si añades una parte nueva al motor, o un caso que la cubra, pon ahí su regla. Una prueba solo entra si pasa en `main`.
 - **Las partidas son fijas**: `.pruebas/fijas/<código del juego>.sav`, en el clon principal, que no va al repositorio (`IPGS`, `CPUS`, `ADAS`, `IRBS` y, de 3DS, `EK2A` y `EKJA`, que son su archivo `main`). No uses la que estás jugando: cambia cada día, y con ella el resultado. Vale cualquiera pasada la introducción con la que pasen las pruebas.
 - **Las ROMs** se buscan por el código de su cabecera en `.pruebas/roms`, en Descargas y en la carpeta que diga `SS_LINK_ROMS`.
+- **La GBA** (`gba`) no usa partida fija: empieza una nueva y falla si no llega a Villa Raíz.
 - Si a un juego le falta la ROM o la partida, lo dice como «SIN PROBAR» y sigue con lo demás.
 - Si fallan los tipos, los tests o el build, no prueba los juegos: el código va a cambiar.
 

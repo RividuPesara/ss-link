@@ -1,6 +1,8 @@
 // Las ROMs y las partidas de este equipo. Cada partida de prueba es siempre la misma: la que se está jugando cambia cada
 // día, y con ella el resultado (se acabó un Repelente, el protagonista está en otro mapa…).
+import type { SystemPlugin } from '@ss-link/core';
 import { n3dsSystem } from '@ss-link/system-3ds';
+import { gbaSystem } from '@ss-link/system-gba';
 import { closeSync, openSync, readdirSync, readSync } from 'node:fs';
 import { join } from 'node:path';
 import { romFile } from '../../apps/desktop/src/engine/rom-file';
@@ -29,8 +31,8 @@ function codeOf(path: string): string | null {
   return /^[A-Z0-9]{4}$/.test(code) ? code : null;
 }
 
-/** El de una ROM de 3DS, o null si no lo es o está cifrada: con ella no se puede probar. */
-const codeOf3ds = (path: string) => n3dsSystem.readHeader(romFile(path), 'es').then((header) => header?.gameCode ?? null, () => null);
+/** El que lee su consola, o null si no es una ROM suya o está cifrada: con ella no se puede probar. */
+const codeBy = (system: SystemPlugin, path: string) => system.readHeader(romFile(path), 'es').then((header) => header?.gameCode ?? null, () => null);
 
 /** Las ROMs de esas carpetas, por el código de su cabecera. */
 export async function findRoms(dirs: readonly string[]): Promise<Map<string, string>> {
@@ -39,8 +41,8 @@ export async function findRoms(dirs: readonly string[]): Promise<Map<string, str
     for (const entry of entries(dir)) {
       const path = join(dir, entry.name);
       if (entry.isDirectory() && depth > 1) await look(path, depth - 1);
-      else if (entry.isFile() && /\.(nds|3ds|cci)$/i.test(entry.name)) {
-        const code = /\.nds$/i.test(entry.name) ? codeOf(path) : await codeOf3ds(path);
+      else if (entry.isFile() && /\.(nds|3ds|cci|gba)$/i.test(entry.name)) {
+        const code = /\.nds$/i.test(entry.name) ? codeOf(path) : await codeBy(/\.gba$/i.test(entry.name) ? gbaSystem : n3dsSystem, path);
         if (code && !found.has(code)) found.set(code, path);
       }
     }

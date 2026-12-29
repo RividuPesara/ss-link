@@ -11,6 +11,8 @@ export interface Launch {
 const TOOLS: Record<string, (rom: string, sav: string, out: string) => [cli: string, ...args: string[]]> = {
   'aids-xy': (rom, sav, out) => ['n3ds/aids.ts', rom, sav, out],
   'battle-xy': (rom, sav, out) => ['battle/cli.ts', rom, sav, '--capturas', out],
+  // Hasta Villa Raíz desde una partida nueva. Falla si no llega.
+  gba: (rom, _sav, out) => ['headless/cli.ts', rom, '-', out, join(__dirname, '..', 'headless', 'plan-esmeralda.json'), '--leer=[0x03005D8C]:6'],
   battle: (rom, sav) => ['battle/cli.ts', rom, sav],
   n3ds: (rom, sav, out) => ['n3ds/cli.ts', rom, sav, out],
   // En dos partes, para que corran a la vez.
@@ -43,7 +45,10 @@ export const codeOf = (id: string) => id.slice(0, id.indexOf(':'));
 const nameOf = (id: string) => id.slice(id.indexOf(':') + 1);
 
 /** La consola de esa prueba, como la llama su sistema. */
-export const systemOf = (id: string) => (nameOf(id) === 'n3ds' || nameOf(id).endsWith('-xy') ? '3ds' : 'nds');
+export const systemOf = (id: string) => (nameOf(id) === 'gba' ? 'gba' : nameOf(id) === 'n3ds' || nameOf(id).endsWith('-xy') ? '3ds' : 'nds');
+
+/** Si esa prueba empieza una partida nueva: no necesita la fija. */
+export const fromScratch = (id: string) => nameOf(id) === 'gba';
 
 /** Si esa prueba existe: una de estas herramientas o un caso de `duo-battle`. */
 export const exists = (id: string): boolean => Object.hasOwn(TOOLS, nameOf(id)) || isCase(nameOf(id));

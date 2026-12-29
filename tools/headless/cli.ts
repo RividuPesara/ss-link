@@ -1,17 +1,19 @@
 import { plugins as appPlugins } from '../../apps/desktop/src/plugins';
+import { systems } from '../systems';
 // Arranca un juego sin ventana con una COPIA de la partida, sigue un plan de pulsaciones y vuelca RAM y capturas. En cada
 // captura imprime lo que lee el motor (mapa, casilla, equipo, combate y objetos del mapa), para comprobar una versión sin abrir la app.
 // Uso (desde la raíz): pnpm --filter @ss-link/tools headless -- <rom> <copia.sav> <carpeta-salida> <plan.json> [--panoramica] [--resolucion=2] [--leer=0x005E9E90:4]
 // Con una ROM de 3DS, <copia.sav> es el archivo `main` de su partida, y cada volcado son varios archivos: uno por zona de memoria en uso.
-// Con --leer (se puede repetir), cada captura dice además esos bytes de la memoria del juego.
+// Con un guion (-) en vez de la copia, empieza una partida nueva.
+// Con --leer (se puede repetir), cada captura dice además esos bytes de la memoria del juego. [0x03005D8C]+4:2 sigue el puntero que hay en esa dirección.
 // Con --panoramica pide 16:9 (ADR 0064) y en cada captura dice qué lleva la imagen: si la lleva, sale apretada a lo ancho.
 // Con --resolucion dibuja con OpenGL a tantas veces la de la consola (ADR 0070), y las capturas salen a ese tamaño.
 // Un paso `until` juega hasta llegar a un punto (docs/herramientas.md, «Esperar en vez de contar fotogramas»).
 // Nunca le pases tu .sav original: usa una copia.
 import { openEmulator } from '@ss-link/adapter-libretro-desktop';
-import { identifyRom, isUnavailable, MEMORY, PortRegistry, ROM, startSession, systemFor, WIDE_VIEW, type Session, type VideoFrame } from '@ss-link/core';
+import { identifyRom, isUnavailable, MEMORY, type MemoryPart, PortRegistry, ROM, startSession, systemFor, WIDE_VIEW, type Session, type VideoFrame } from '@ss-link/core';
 import { GAME_TEXT, INSTANT_TEXT, MAP_ITEMS } from '@ss-link/family-pokemon';
-import { n3dsSystem } from '@ss-link/system-3ds';
+import { ndsSystem } from '@ss-link/system-nds';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { readGame } from '../../apps/desktop/src/engine/reading';
@@ -21,15 +23,16 @@ import { parsePlan } from './plan';
 import { play } from './play';
 import { png } from './png';
 import { describeBattle, describeGame, describeItems } from './report';
-import { runUntil } from './until';
-import { describeBytes, hex, parseWatch } from './watch';
+import { describe, runUntil } from './until';
+import { describeBytes, hex, hexBytes, locate, parseWatch, type Watch } from './watch';
 
 // pnpm deja pasar el separador "--" y ejecuta el script desde tools/: las rutas relativas son respecto a donde se lanzó.
 const from = process.env.INIT_CWD ?? process.cwd();
+const NEW_GAME = '-';
 const [romPath, savPath, outDir, planPath] = process.argv
   .slice(2)
   .filter((a) => a !== '--' && a !== '--panoramica' && !a.startsWith('--resolucion=') && !a.startsWith('--leer='))
-  .map((a) => resolve(from, a));
+  .map((a) => (a === NEW_GAME ? a : resolve(from, a)));
 const resolution = Number(process.argv.find((a) => a.startsWith('--resolucion='))?.split('=')[1] ?? 1);
 const watched = process.argv.filter((a) => a.startsWith('--leer=')).map((a) => parseWatch(a.slice('--leer='.length)));
 const wide = process.argv.includes('--panoramica') ? 16 / 9 : null;
@@ -39,7 +42,7 @@ if (!planPath || !Number.isInteger(resolution) || resolution < 1) {
 }
 
 const root = resolve(__dirname, '..', '..');
-const plugins = { ...appPlugins, features: [] };
+const plugins = { ...appPlugins, systems, features: [] };
 const system = systemFor(romPath, plugins);
 if (!system) throw new Error(`Ningún sistema reconoce ${romPath}`);
 const touch = system.screens.find((s) => s.touch);
@@ -59,14 +62,14 @@ async function main() {
   const id = await identifyRom(rom, romPath, plugins);
   console.log(`ROM: ${id?.rom.header.gameCode ?? '?'} · ${id?.match ? `${id.match.label} (${id.match.level})` : 'sin motor'} · sha1 ${id?.rom.sha1 ?? '?'}`);
 
-  const saved = new Uint8Array(readFileSync(savPath));
+  const saved = savPath === NEW_GAME ? null : new Uint8Array(readFileSync(savPath));
   const emu = openEmulator(system!, join(root, 'cores'), { system: work, save: work }, { resolution });
   let frame: VideoFrame | null = null;
   emu.onVideo((f) => (frame = { ...f, rgba: f.rgba.slice() }));
   emu.load(null, romPath);
   const start = () => {
-    if (emu.resolution !== resolution) throw new Error(`Este equipo no puede dibujar a ${resolution}×`);
-    if (!emu.writeSaveRam(saved) && system === n3dsSystem) throw new Error('El emulador no aceptó la partida');
+    if (emu.resolution !== resolution) throw new Error(`No se puede dibujar a ${resolution}×: ni este equipo ni el núcleo de esta consola dan más de ${emu.resolution}×`);
+    if (saved && !emu.writeSaveRam(saved) && system !== ndsSystem) throw new Error('El emulador no aceptó la partida');
     const ports = new PortRegistry();
     ports.set(MEMORY, emu);
     ports.set(ROM, rom);
@@ -112,12 +115,17 @@ async function runPlan(emu: ReturnType<typeof openEmulator>, session: Session | 
     }
     frames += n;
   };
+  const read = (part: MemoryPart) => emu.read('main', part);
+  const look = (watch: Watch) => {
+    const part = locate(watch, read);
+    return part && read(part);
+  };
   const hold = (buttons: string[]) => emu.setInput(inputState(buttons));
   const shoot = async (name: string) => {
     const frame = currentFrame();
     if (frame) png(join(outDir, `${name}.png`), frame);
     console.log(`${name}: ${game()} | ${await items()}${wide === null ? '' : ` | imagen ${shown === null ? 'normal' : 'panorámica'}`}`);
-    for (const part of watched) console.log(`  ${describeBytes(part, emu.read('main', part))}`);
+    for (const watch of watched) console.log(`  ${describeBytes(watch, look(watch))}`);
   };
   for (const [i, step] of plan.entries()) {
     if ('until' in step) {
@@ -128,6 +136,10 @@ async function runPlan(emu: ReturnType<typeof openEmulator>, session: Session | 
           { ...step, condition: step.until },
           {
             read: () => readGame(session).now,
+            bytes(where) {
+              const view = look(where);
+              return view && hexBytes(view.raw);
+            },
             run(n, buttons) {
               hold(buttons);
               run(n);
@@ -139,7 +151,7 @@ async function runPlan(emu: ReturnType<typeof openEmulator>, session: Session | 
         throw new Error(`paso ${i + 1}: ${(err as Error).message}. Mira parado-${i + 1}.png`, { cause: err });
       }
       hold([]);
-      console.log(`paso ${i + 1}: ${JSON.stringify(step.until)} tras ${frames - before} fotogramas`);
+      console.log(`paso ${i + 1}: ${describe(step.until)} tras ${frames - before} fotogramas`);
     } else if ('wait' in step) run(step.wait);
     else if ('press' in step) {
       hold(step.press);
