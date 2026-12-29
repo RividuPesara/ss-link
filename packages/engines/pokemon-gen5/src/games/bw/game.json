@@ -10,6 +10,7 @@
       { "index": 45, "at": "0x20100", "size": "0x3EC" }, { "index": 52, "at": "0x21200", "size": "0xEC" }
     ]
   },
+  "trainerScripts": 863,
   "story": {
     "id": "bw", "editions": { "20": "white", "21": "black" }, "trainerFlag": 1420, "badges": "0x21204",
     "profile": { "name": "0x19404", "nameChars": 8, "trainerId": "0x19414", "edition": "0x1941F" },

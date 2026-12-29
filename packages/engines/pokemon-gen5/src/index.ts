@@ -17,6 +17,7 @@ import { createOverworld } from './overworld/overworld';
 import { partyCare } from './party-care';
 import { badgesReader, memoryReader, partyReader, pokedexReader, positionReader, saveIn } from './readers';
 import { GameRematch } from './rematch/rematch';
+import { romOrders } from './rematch/rom-orders';
 import { gameRepel } from './repel';
 import { spriteReader } from './sprites';
 import { createStory } from './story/story';
@@ -80,7 +81,7 @@ export const gen5Engine: EnginePlugin = {
       ctx.capabilities.provide(PARTY_CARE, !version ? unknown : game && live ? partyCare(ctx, game, version, live, romFile) : noGame, 'engine'),
       ctx.capabilities.provide(REPEL, repel, 'engine'),
       // La revancha contra un vencido (ADR 0071): lleva su guion a uno nuestro en la memoria libre, solo mientras se pide.
-      ctx.capabilities.provide(REMATCH, !version ? unknown : game && live ? new GameRematch({ ...game, gameId: version.gameId, field: live.field, save }) : noGame, 'engine'),
+      ctx.capabilities.provide(REMATCH, !version ? unknown : !romFile ? noRom : game && live ? new GameRematch({ ...game, gameId: version.gameId, field: live.field, save, orders: romOrders(romFile, version), texts: t }) : noGame, 'engine'),
       // La historia compartida (ADR 0030): lo único que escribe en la partida para que se quede.
       ctx.capabilities.provide(STORY, !version ? unknown : live ? createStory(ctx, version, { read: live.field, unknown: live.unknown }) : noGame, 'engine'),
       // Más mundo a los lados (ADR 0064): solo cambia un dato de la cámara del mapa.
