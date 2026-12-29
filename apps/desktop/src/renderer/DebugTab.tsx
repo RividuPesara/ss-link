@@ -19,14 +19,6 @@ export function DebugTab({ info, locale, onReport }: { info: DebugLine[]; locale
     <>
       <p className="muted">{t.usage}</p>
       <p className="muted">{t.hint}</p>
-      <dl className="debug">
-        {info.map(([name, value]) => (
-          <div key={name}>
-            <dt>{name}</dt>
-            <dd>{value}</dd>
-          </div>
-        ))}
-      </dl>
       <div className="actions">
         <span className="muted" role="status">
           {done}
@@ -38,6 +30,14 @@ export function DebugTab({ info, locale, onReport }: { info: DebugLine[]; locale
           {t.report}
         </button>
       </div>
+      <dl className="debug">
+        {info.map(([name, value]) => (
+          <div key={name}>
+            <dt>{name}</dt>
+            <dd>{value}</dd>
+          </div>
+        ))}
+      </dl>
     </>
   );
 }

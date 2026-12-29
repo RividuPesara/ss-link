@@ -107,3 +107,10 @@ test.each([
   fireEvent.click(screen.getByRole('button', { name }));
   expect(onReport).toHaveBeenCalledOnce();
 });
+
+test('los botones van antes que la lista: con un juego abierto no cabe entera, y debajo no se verían', () => {
+  render(<DebugTab onReport={() => {}} locale="es" info={debugInfo(nothing)} />);
+  for (const button of screen.getAllByRole('button')) {
+    expect(button.compareDocumentPosition(screen.getByText('Versión de la app')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  }
+});
