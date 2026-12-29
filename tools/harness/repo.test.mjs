@@ -5,7 +5,6 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, test } from 'vitest';
-import config from '../../eslint.config.mjs';
 import { classifyChange } from './classify.mjs';
 import { diffNumstat, EMPTY_TREE, realGit } from './git.mjs';
 
@@ -35,8 +34,9 @@ describe('el repositorio ignora lo que la puerta no debe pedir que se añada', (
     expect(ignored('docs/superpowers/plans/2026-12-19-x.md')).toBe(true);
   });
 
-  test('ESLint no entra en los worktrees de Claude Code', () => {
-    expect(config.some((c) => c.ignores?.includes('.claude/worktrees/**'))).toBe(true);
+  test('oxlint no entra en los worktrees de Claude Code', () => {
+    const config = JSON.parse(readFileSync(join(ROOT, '.oxlintrc.json'), 'utf8'));
+    expect(config.ignorePatterns).toContain('.claude/worktrees/**');
   });
 });
 

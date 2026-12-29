@@ -73,7 +73,7 @@ describe('classifyChange: qué revisión necesita un cambio (ADR 0034)', () => {
       '.github/workflows/ci.yml',
       'package.json',
       'CLAUDE.md',
-      'eslint.config.mjs',
+      '.oxlintrc.json',
       'tsconfig.base.json',
     ]) {
       const r = classifyChange([change(path, 1)]);

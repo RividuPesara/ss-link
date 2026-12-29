@@ -34,7 +34,7 @@ const HARNESS = [
   /^\.github\//,
   /^CLAUDE\.md$/,
   /^package\.json$/,
-  /^eslint\.config\.mjs$/,
+  /^\.oxlintrc\.json$/,
   /^tsconfig\.base\.json$/,
 ];
 

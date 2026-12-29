@@ -9,7 +9,7 @@
     "node": ">=24"
   },
   "scripts": {
-    "lint": "eslint . && node tools/layers/cli.mjs",
+    "lint": "oxlint --deny-warnings && node tools/layers/cli.mjs",
     "typecheck": "pnpm -r --if-present run typecheck",
     "test": "pnpm -r --if-present run test",
     "build": "pnpm -r --if-present run build",
@@ -27,12 +27,9 @@
     ]
   },
   "devDependencies": {
-    "@eslint/js": "^10.0.1",
-    "eslint": "^10.16.0",
-    "globals": "^17.15.0",
+    "oxlint": "^1.100.0",
     "simple-git-hooks": "^2.14.0",
-    "typescript": "^5.9.3",
-    "typescript-eslint": "^8.75.0"
+    "typescript": "^7.1.2"
   },
   "simple-git-hooks": {
     "pre-commit": "node tools/harness/gate.mjs git-hook",

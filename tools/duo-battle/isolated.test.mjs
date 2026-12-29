@@ -14,9 +14,23 @@ test('dos jugadores TS aislados reciben sus órdenes en orden y conservan sus by
     const temp = join(root, 'temp');
     mkdirSync(dir, { recursive: true });
     mkdirSync(temp);
+    // Lo que usan las herramientas y Node no entiende por su cuenta: importar sin extensión, una carpeta y un JSON,
+    // propiedades en el constructor, `require` y `__dirname`.
+    mkdirSync(join(dir, 'parts'));
+    writeFileSync(join(dir, 'parts', 'index.ts'), 'export class Player { constructor(readonly side: string) {} }');
+    writeFileSync(join(dir, 'step.json'), '{"step": 0}');
+    writeFileSync(join(dir, 'order.ts'), `
+      import data from './step.json';
+      export const order = (id: number): number => id + data.step + require('./step.json').step;
+    `);
     writeFileSync(join(dir, 'player.ts'), `
-      const side: string = process.argv[2];
-      process.on('message', (id: number) => process.send({side, bytes: new Uint8Array([id])}));
+      import { existsSync } from 'node:fs';
+      import { join } from 'node:path';
+      import { order } from './order';
+      import { Player } from './parts';
+      const { side } = new Player(process.argv[2]);
+      if (!existsSync(join(__dirname, 'order.ts'))) throw Error('__dirname');
+      process.on('message', (id: number) => process.send({side, bytes: new Uint8Array([order(id)])}));
     `);
     writeFileSync(join(dir, 'cli.ts'), `
       import { fork } from 'node:child_process';
