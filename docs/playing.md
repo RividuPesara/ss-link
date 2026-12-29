@@ -54,7 +54,7 @@ Loading a state doesn't touch your save: if you load one and close the app, the 
 
 ## Experience for the rest of the team
 
-In HeartGold, SoulSilver, Platinum, Diamond, Pearl, Black, White, X or Y, **Ajustes → Partida** (settings → game) lets you choose how much experience goes to the Pokémon that don't battle: from 50 to 100% of what each one that does battle earns, and those lose nothing. It's off by default, applies to all your saves and can be changed in the middle of a battle.
+In HeartGold, SoulSilver, Platinum, Diamond, Pearl, Black (Spanish), White, X or Y, **Ajustes → Partida** (settings → game) lets you choose how much experience goes to the Pokémon that don't battle: from 50 to 100% of what each one that does battle earns, and those lose nothing. It's off by default, applies to all your saves and can be changed in the middle of a battle.
 
 - The game does the rest: the message for each one, levels, moves and evolutions.
 - Effort values are given in full. Eggs, fainted Pokémon and those at level 100 earn nothing.
@@ -65,7 +65,7 @@ In HeartGold, SoulSilver, Platinum, Diamond, Pearl, Black, White, X or Y, **Ajus
 
 ## Rematches
 
-In HeartGold, SoulSilver, Platinum, Diamond, Pearl, Black or White, turn on **Revancha con entrenadores vencidos** (rematch with beaten Trainers) in **Ajustes → Partida** (settings → game). When you talk to a Trainer or a Gym Leader you have already beaten, a question appears once they finish speaking: **Combatir** (battle) or **Ahora no** (not now). It's off by default and applies to all your saves.
+In HeartGold, SoulSilver, Platinum, Diamond, Pearl, Black (Spanish) or White, turn on **Revancha con entrenadores vencidos** (rematch with beaten Trainers) in **Ajustes → Partida** (settings → game). When you talk to a Trainer or a Gym Leader you have already beaten, a question appears once they finish speaking: **Combatir** (battle) or **Ahora no** (not now). It's off by default and applies to all your saves.
 
 - They bring their usual team. You earn experience and money, and losing works as in any battle. Leaders don't give the badge or the TM again.
 - On a controller, A battles and B says not now. On the keyboard, `Tab` and `Enter` choose, and `Esc` says not now.
@@ -155,7 +155,7 @@ The first time you see each place or battle, the game may slow down for a moment
 
 If you open a 3DS game that ss-link doesn't know, you can play it, but without the features that need to understand it.
 
-**Friends on the map.** In HeartGold, SoulSilver, Platinum, Diamond or Pearl, in any language the app recognizes, in Black and White, and in X and Y, the other players in the room who are in your region walk around in your game like any other character. In HeartGold and SoulSilver their Pokémon follows them, Shiny ones included. You see them if they are on your map or, outdoors, up to 20 tiles away. You can walk through them. Everyone in the room is always visible: the only way into a room is with its code. In X and Y, friends look like the default boy or girl without the hat, not in the clothes they chose, and always on foot: someone on a bike, on skates or riding a Pokémon is seen running at that speed, and someone using Surf, swimming.
+**Friends on the map.** In HeartGold, SoulSilver, Platinum, Diamond or Pearl, in any language the app recognizes, in Black (Spanish) and White, and in X and Y, the other players in the room who are in your region walk around in your game like any other character. In HeartGold and SoulSilver their Pokémon follows them, Shiny ones included. You see them if they are on your map or, outdoors, up to 20 tiles away. You can walk through them. Everyone in the room is always visible: the only way into a room is with its code. In X and Y, friends look like the default boy or girl without the hat, not in the clothes they chose, and always on foot: someone on a bike, on skates or riding a Pokémon is seen running at that speed, and someone using Surf, swimming.
 
 - While you are in a menu, a conversation or a battle, they disappear and then come back. That way they never end up in your save. In Black and White they stay with menus and conversations open, and they don't end up in your save either.
 - Someone using Surf is seen on the water, riding their Pokémon (swimming, in X and Y). Someone using Fly isn't seen while flying: they appear where they land. On a bike, surfing or wherever the game doesn't let the Pokémon out, you see them without it.
