@@ -195,3 +195,12 @@ test('Mega-Charizard X tiene tipo Dragón, Ataque 130 y Garra Dura', () => {
   expect(cells('Ataque')).toContain('130');
   expect(fact('Habilidad')).toBe('Garra Dura');
 });
+
+test('un Pokémon de Hoenn de la 3.ª generación, con sus tipos, su objeto y sus stats base', () => {
+  draw({ ...card, generation: 3, species: 260, item: 200 });
+  expect(screen.getByText('Swampert, Nv. 9')).toBeTruthy();
+  expect(screen.getByText('Agua')).toBeTruthy();
+  expect(screen.getByText('Tierra')).toBeTruthy();
+  expect(screen.getByText('Restos')).toBeTruthy();
+  expect(cells('Ataque')).toContain('110');
+});

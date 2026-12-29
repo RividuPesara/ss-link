@@ -4,7 +4,7 @@ import { isUnavailable, type Unavailable } from '@ss-link/core';
 import { abilityName } from './ability';
 import type { GameText, NameKind } from './capabilities';
 import type { Generation } from './generation';
-import { itemName, itemReused } from './item';
+import { itemDiffers, itemName } from './item';
 import { moveName } from './move';
 
 /** De la interfaz a la lógica: los nombres del juego. */
@@ -52,6 +52,6 @@ export function gameNames(rom: Partial<Omit<NamesMsg, 't'>> = {}): GameNames {
     move: (id) => fromRom(rom.moves, id) ?? moveName(id) ?? `#${id}`,
     ability: (id) => fromRom(rom.abilities, id) ?? abilityName(id) ?? `#${id}`,
     // Un número que no es lo mismo en las dos generaciones, en un Pokémon de la que no es la de la ROM, sale con el de la app.
-    item: (id, generation = own) => (id > 0 ? ((generation !== own && (own === 6 || generation === 6 || itemReused(id)) ? null : fromRom(rom.items, id)) ?? itemName(id, generation)) : null),
+    item: (id, generation = own) => (id > 0 ? ((itemDiffers(id, generation, own) ? null : fromRom(rom.items, id)) ?? itemName(id, generation)) : null),
   };
 }

@@ -40,6 +40,8 @@ test('el anuncio acepta los ids de la sala y descarta versiones y contadores inv
   expect(parseChallenge(gen5)).toEqual(gen5);
   const gen6 = { ...msg, status: { ...msg.status, format: 'pk6', rules: 'xy' } };
   expect(parseChallenge(gen6)).toEqual(gen6);
+  const gen3 = { ...msg, status: { ...msg.status, format: 'pk3', rules: 'e' } };
+  expect(parseChallenge(gen3)).toEqual(gen3);
   expect(parseChallenge({ ...msg, status: { ...msg.status, format: 'pk7' } })).toBeNull();
   for (const change of [{ you: 'a'.repeat(41) }, { revision: -1 }, { v: 0 }, { status: { ...msg.status, fighters: 7 } }]) {
     expect(parseChallenge({ ...msg, ...change })).toBeNull();

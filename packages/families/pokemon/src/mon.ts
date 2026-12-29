@@ -1,4 +1,5 @@
 // Un Pokémon del equipo, sea de la generación que sea: lo que dan los lectores y enseña la interfaz.
+import type { MarkedGeneration } from './generation';
 
 /** Un valor por estadística: PS, Ataque, Defensa, At. Esp., Def. Esp. y Velocidad. */
 export interface StatSet {
@@ -21,7 +22,7 @@ export interface MonMove {
 
 export interface PartyMon {
   /** De qué generación es el juego que lo lleva, si no es la 4.ª: algunas formas tienen otros tipos (ver `speciesTypes`). */
-  generation?: 5 | 6;
+  generation?: MarkedGeneration;
   pid: number;
   species: number;
   nickname: string;
@@ -34,7 +35,7 @@ export interface PartyMon {
   egg: boolean;
   /** Si es hembra. Solo en la 6.ª generación, donde el PID no lo dice; solo local: no viaja por la sala. */
   female?: true;
-  /** Naturaleza, de 0 a 24 (en Gen 4, el PID módulo 25; desde Gen 5, un dato suyo). Ver `natureInfo`. */
+  /** Naturaleza, de 0 a 24 (en Gen 3 y 4, el PID módulo 25; desde Gen 5, un dato suyo). Ver `natureInfo`. */
   nature: number;
   /** Habilidad (por su número, el mismo en todas las generaciones; 0 si no tiene). Ver `abilityName`. */
   ability: number;

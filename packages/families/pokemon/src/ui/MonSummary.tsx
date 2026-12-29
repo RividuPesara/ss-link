@@ -2,6 +2,7 @@ import type { Locale } from '@ss-link/core';
 import type { ReactNode } from 'react';
 import type { Sprite } from '../capabilities';
 import { baseStats, baseStatsTotal } from '../base-stats';
+import type { MarkedGeneration } from '../generation';
 import { type MonMove, STAT_ORDER, type StatSet } from '../mon';
 import { speciesTypes } from '../types';
 import type { MonField } from '../mon-fields';
@@ -17,7 +18,7 @@ import { MonBanner } from './MonBanner';
  * Lo que dibuja la tarjeta: la especie y el detalle (un `PartyMon` propio, o el `details` de un amigo). `moves`
  * solo los traen los Pokémon propios y los rivales: no viajan por la sala.
  */
-export type MonCard = WireMonDetails & { generation?: 5 | 6; species: number; item?: number; moves?: readonly MonMove[] };
+export type MonCard = WireMonDetails & { generation?: MarkedGeneration; species: number; item?: number; moves?: readonly MonMove[] };
 
 /** Los nombres de la app, para quien no pasa los de la ROM. */
 const APP_NAMES = gameNames();

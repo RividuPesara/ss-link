@@ -52,7 +52,7 @@ const DEOXYS_SPEED = 3;
 const ABILITIES = abilities as ([number, number] | null)[];
 
 /** Un Pokémon del equipo de la 3.ª generación. */
-export type PartyMon3 = Omit<PartyMon, 'generation'> & { generation: 3 };
+export type PartyMon3 = PartyMon & { generation: 3 };
 
 const viewOf = (buf: Uint8Array) => new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
 
@@ -132,7 +132,7 @@ export function decodePartyPk3(raw: Uint8Array): PartyMon3 | null {
  * Codifica un Pokémon del equipo de la 3.ª generación, con el entrenador 0. La naturaleza y la forma no se escriben (salen del
  * PID y de la especie), de la habilidad va cuál de las dos es, y `maxHp` manda sobre `stats.hp`.
  */
-export function encodePartyPk3(mon: Omit<PartyMon3, 'generation'>): Uint8Array {
+export function encodePartyPk3(mon: PartyMon): Uint8Array {
   const species = internalSpecies3(mon.species);
   if (species === null) throw new Error(`La especie ${mon.species} no existe en la 3.ª generación`);
   const buf = new Uint8Array(PK3_PARTY_SIZE);

@@ -98,6 +98,14 @@ const fakeStory = (game: { started: boolean; waits?: string }): Story => ({
   catchUp: () => [],
 });
 
+/** La consola y el código de un juego de cada motor. */
+const ROMS: Record<string, readonly [systemId: string, gameCode: string]> = {
+  'pokemon-gen3': ['gba', 'BPES'],
+  'pokemon-gen4': ['nds', 'IPGS'],
+  'pokemon-gen5': ['nds', 'IRBS'],
+  'pokemon-gen6': ['3ds', 'EKJA'],
+};
+
 function setup({ locale = 'es' as Locale, gameId = null as string | null, engineId = 'pokemon-gen4', talk = null as FriendInteraction | null, player = null as PlayerBattle | null, noPlayer = '', story = false, sprites = false, names = false, places = null as Record<number, string> | null, duel = null as DuoBattle | null } = {}) {
   const posted: FriendPanelMsg[] = [];
   let fromUi: (m: unknown) => void = () => {};
@@ -111,7 +119,7 @@ function setup({ locale = 'es' as Locale, gameId = null as string | null, engine
   const events = new EventBus<CoreEvents>();
   const ctx: SessionContext = {
     locale,
-    rom: engineId === 'pokemon-gen6' ? { sha1: 'x', header: { title: 'X', gameCode: 'EKJA' }, systemId: '3ds' } : { sha1: 'x', header: { title: 'T', gameCode: engineId === 'pokemon-gen5' ? 'IRBS' : 'IPGS' }, systemId: 'nds' },
+    rom: { sha1: 'x', header: { title: 'T', gameCode: ROMS[engineId][1] }, systemId: ROMS[engineId][0] },
     match: gameId === null ? null : { gameId, engineId, level: 'exact', versionId: null, label: 'El mío' },
     capabilities: new CapabilityRegistry(),
     ports,
@@ -1008,6 +1016,9 @@ test('Kalos usa solo party6 y sin motor se distingue de ambas generaciones de DS
   const msg = s.sent[0].msg;
   const party6 = [{ ...chikoritaWire, generation: 6, species: 653, nickname: 'Fennekin' }];
   expect(msg).toEqual({ ...state(null, null), party6 });
+  expect(JSON.stringify(msg)).toBe(
+    '{"v":1,"position":null,"party":null,"party6":[{"generation":6,"pid":7,"species":653,"nickname":"Fennekin","level":5,"hp":20,"maxHp":20,"details":{"nature":7,"form":0,"stats":{"hp":20,"atk":10,"def":10,"spa":10,"spd":10,"spe":10},"ivs":{"hp":0,"atk":0,"def":0,"spa":0,"spd":0,"spe":0},"evs":{"hp":0,"atk":0,"def":0,"spa":0,"spd":0,"spe":0}}}]}',
+  );
   const peer = { ...pablo, game: { ...game, engineId: null, versionId: null } };
   s.setPeers([peer]);
   s.receive('p1', msg);
@@ -1025,4 +1036,37 @@ test('Kalos usa solo party6 y sin motor se distingue de ambas generaciones de DS
   for (const bad of [{ party: [chikoritaWire] }, { party5: [] }, { party6: [chikoritaWire] }, { party6: Array(7).fill(party6[0]) }]) {
     expect(parseFriendState({ ...state(null, null), party6, ...bad })).toBeNull();
   }
+});
+
+test('Hoenn usa solo party3 y sin motor se distingue de las demás generaciones', () => {
+  const s = setup({ gameId: 'emerald', engineId: 'pokemon-gen3' });
+  s.mine.position = null;
+  s.mine.party = [{ ...chikorita, generation: 3, species: 252, nickname: 'Treecko' }];
+  s.frames(10);
+  const msg = s.sent[0].msg;
+  const party3 = [{ ...chikoritaWire, generation: 3, species: 252, nickname: 'Treecko' }];
+  expect(msg).toEqual({ ...state(null, null), party3 });
+  const peer = { ...pablo, game: { ...game, engineId: null, versionId: null } };
+  s.setPeers([peer]);
+  s.receive('p1', msg);
+  expect(s.last().friends[0].party).toEqual(party3);
+  s.receive('p1', state(null, [cyndaquil]));
+  expect(s.last().friends[0].otherGeneration).toBe(true);
+  for (const engineId of ['pokemon-gen4', 'pokemon-gen5', 'pokemon-gen6']) {
+    const other = setup({ engineId });
+    other.setPeers([peer]);
+    other.receive('p1', msg);
+    expect(other.last().friends[0]).toMatchObject({ otherGeneration: true, party: { reason: expect.stringContaining('chat') } });
+  }
+  for (const bad of [{ party: [chikoritaWire] }, { party5: [] }, { party6: [] }, { party3: [chikoritaWire] }, { party3: Array(7).fill(party3[0]) }]) {
+    expect(parseFriendState({ ...state(null, null), party3, ...bad })).toBeNull();
+  }
+});
+
+test('en Esmeralda, un equipo vacío va también en party3', () => {
+  const s = setup({ gameId: 'emerald', engineId: 'pokemon-gen3' });
+  s.mine.position = null;
+  s.mine.party = [];
+  s.frames(10);
+  expect(s.sent[0].msg).toEqual({ ...state(null, null), party3: [] });
 });

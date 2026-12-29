@@ -2,6 +2,12 @@ import type { Generation } from './generation';
 
 /** Qué movimiento enseña cada máquina, por su número de objeto. Desde la 5.ª generación, las últimas MT no van detrás de las demás. */
 const MOVES: Record<Generation, Partial<Record<number, readonly (number | null)[]>>> = {
+  // De la MT01 a la MT50 y las MO.
+  3: { 289: [
+    264, 337, 352, 347, 46, 92, 258, 339, 331, 237, 241, 269, 58, 59, 63, 113, 182, 240, 202, 219, 218, 76, 231, 85, 87, 89, 216, 91, 94, 247, 280, 104, 115, 351,
+    53, 188, 201, 126, 317, 332, 259, 263, 290, 156, 213, 168, 211, 285, 289, 315,
+    15, 19, 57, 70, 148, 249, 127, 291,
+  ] },
   // De la MT01 a la MT92 y las MO. Es la misma tabla en los cinco juegos, salvo la MO05.
   4: { 328: [
     264, 337, 352, 347, 46, 92, 258, 339, 331, 237, 241, 269, 58, 59, 63, 113, 182, 240, 202, 219, 218, 76, 231, 85, 87, 89, 216, 91, 94, 247, 280, 104, 115, 351,

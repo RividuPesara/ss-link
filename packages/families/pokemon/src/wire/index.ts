@@ -2,7 +2,9 @@
 import { isRoomId, withoutHidden } from '@ss-link/core';
 import type { Actor, ActorLook, ActorPace, ExactPlace, Facing, Follower, StoryRun } from '../capabilities';
 import { decodePartyPk4, MAX_SPECIES, PK4_PARTY_SIZE } from '../gen4/pk4';
-import type { Generation } from '../generation';
+import { decodePartyPk3, PK3_PARTY_SIZE } from '../gen3/pk3';
+import { MAX_SPECIES_GEN3 } from '../gen3/species3';
+import type { Generation, MarkedGeneration } from '../generation';
 import { decodePartyPk5, MAX_SPECIES_GEN5, PK5_PARTY_SIZE } from '../gen5/pk5';
 import { decodePartyPk6, MAX_SPECIES_GEN6, PK6_PARTY_SIZE } from '../gen6/pk6';
 import { itemMax } from '../item';
@@ -10,10 +12,10 @@ import type { PartyMon, StatSet } from '../mon';
 
 export const WIRE_PROTOCOL = 1;
 
-/** Un Pokémon completo en la red, en base64: PK4 (236 bytes), PK5 (220) o PK6 (260). */
+/** Un Pokémon completo en la red, en base64: PK3 (100 bytes), PK4 (236), PK5 (220) o PK6 (260). */
 export interface WirePokemon {
   protocol: 1;
-  format: 'pk4' | 'pk5' | 'pk6';
+  format: 'pk3' | 'pk4' | 'pk5' | 'pk6';
   data: string;
 }
 
@@ -42,8 +44,8 @@ export interface WireMonDetails {
  * por la sala los ids del entrenador ni los movimientos, que sí van en el Pokémon completo (`WirePokemon`).
  */
 export interface WirePartyMon {
-  /** Desde la 5.ª generación: sus límites son otros, y algunas formas tienen otros tipos. */
-  generation?: 5 | 6;
+  /** Si no es de la 4.ª: sus límites son otros, y sus objetos o los tipos de algunas formas, también. */
+  generation?: MarkedGeneration;
   pid: number;
   species: number;
   nickname: string;
@@ -71,12 +73,12 @@ const isInt = (x: unknown, min: number, max: number): x is number => Number.isIn
 const STATS = ['hp', 'atk', 'def', 'spa', 'spd', 'spe'] as const satisfies readonly (keyof StatSet)[];
 const pickStats = (s: StatSet): StatSet => ({ hp: s.hp, atk: s.atk, def: s.def, spa: s.spa, spd: s.spd, spe: s.spe });
 
-/** En el PK4 ocupa un byte. No se limita a las que conoce la app: un hack puede tener más. */
-const ABILITY_MAX = 255;
-const MAX_ABILITY_XY = 188;
-const MAX_MOVE_XY = 617;
+/** En el PK4 y el PK5 ocupa un byte, y no se limita a las que conoce la app: un hack puede tener más. */
+const ABILITY_MAX: Record<Generation, number> = { 3: 76, 4: 255, 5: 255, 6: 188 };
+/** El último movimiento, en las generaciones que lo limitan. */
+const MOVE_MAX: Partial<Record<Generation, number>> = { 3: 354, 6: 617 };
 /** La habilidad, solo si es una de verdad: el 0 es no tener. */
-const abilityOf = (m: { ability?: unknown }, generation: Generation = 4) => (isInt(m.ability, 1, generation === 6 ? MAX_ABILITY_XY : ABILITY_MAX) ? { ability: m.ability } : {});
+const abilityOf = (m: { ability?: unknown }, generation: Generation = 4) => (isInt(m.ability, 1, ABILITY_MAX[generation]) ? { ability: m.ability } : {});
 
 /** Lo que dibuja la tarjeta de un Pokémon propio. */
 const detailsOf = (m: PartyMon): WireMonDetails => ({
@@ -89,7 +91,7 @@ const detailsOf = (m: PartyMon): WireMonDetails => ({
 });
 
 /** La especie más alta de cada generación. */
-const SPECIES_MAX: Record<Generation, number> = { 4: MAX_SPECIES, 5: MAX_SPECIES_GEN5, 6: MAX_SPECIES_GEN6 };
+const SPECIES_MAX: Record<Generation, number> = { 3: MAX_SPECIES_GEN3, 4: MAX_SPECIES, 5: MAX_SPECIES_GEN5, 6: MAX_SPECIES_GEN6 };
 
 /** El objeto, solo si es uno de verdad en su generación. */
 const itemOf = (m: { item?: unknown }, generation: Generation = 4) => (isInt(m.item, 1, itemMax(generation)) ? { item: m.item } : {});
@@ -134,7 +136,7 @@ function parseDetails(x: unknown, maxHp: number, generation: Generation): WireMo
 export function parseWirePartyMon(x: unknown): WirePartyMon | null {
   if (!isObj(x)) return null;
   const { generation, pid, species, nickname, level, hp, maxHp } = x;
-  if (generation !== undefined && generation !== 5 && generation !== 6) return null;
+  if (generation !== undefined && generation !== 3 && generation !== 5 && generation !== 6) return null;
   if (!isInt(pid, 0, 0xffffffff) || !isInt(species, 1, SPECIES_MAX[generation ?? 4]) || !isInt(level, 1, 100)) return null;
   if (!isInt(maxHp, 1, MAX_HP) || !isInt(hp, 0, maxHp)) return null;
   if (typeof nickname !== 'string' || nickname.length > NICKNAME_MAX * 2) return null;
@@ -221,11 +223,12 @@ const fromBase64 = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0
 
 /** Lo que es de cada formato: su tamaño, su decodificador y sus objetos. */
 const FORMATS: Record<WirePokemon['format'], { size: number; decode: (raw: Uint8Array) => PartyMon | null; generation: Generation }> = {
+  pk3: { size: PK3_PARTY_SIZE, decode: decodePartyPk3, generation: 3 },
   pk4: { size: PK4_PARTY_SIZE, decode: decodePartyPk4, generation: 4 },
   pk5: { size: PK5_PARTY_SIZE, decode: decodePartyPk5, generation: 5 },
   pk6: { size: PK6_PARTY_SIZE, decode: decodePartyPk6, generation: 6 },
 };
-export const isWireFormat = (x: unknown): x is WirePokemon['format'] => x === 'pk4' || x === 'pk5' || x === 'pk6';
+export const isWireFormat = (x: unknown): x is WirePokemon['format'] => typeof x === 'string' && Object.hasOwn(FORMATS, x);
 
 export function toWire(raw: Uint8Array, format: WirePokemon['format'] = 'pk4'): WirePokemon {
   return { protocol: WIRE_PROTOCOL, format, data: toBase64(raw) };
@@ -302,8 +305,8 @@ export function parseWirePokemon(value: unknown): WirePokemon | null {
   try {
     const bytes = fromWire(wire);
     const mon = decode(bytes); // comprueba también la especie
-    if (!mon || mon.item > itemMax(generation)) return null;
-    if (generation === 6 && (mon.ability > MAX_ABILITY_XY || mon.moves.some((m) => m.id > MAX_MOVE_XY))) return null;
+    if (!mon || mon.item > itemMax(generation) || mon.ability > ABILITY_MAX[generation]) return null;
+    if (mon.moves.some((m) => m.id > (MOVE_MAX[generation] ?? Infinity))) return null;
     return toBase64(bytes) === data ? wire : null;
   } catch {
     return null;

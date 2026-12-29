@@ -433,10 +433,11 @@ export type NameKind = 'move' | 'ability' | 'item';
 
 /** Los textos del propio juego, sacados de la ROM de quien los ve (ADR 0042). */
 export interface GameText {
-  /** De qué generación es la ROM (sin ella, la 4.ª): unos pocos números de objeto no son lo mismo en las dos. */
+  /** De qué generación es la ROM (sin ella, la 4.ª): un mismo número de objeto puede no ser lo mismo en otra. */
   generation?: Generation;
   /**
-   * Los nombres del juego, por número, tal como los escribe la ROM (ADR 0042). Null si no se pueden leer. Puede tardar en
+   * Los nombres del juego, por número (el de la app: en la 3.ª, Bucle Aire es la habilidad 77 del juego, pero la 76), tal como los
+   * escribe la ROM (ADR 0042). Null si no se pueden leer. Puede tardar en
    * contestar: si la ROM trae varios idiomas, hasta que el juego carga la partida, que es la que dice cuál.
    */
   names(kind: NameKind): Promise<readonly string[] | null>;
@@ -460,6 +461,7 @@ export interface LearnedMove {
   id: number;
   level: number;
   type: MoveType;
+  /** Hasta la 3.ª generación no es del movimiento, sino de su tipo: la pone el motor. */
   category: 'physical' | 'special' | 'status';
   /** Null si no hace daño o si no tiene una potencia fija. */
   power: number | null;

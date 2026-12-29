@@ -1,4 +1,5 @@
 import type { Locale } from '@ss-link/core';
+import gen3 from '../data/ev-yield-gen3.json';
 import gen4 from '../data/ev-yield-gen4.json';
 import gen6 from '../data/ev-yield-gen6.json';
 import gen5 from '../data/ev-yield-gen5.json';
@@ -8,7 +9,7 @@ import { speciesData, type SpeciesTable } from './species-data';
 import { texts } from './texts';
 
 type Row = [hp: number, atk: number, def: number, spa: number, spd: number, spe: number];
-const TABLES = { 4: gen4, 5: gen5, 6: gen6 } as unknown as Record<Generation, SpeciesTable<Row>>;
+const TABLES = { 3: gen3, 4: gen4, 5: gen5, 6: gen6 } as unknown as Record<Generation, SpeciesTable<Row>>;
 
 /**
  * Los puntos de esfuerzo que da una especie y su forma al derrotarla en esa generación, o null si no existe. Una
