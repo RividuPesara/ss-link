@@ -36,6 +36,7 @@ const WORDS = {
     title: 'ss-link: play your DS and 3DS Pokémon games with friends online',
     description: /^Everyone plays their own game.*for Windows\.$/,
     locale: 'en_US',
+    share: 'share.jpg',
   },
   es: {
     games: ['HeartGold', 'SoulSilver', 'Platino', 'Diamante', 'Perla', 'Blanco', 'Negro', 'X e Y'],
@@ -56,6 +57,7 @@ const WORDS = {
     title: 'ss-link: juega a tu Pokémon de DS o 3DS con amigos por internet',
     description: /^Cada uno juega su partida.*para Windows\.$/,
     locale: 'es_ES',
+    share: 'share-es.jpg',
   },
 };
 const ADDRESS = { en: SITE, es: `${SITE}es/` };
@@ -97,7 +99,8 @@ describe.each(LANGS)('la página en «%s»', (lang) => {
       for (const url of [...all('[src]').map((e) => e.getAttribute('src')!), ...cssUrls.map((u) => up + u)]) if (url.startsWith(`${up}media/`)) used.add(url.slice(`${up}media/`.length));
       for (const id of SCENE_IDS) used.add(`${id}.mp4`);
       used.add(page.querySelector('meta[property="og:image"]')!.getAttribute('content')!.slice(`${SITE}media/`.length));
-      expect([...used].sort()).toEqual([...media].sort());
+      const other = WORDS[lang === 'en' ? 'es' : 'en'].share; // la imagen de compartir es una por idioma
+      expect([...used].sort()).toEqual(media.filter((file: string) => file !== other).sort());
     });
 
     test('solo la foto de la portada se pide al entrar; las demás, al acercarse', () => {
@@ -247,7 +250,7 @@ describe.each(LANGS)('la página en «%s»', (lang) => {
     expect(page.querySelector('link[rel=canonical]')!.getAttribute('href')).toBe(address);
     expect(meta('og:url')).toBe(address);
     expect(meta('og:locale')).toBe(is.locale);
-    expect(meta('og:image')).toBe(`${SITE}media/share.jpg`);
+    expect(meta('og:image')).toBe(`${SITE}media/${is.share}`);
     expect(meta('og:image:alt')!.length).toBeGreaterThan(20);
     expect(meta('twitter:card')).toBe('summary_large_image');
   });

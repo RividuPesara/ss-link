@@ -40,6 +40,8 @@ Reglas, casi todas con su test:
 
 Salen del juego (ADR 0035), así que van en `media/`, que git ignora; `media.json` es la lista. Se bajan de la web ya publicada con `fetch-media`. Las tomas de las que salen y `media/LEEME.md`, que cuenta cómo se hacen, solo los tiene quien mantiene el proyecto. Sin los clips todo se construye y pasa los tests, pero las ventanas se quedan vacías.
 
+La imagen que sale al compartir el enlace lleva el titular dibujado, así que hay una por idioma: `share.jpg`, la inglesa, que es también la de la cabecera del README, y `share-es.jpg`.
+
 Cada escena (`live/scenes.ts`) es un clip y una foto con las dos partidas a la vez, Leo a la izquierda y Ana a la derecha. Si cambias un clip, ajusta los segundos de `scenes.ts` y `moments.ts`, y saca otra vez la foto del segundo `still`.
 
 Hay escenas de SoulSilver y de Platino, y la portada alterna los dos: `games` dice de cuál es cada tramo. De ahí salen el rótulo de la ventana y la altura de los bocadillos, porque en Platino a un amigo se le ve algo más lejos (`PLAYERS`, en `moments.ts`). Lo que se cuenta tiene que valer para el juego que se ve: que tu Pokémon te siga es solo de HeartGold y SoulSilver.
