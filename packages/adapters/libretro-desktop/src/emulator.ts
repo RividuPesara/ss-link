@@ -39,8 +39,8 @@ export interface EmulatorOptions extends VideoOptions {
 }
 
 /** Null si no hace falta OpenGL, el núcleo no lo usa o este equipo no puede: entonces, a la resolución de la consola. */
-function hardwareFor({ hiddenGl }: CoreProfile, { resolution = 1, openGl = () => new HiddenGl() }: VideoOptions): HardwareRender | null {
-  if (resolution === 1 || !hiddenGl) return null;
+function hardwareFor({ upscaling }: CoreProfile, { resolution = 1, openGl = () => new HiddenGl() }: VideoOptions): HardwareRender | null {
+  if (resolution === 1 || upscaling !== 'our-gl') return null;
   try {
     return openGl();
   } catch (err) {
@@ -78,15 +78,20 @@ export class LibretroEmulator implements Emulator, Memory {
       video: (rgba, width, height) => this.videoCb({ rgba, width, height }),
       audio: (samples) => this.audioCb(samples),
       input: (port, device, index, id) => inputValue(this.input, port, device, index, id),
-    }, new CoreOptions(profile.options(this.hardware || !profile.hiddenGl ? (options.resolution ?? 1) : 1)), this.hardware);
+    }, new CoreOptions(profile.options(this.resolutionWith(!!this.hardware))), this.hardware);
     this.clock = profile.clock(this.core);
     this.memory = memoryMap[0] ? profile.memory(this.core, memoryMap[0]) : null;
     this.save = profile.save(this.core, dirs.save);
   }
 
-  /** Cuántas veces la resolución de la consola tiene la imagen de verdad: 1 si este equipo no puede con la pedida. Vale con el juego cargado. */
+  /** Cuántas veces la resolución de la consola tiene la imagen de verdad: 1 si este equipo o el núcleo no pueden con la pedida. Vale con el juego cargado. */
   get resolution(): number {
-    return this.hardware?.active || !this.profile.hiddenGl ? (this.options.resolution ?? 1) : 1;
+    return this.resolutionWith(!!this.hardware?.active);
+  }
+
+  private resolutionWith(ourGl: boolean): number {
+    const { upscaling } = this.profile;
+    return upscaling === 'own' || (upscaling === 'our-gl' && ourGl) ? (this.options.resolution ?? 1) : 1;
   }
 
   /** Nombre y versión del núcleo («melonDS DS 1.4.0»): va en cada estado de guardado, para diagnosticar. */

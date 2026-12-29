@@ -2,7 +2,7 @@ import { existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, test } from 'vitest';
-import { AZAHAR, MELONDS } from './core-profiles';
+import { AZAHAR, MELONDS, MGBA } from './core-profiles';
 import { coreFile, openEmulator } from './cores';
 
 const CORES = join(__dirname, '..', '..', '..', '..', 'cores');
@@ -10,7 +10,8 @@ const CORES = join(__dirname, '..', '..', '..', '..', 'cores');
 test('cada consola tiene su núcleo, y sin uno se dice', () => {
   expect(coreFile('nds')).toBe('melondsds_libretro.dll');
   expect(coreFile('3ds')).toBe('azahar_libretro.dll');
-  expect(() => coreFile('gba')).toThrow(/gba/);
+  expect(coreFile('gba')).toBe('mgba_libretro.dll');
+  expect(() => coreFile('psx')).toThrow(/psx/);
   expect(() => coreFile('toString')).toThrow(/toString/);
 });
 
@@ -19,7 +20,8 @@ test('las opciones de cada núcleo: a la resolución de la consola, el de DS no 
   expect(MELONDS.options(3)).toEqual({ melonds_start_time_mode: 'sync', melonds_render_mode: 'compute', melonds_opengl_resolution: '3' });
   expect(AZAHAR.options(1)).toEqual({ citra_graphics_api: 'Vulkan', citra_resolution_factor: '1' });
   expect(AZAHAR.options(3)).toEqual({ citra_graphics_api: 'Vulkan', citra_resolution_factor: '3' });
-  expect([MELONDS.hiddenGl, AZAHAR.hiddenGl]).toEqual([true, false]);
+  expect(MGBA.options(1)).toEqual({});
+  expect([MELONDS.upscaling, AZAHAR.upscaling, MGBA.upscaling]).toEqual(['our-gl', 'own', 'none']);
 });
 
 test.skipIf(!existsSync(join(CORES, 'azahar_libretro.dll')))('el emulador de 3DS, sin juego: no hay memoria ni partida, y a más resolución no abre OpenGL', () => {

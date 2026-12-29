@@ -1,12 +1,13 @@
 import type { SystemPlugin } from '@ss-link/core';
 import { join } from 'node:path';
-import { AZAHAR, type CoreProfile, MELONDS } from './core-profiles';
+import { AZAHAR, type CoreProfile, MELONDS, MGBA } from './core-profiles';
 import { LibretroEmulator, type EmulatorOptions } from './emulator';
 
 /** El núcleo de cada consola, por el id de su sistema. */
 const CORES = new Map([
   ['nds', MELONDS],
   ['3ds', AZAHAR],
+  ['gba', MGBA],
 ]);
 
 function profileFor(systemId: string): CoreProfile {

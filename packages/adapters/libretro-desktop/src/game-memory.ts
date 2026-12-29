@@ -110,10 +110,12 @@ export interface MappedAccess {
   /** Todo o nada: false si alguna parte no está en uso. También vale para código: el emulador olvida el que hubiera traducido ahí. */
   write(address: number, bytes: Uint8Array): boolean;
   zones(): MemoryPart[];
+  /** Lo que se puede escribir pero no va en los estados del núcleo: `checkpoint` lo guarda aparte. Sin él, va todo. */
+  outsideStates?(): MemoryPart[];
 }
 
 /**
- * Zonas sueltas, por las direcciones que ve el juego: la 3DS. La región las abarca todas, así que entera nunca se puede
+ * Zonas sueltas, por las direcciones que ve el juego: la 3DS y la GBA. La región las abarca todas, así que entera nunca se puede
  * leer.
  */
 export class MappedMemory implements GameMemory {
@@ -140,10 +142,17 @@ export class MappedMemory implements GameMemory {
     return writeAll(this, pieces) !== null;
   }
 
-  /** Un estado de Azahar: el juego se para 0,5 s al guardarlo y 0,8 al volver (ADR 0074). */
+  /**
+   * Un estado del núcleo. Con Azahar, el juego se para 0,5 s al guardarlo y 0,8 al volver; con mGBA, unos milisegundos, y
+   * lo que se tarda en copiar la ROM, que no va en él (ADR 0074).
+   */
   checkpoint(): { back(): boolean } | null {
     const state = this.core.serialize();
-    return state && { back: () => this.core.unserialize(state) };
+    if (!state) return null;
+    const outside = (this.access.outsideStates?.() ?? []).map(({ address, length }) => ({ address, bytes: this.access.read(address, length) }));
+    return {
+      back: () => this.core.unserialize(state) && outside.every(({ address, bytes }) => bytes !== null && this.access.write(address, bytes)),
+    };
   }
 
   zones(): MemoryPart[] {

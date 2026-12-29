@@ -4,7 +4,7 @@ import { type GameMemory, MappedMemory, type MappedAccess } from './game-memory'
 const REGION = { name: 'main', base: 0x0010_0000, size: 0x3ff0_0000 };
 
 /** Un juego que solo usa dos zonas de 16 bytes, en 0x08000000 y 0x08001000. El estado del núcleo es la memoria entera. */
-function fake({ frozen = NaN }: { /** Una dirección que se lee, pero en la que el núcleo no deja escribir. */ frozen?: number } = {}) {
+function fake({ frozen = NaN, outside }: { /** Una dirección que se lee, pero en la que el núcleo no deja escribir. */ frozen?: number; /** La zona que no va en sus estados. */ outside?: number } = {}) {
   const asked: number[][] = [];
   const zones = [0x0800_0000, 0x0800_1000].map((address) => ({ address, bytes: Uint8Array.from({ length: 16 }, (_, i) => i) }));
   const at = (address: number, length: number) => {
@@ -21,10 +21,11 @@ function fake({ frozen = NaN }: { /** Una dirección que se lee, pero en la que 
       return true;
     },
     zones: () => zones.map(({ address }) => ({ address, length: 16 })),
+    outsideStates: () => zones.filter(({ address }) => address === outside).map(({ address }) => ({ address, length: 16 })),
   };
   const core = {
     serialize: (): Uint8Array | null => Uint8Array.from(zones.flatMap((z) => [...z.bytes])),
-    unserialize: (state: Uint8Array) => (zones.forEach((z, i) => z.bytes.set(state.subarray(i * 16, i * 16 + 16))), true),
+    unserialize: (state: Uint8Array) => (zones.forEach((z, i) => z.address !== outside && z.bytes.set(state.subarray(i * 16, i * 16 + 16))), true),
   };
   const memory: GameMemory = new MappedMemory(core, access, REGION);
   return { asked, core, memory, all: () => zones.map((z) => [...z.bytes]) };
@@ -97,6 +98,22 @@ test('se vuelve atrás con un estado del núcleo, y sin estado no hay a dónde v
   expect(moment.back()).toBe(false);
   core.serialize = () => null;
   expect(memory.checkpoint()).toBeNull();
+});
+
+test('volver atrás deshace también lo que un estado del núcleo no guarda, salvo que lo rechace', () => {
+  const { core, memory, all } = fake({ outside: 0x0800_1000 });
+  const before = all();
+  const moment = memory.checkpoint()!;
+  memory.write(0x0800_0000, Uint8Array.of(0xff));
+  memory.write(0x0800_1000, Uint8Array.of(0xff));
+  const changed = all();
+  const accept = core.unserialize;
+  core.unserialize = () => false;
+  expect(moment.back()).toBe(false);
+  expect(all()).toEqual(changed);
+  core.unserialize = accept;
+  expect(moment.back()).toBe(true);
+  expect(all()).toEqual(before);
 });
 
 test('dice qué zonas usa el juego ahora', () => {

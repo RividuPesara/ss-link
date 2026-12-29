@@ -5,6 +5,7 @@ import { AzaharClock, type ConsoleClock, CoreClock, msvcrtZone, SYNCED_CLOCK } f
 import { BlockMemory, type GameMemory, MappedMemory } from './game-memory';
 import { CartridgeSave, type GameSave } from './game-save';
 import type { LibretroCore } from './libretro';
+import { mgbaMemory } from './mgba-memory';
 
 /** Lo que cambia de un núcleo a otro (ADR 0074). Lo demás es libretro, igual para todos. */
 export interface CoreProfile {
@@ -12,8 +13,8 @@ export interface CoreProfile {
   file: string;
   /** Las opciones que no van con su valor de serie. `resolution`: la que se va a dibujar de verdad. */
   options(resolution: number): Record<string, string>;
-  /** Para dibujar a más resolución necesita que le abramos OpenGL (ADR 0070). Si no, la que se pida la dibuja él solo. */
-  hiddenGl: boolean;
+  /** Cómo dibuja a más resolución que la consola (ADR 0070): con el OpenGL que le abrimos, él solo, o de ninguna manera. */
+  upscaling: 'our-gl' | 'own' | 'none';
   /** Cómo se le pone la hora (ADR 0026). */
   clock(core: LibretroCore): ConsoleClock;
   memory(core: LibretroCore, region: MemoryRegion): GameMemory;
@@ -24,7 +25,7 @@ export interface CoreProfile {
 export const MELONDS: CoreProfile = {
   file: 'melondsds_libretro.dll',
   options: (resolution) => ({ ...SYNCED_CLOCK, ...(resolution === 1 ? {} : { melonds_render_mode: 'compute', melonds_opengl_resolution: String(resolution) }) }),
-  hiddenGl: true,
+  upscaling: 'our-gl',
   clock: () => new CoreClock(msvcrtZone()),
   memory: (core, region) => new BlockMemory(core, region),
   save: (core) => new CartridgeSave(core),
@@ -34,8 +35,18 @@ export const MELONDS: CoreProfile = {
 export const AZAHAR: CoreProfile = {
   file: 'azahar_libretro.dll',
   options: (resolution) => ({ citra_graphics_api: 'Vulkan', citra_resolution_factor: String(resolution) }),
-  hiddenGl: false,
+  upscaling: 'own',
   clock: (core) => new AzaharClock(core.func('bool sslink_set_clock(uint64_t milliseconds)')),
   memory: (core, region) => new MappedMemory(core, azaharMemory(core), region),
   save: (_core, saveDir) => new AzaharSave(saveDir),
+};
+
+/** Lee la hora como melonDS, de `msvcrt.dll` (ADR 0080). No dibuja a más resolución que la consola. */
+export const MGBA: CoreProfile = {
+  file: 'mgba_libretro.dll',
+  options: () => ({}),
+  upscaling: 'none',
+  clock: () => new CoreClock(msvcrtZone()),
+  memory: (core, region) => new MappedMemory(core, mgbaMemory(core), region),
+  save: (core) => new CartridgeSave(core),
 };

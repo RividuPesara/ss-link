@@ -37,6 +37,8 @@ export const ENV = {
   GET_VARIABLE: 15,
   SET_VARIABLES: 16,
   GET_SAVE_DIRECTORY: 31,
+  /** Dónde tiene el núcleo cada trozo de la memoria de la consola. */
+  SET_MEMORY_MAPS: 36,
   /** Experimental: el núcleo pregunta antes de cada fotograma si se quieren su imagen (bit 0) y su sonido (bit 1). */
   GET_AUDIO_VIDEO_ENABLE: 47,
 } as const;

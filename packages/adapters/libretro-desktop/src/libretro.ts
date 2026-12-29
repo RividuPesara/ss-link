@@ -5,6 +5,7 @@ import { CoreOptions } from './core-options';
 import type { HardwareRender } from './hidden-gl';
 import { AUDIO_VIDEO, ENV, MEMORY_SYSTEM_RAM, PIXEL_FORMAT } from './libretro-types';
 import { whyNot } from './cannot-load';
+import { type MappedZone, readMemoryMap } from './memory-map';
 
 export interface CoreCallbacks {
   video(rgba: Uint8ClampedArray<ArrayBuffer>, width: number, height: number): void;
@@ -108,6 +109,8 @@ export class LibretroCore {
   private rendered: { width: number; height: number } | null = null;
   /** Lo último que el núcleo ha querido decir al jugador. */
   private message: string | null = null;
+  /** La memoria de la consola, si el núcleo la anuncia por trozos. Al descargarlo, ya no hay. */
+  mapped: readonly MappedZone[] = [];
   private romMem: any = null;
   private loaded = false;
   private alive = true;
@@ -278,6 +281,7 @@ export class LibretroCore {
     this.hardware?.stop();
     if (this.loaded) this.fn.unloadGame();
     this.loaded = false;
+    this.mapped = [];
     this.fn.deinit();
     this.hardware?.dispose();
     if (this.romMem) koffi.free(this.romMem); // la copia de la ROM (128 MiB) ya no la usa nadie
@@ -310,6 +314,9 @@ export class LibretroCore {
       }
       case ENV.SET_VARIABLES:
         return this.options.announce(data);
+      case ENV.SET_MEMORY_MAPS:
+        this.mapped = readMemoryMap(data);
+        return !!data;
       case ENV.GET_VARIABLE:
         return this.options.answer(data);
       case ENV.GET_AUDIO_VIDEO_ENABLE:
