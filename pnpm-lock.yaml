@@ -44,6 +44,9 @@ importers:
       '@ss-link/core':
         specifier: workspace:*
         version: link:../../packages/core
+      '@ss-link/engine-pokemon-gen3':
+        specifier: workspace:*
+        version: link:../../packages/engines/pokemon-gen3
       '@ss-link/engine-pokemon-gen4':
         specifier: workspace:*
         version: link:../../packages/engines/pokemon-gen4
@@ -278,6 +281,28 @@ importers:
 
   packages/core:
     devDependencies:
+      typescript:
+        specifier: ^5.9.3
+        version: 5.9.3
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(@types/node@26.6.11)(jsdom@29.1.1)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(tsx@4.23.15))
+
+  packages/engines/pokemon-gen3:
+    dependencies:
+      '@ss-link/core':
+        specifier: workspace:*
+        version: link:../../core
+      '@ss-link/family-pokemon':
+        specifier: workspace:*
+        version: link:../../families/pokemon
+      '@ss-link/system-gba':
+        specifier: workspace:*
+        version: link:../../systems/gba
+    devDependencies:
+      '@types/node':
+        specifier: ^26.6.11
+        version: 26.6.11
       typescript:
         specifier: ^5.9.3
         version: 5.9.3

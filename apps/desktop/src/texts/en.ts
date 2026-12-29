@@ -15,6 +15,7 @@ export const en: Texts = {
     white: 'Pokémon White',
     x: 'Pokémon X',
     y: 'Pokémon Y',
+    emerald: 'Pokémon Emerald',
   },
   versions: {
     'diamond-es': 'Pokémon Diamond (Spain)',
@@ -28,6 +29,8 @@ export const en: Texts = {
     'white-es': 'Pokémon White (Spain)',
     'x-eu': 'Pokémon X (Europe)',
     'y-eu': 'Pokémon Y (Europe)',
+    'emerald-es': 'Pokémon Emerald (Spain)',
+    'emerald-en': 'Pokémon Emerald (USA, English)',
   },
   unverifiedVersion: (version) => `${version} (unverified)`,
 
