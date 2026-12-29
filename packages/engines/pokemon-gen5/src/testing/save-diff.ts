@@ -23,6 +23,12 @@ export const LAYOUT = { VARS: 0x20100, FIRST_VAR: 0x4000, FLAGS: 0x2037c, FLAG_C
 const CARD = { from: 0x1c704, to: 0x1c748 };
 /** El tiempo jugado: las horas (u16), los minutos y los segundos. Entre los dos guardados puede cambiar de segundo. */
 const PLAY_TIME = 0x19424;
+/** Cuándo se guardó, detrás: el año (7 bits), el mes (4), el día (5), la hora (5) y el minuto. Cargar un estado no atrasa el reloj de la consola. */
+const SAVED_AT = 0x19428;
+const savedAt = (dv: DataView) => {
+  const bits = dv.getUint32(SAVED_AT, true);
+  return Date.UTC(2000 + (bits & 0x7f), ((bits >> 7) & 0xf) - 1, (bits >> 11) & 0x1f, (bits >> 16) & 0x1f, bits >>> 21);
+};
 const POCKETS = { objetos: [0x18400, 310], 'objetos clave': [0x188d8, 83], 'MT y MO': [0x18a24, 109], medicinas: [0x18bd8, 48], bayas: [0x18c98, 64] } as const;
 
 /** `without` y `given`: el cartucho entero, guardado desde el mismo estado sin dar nada y dando `bosses`. */
@@ -71,6 +77,10 @@ export function compareSaves(without: Uint8Array, given: Uint8Array, bosses: rea
   const [was, is] = [a, b].map((dv) => dv.getUint16(PLAY_TIME, true) * 3600 + dv.getUint8(PLAY_TIME + 2) * 60 + dv.getUint8(PLAY_TIME + 3));
   if (was !== is) add(`tiempo jugado: ${was} s → ${is} s`, is - was === 1);
   claim(PLAY_TIME, 4);
+  const [before, after] = [a, b].map(savedAt);
+  const date = (at: number) => new Date(at).toISOString().slice(0, 16).replace('T', ' ');
+  if (before !== after) add(`guardada el ${date(before)} → ${date(after)}`, Math.abs(after - before) === 60_000);
+  claim(SAVED_AT, 4);
 
   for (const [name, [at, slots]] of Object.entries(POCKETS)) {
     const [was, is] = [a, b].map((dv) => {

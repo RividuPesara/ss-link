@@ -19,7 +19,7 @@ export function partyCare(ctx: SessionContext, { memory, region }: { memory: Mem
   const { u32 } = memoryReader(memory, region);
   const store = rom && romStore(rom);
   const basePp = perMap(async (move) => (await store?.file(program.archives.moves, move))?.[PP] ?? null);
-  return new GamePartyCare({
+  const care = new GamePartyCare({
     field: live.field,
     caller: live.caller,
     findHeal() {
@@ -37,4 +37,8 @@ export function partyCare(ctx: SessionContext, { memory, region }: { memory: Mem
     },
     basePp: (move) => basePp(move) ?? null,
   });
+  const blocked = care.blocked.bind(care);
+  // Sin saber dónde está nada en esta versión no es que no haya mapa: es que no se puede.
+  care.blocked = () => (version.missing ? 'unsupported' : blocked());
+  return care;
 }

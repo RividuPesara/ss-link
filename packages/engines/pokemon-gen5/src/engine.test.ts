@@ -1,5 +1,5 @@
 import { CapabilityRegistry, EventBus, isUnavailable, MEMORY, MemoryView, PortRegistry, ROM, WIDE_VIEW, type CoreEvents, type Key, type SessionContext } from '@ss-link/core';
-import { BATTLE, DUO_BATTLE, encodePartyPk5, EXP_SHARE, FRIEND_INTERACTION, INSTANT_TEXT, LEVEL_CAP, MAP_ITEMS, OVERWORLD, PARTY, PK5_PARTY_SIZE, POKEDEX, PLAYER_BATTLE, POSITION, REPEL, STORY, type PartyMon, WILD_ENCOUNTERS } from '@ss-link/family-pokemon';
+import { BATTLE, DUO_BATTLE, encodePartyPk5, EXP_SHARE, FRIEND_INTERACTION, INSTANT_TEXT, LEVEL_CAP, MAP_ITEMS, OVERWORLD, PARTY, PARTY_CARE, PK5_PARTY_SIZE, POKEDEX, PLAYER_BATTLE, POSITION, REPEL, STORY, type PartyMon, WILD_ENCOUNTERS } from '@ss-link/family-pokemon';
 import { partyMon } from '@ss-link/family-pokemon/testing';
 import { describe, expect, test } from 'vitest';
 import { gen5Engine } from './index';
@@ -248,6 +248,8 @@ describe('una versión sin datos (otro idioma), con su ROM delante', () => {
     expect(get(WILD_ENCOUNTERS).here()).toMatchObject(reason);
     expect(get(STORY).run()).toMatchObject({ unavailable: true });
     expect(get(REPEL).apply('all')).toMatchObject({ unavailable: true });
+    expect(get(PARTY_CARE).blocked()).toBe('unsupported');
+    expect(get(LEVEL_CAP).apply(0)).toMatchObject(reason);
     const duo = get(DUO_BATTLE);
     duo.available(); // empieza a leer la ROM
     await new Promise((resolve) => setTimeout(resolve, 20));

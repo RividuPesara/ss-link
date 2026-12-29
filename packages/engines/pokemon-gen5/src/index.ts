@@ -63,7 +63,7 @@ export const gen5Engine: EnginePlugin = {
     const game = memory && region !== undefined ? { memory, region } : null;
     const noGame = unavailable(t.cannotWriteMemory);
     // El reparto y el tope cambian la misma cuenta del juego: son la misma pieza.
-    const exp = !version ? unknown : !romFile ? noRom : game ? new GameExp({ ...game, texts: t, battleCode: () => openOverlay(romFile, program.battleOverlay), badges: badgesReader(game, version) }) : noGame;
+    const exp = !version ? unknown : !romFile ? noRom : game ? new GameExp({ ...game, texts: t, battleCode: () => openOverlay(romFile, program.battleOverlay), badges: badgesReader(game, version), unknown: () => version.missing ?? false }) : noGame;
     const live = 'live' in overworld ? overworld.live : null;
     const save = game && version ? () => saveIn(memoryReader(game.memory, game.region).u32, version) : () => null;
     const repel = !version ? unknown : game && live ? gameRepel(ctx.locale, game, version, live, romFile) : noGame;

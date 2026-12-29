@@ -1,11 +1,13 @@
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import { program } from '../game';
 import { LEADERS } from '../games/bw/rematch';
 import { FakeMap, FREE } from '../test/fake-map';
+import { archive, fakeRom, flaky } from '../test/fake-rom';
 import { texts } from '../texts';
 import { loadVersions } from '../versions';
 import { readField } from '../overworld/field';
 import { GameRematch, placeOf } from './rematch';
+import { romOrders } from './rom-orders';
 import { type Orders, ORDERS as KNOWN, ordersIn } from './script';
 
 const [WHITE, BLACK] = loadVersions();
@@ -183,6 +185,16 @@ test('los números salen del guion común de los entrenadores: de la orden que c
   expect(ordersIn(file(136, 131))).toBeNull(); // no se corren igual
   expect(ordersIn(new Uint8Array([...file(136, 135), 0, ...file(132, 131)]))).toBeNull();
   expect(ordersIn(new Uint8Array(40))).toBeNull();
+});
+
+test('si falla la lectura del guion, no se sabe todavía, y se vuelve a leer', async () => {
+  const file = new Uint8Array([0, ...new Uint8Array(Uint16Array.from([0x8020, 136, 0x8021, 0x8022, 0x8023, 135, 0x8020, 0x8021, 0x8011, 62]).buffer)]);
+  const rom = flaky(fakeRom({ [program.archives.scripts]: archive(program.trainerScripts + 1, { [program.trainerScripts]: file }) }).reader);
+  const orders = romOrders(rom.reader, {});
+  await new Promise((done) => setTimeout(done, 5));
+  expect(orders()).toBeUndefined();
+  rom.fix();
+  await vi.waitFor(() => expect(orders()).toEqual(KNOWN));
 });
 
 test('al decir que no, se cierra como en el juego, y en otra conversación se vuelve a preguntar', () => {

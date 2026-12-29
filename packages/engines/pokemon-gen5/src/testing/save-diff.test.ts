@@ -57,6 +57,14 @@ test('entre los dos guardados puede pasar un segundo del tiempo jugado, y nada m
   expect(unexpected(at(1, 13, 19), at(1, 13, 18))).toEqual(['tiempo jugado: 4399 s → 4398 s']);
 });
 
+test('y puede cambiar el minuto en que se guarda, y nada más', () => {
+  /** El 29 de diciembre de 2026, a esa hora, como lo escribe el juego. */
+  const at = (hour: number, minute: number) => saved((s) => s.bytes.set([26, 238, hour | ((minute & 7) << 5), minute >> 3], 0x19428));
+  expect(unexpected(at(16, 31), at(16, 30))).toEqual([]);
+  expect(unexpected(at(16, 59), at(17, 0))).toEqual([]);
+  expect(unexpected(at(16, 30), at(16, 33))).toEqual(['guardada el 2026-12-29 16:30 → 2026-12-29 16:33']);
+});
+
 test('la segunda copia tiene que ser como la primera', () => {
   const given = saved(gift);
   given[0x24000 + 0x500] ^= 1;
