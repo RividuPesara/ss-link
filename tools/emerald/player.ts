@@ -1,18 +1,16 @@
 // Juega solo a Pokémon Esmeralda, leyendo el mapa de la memoria: anda hasta una casilla, cruza puertas y rutas, habla y combate.
-// Las direcciones son las de pokeemerald, iguales en español y en inglés (#481). Van aparte de las del motor para que una
-// errata en sus datos se note.
 import type { Emulator, Memory } from '@ss-link/core';
+import { emeraldPlay as AT } from '../engines';
 import { inputState } from '../headless/input';
 
 type Machine = Emulator & Memory;
 type Direction = 'UP' | 'DOWN' | 'LEFT' | 'RIGHT';
 export interface Tile { x: number; y: number }
 
-const AT = { block: 0x03005d8c, screen: 0x030022c4, vblank: 0x030022cc, header: 0x02037318, layout: 0x03005dc0, objects: 0x02037350 };
 /** Alrededor del mapa el juego guarda siete casillas de los de al lado; los personajes las cuentan. */
 const BORDER = 7;
-/** Dónde está el cursor del menú de Start, y cuántas opciones tiene: Guardar es siempre la tercera por el final. */
-const MENU = { cursor: 0x0203760e, saveFromEnd: 3 };
+/** En el menú de Start, Guardar es siempre la tercera por el final. */
+const SAVE_FROM_END = 3;
 /** Lo que hace cada bloque del mapa: su comportamiento 2 es la hierba alta, y del 0x10 al 0x15, agua. Los de la segunda lista empiezan en el 512. */
 const TILES = { primary: 0x10, attributes: 0x10, second: 512, id: 0x03ff, grass: 0x02, water: [0x10, 0x15] };
 const OBJECTS = { count: 16, size: 0x24 };
@@ -184,14 +182,14 @@ export class Player {
 
   /** En qué opción está el cursor del menú de Start. */
   get menu(): number {
-    return this.view(MENU.cursor, 1).getUint8(0);
+    return this.view(AT.menu, 1).getUint8(0);
   }
 
   /** Guarda en el juego, y devuelve la partida. */
   save(): Uint8Array {
     const before = this.emu.saveRam()!.slice();
     this.tap('START', 30);
-    this.until('Guardar, en el menú', () => this.menu === this.view(MENU.cursor + 1, 1).getUint8(0) - MENU.saveFromEnd, ['DOWN'], 1_000);
+    this.until('Guardar, en el menú', () => this.menu === this.view(AT.menu + 1, 1).getUint8(0) - SAVE_FROM_END, ['DOWN'], 1_000);
     this.until('guardar', () => Buffer.compare(before, this.emu.saveRam()!) !== 0, ['A'], 2_000);
     this.run(600); // escribe por partes, y luego lo dice
     this.talk(4);

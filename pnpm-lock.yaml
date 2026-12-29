@@ -797,6 +797,9 @@ importers:
       '@ss-link/core':
         specifier: workspace:*
         version: link:../packages/core
+      '@ss-link/engine-pokemon-gen3':
+        specifier: workspace:*
+        version: link:../packages/engines/pokemon-gen3
       '@ss-link/engine-pokemon-gen4':
         specifier: workspace:*
         version: link:../packages/engines/pokemon-gen4
