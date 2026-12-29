@@ -47,6 +47,7 @@ function wav(file: string, parts: Int16Array[], rate: number): void {
 }
 
 async function main(): Promise<void> {
+  if (!['mapa', 'menu', 'combate', 'cambio'].includes(what)) throw new Error('Qué grabar: mapa, menu, combate o cambio');
   mkdirSync(outDir, { recursive: true });
   const { cap, emu, onFrame, party, position, press, run, shot } = await play(romPath, readFileSync(savPath), outDir);
   const parts: Int16Array[] = [];
@@ -113,7 +114,7 @@ async function main(): Promise<void> {
     for (let i = 0; i < 260 && out < 12; i++) {
       await press('A', GAP);
       // Al subir, deja sonar la melodía entera sin pulsar nada.
-      if (up && !rested) {
+      if (up && !rested && !process.env.SIN_PAUSA) {
         rested = true;
         await run(Math.round(6 * FPS * speed));
         shot(`${name}-subida`);

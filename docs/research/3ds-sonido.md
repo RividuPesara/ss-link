@@ -32,7 +32,7 @@ Núcleo compilado con el parche, y una copia de una partida.
 
 - **A 1×, el mapa suena igual que con el núcleo publicado**, byte a byte (12 s).
 - **El juego no se queda parado.** El combate termina y sube de nivel. Tarda un 4 % más de fotogramas a 3× y un 10 % a 5×:
-  menos de 1,5 s del jugador en todo el combate. Contado sin la pausa que `3ds-sound.ts` hace ahora al subir de nivel. Es una sola pasada por velocidad, y el azar del combate cambia de una a otra.
+  menos de 1,5 s del jugador en todo el combate. Contado con `SIN_PAUSA=1`: sin ella, el guion deja sonar entera la melodía de subir de nivel. Es una sola pasada por velocidad, y el azar del combate cambia de una a otra.
 - **Cambiar de velocidad en marcha** (1, 3, 1, 5, 2, 3) y cargar un estado: siempre 2,0 s de sonido por cada 2 s del jugador.
 - El parecido del combate entero (0,31 y 0,47) no dice nada: los golpes caen en otro punto de la canción.
 
@@ -56,7 +56,7 @@ Núcleo compilado con el parche, y una copia de una partida.
 
 1. Con el parche en su carpeta, `tools/core/azahar/build.sh`, y el núcleo a `cores/`.
 2. Desde `tools/`: `tsx research/3ds-sound.ts <rom> <copia de main> <salida> <mapa|menu|combate|cambio> <velocidad> <freno>`.
-   Para `menu` y `combate`, la copia tiene que estar al sur de la Ruta 3; `3ds-walk.ts` la hace.
+   Para `menu` y `combate`, la copia tiene que estar al sur de la Ruta 3; `3ds-walk.ts` la hace, con los pasos que dice su cabecera.
 3. `3ds-sound-compare.ts` compara músicas largas. Para melodías cortas, `3ds-sound-wave.ts`: el otro se deja engañar por los silencios.
 
 **Con el PC libre.** Azahar lee los archivos en otro hilo: con el procesador ocupado, el juego tarda más fotogramas en cargar.

@@ -1,4 +1,7 @@
 // Investigación (#505): lleva la partida andando hasta un combate salvaje y deja una copia guardada en la hierba.
+// Uso (desde tools/): tsx research/3ds-walk.ts <rom> <copia de main> <salida> <pasos>. Cada paso: TECLAS:fotogramas, A:veces, DOOR:mapa o SAVE:0.
+// De Pueblo Acuarela, al sur de la fuente (460, 555), al sur de la Ruta 3, y guarda ahí:
+//   UP+B:100,RIGHT+B:25,UP+B:150,RIGHT+B:45,DOWN+B:45,DOOR:260,SAVE:0
 import { isUnavailable } from '@ss-link/core';
 import { BATTLE } from '@ss-link/family-pokemon';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
