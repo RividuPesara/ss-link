@@ -18,7 +18,7 @@ export type Condition =
 const VALID = 'position, map, map:<mapa>, other-map, at:<mapa>,<x>,<y>, battle, battle-end, mem:<dirección>:<bytes>=<valor>';
 
 function parseMem(text: string): Condition {
-  const [where, value = ''] = text.split('=');
+  const [where, value = '', ...rest] = text.split('=');
   const bytes = value.replaceAll(' ', '').toLowerCase();
   const wrong = () => new Error(`"mem:${text}" debe ser como mem:0x03005D8C:2=0A09 o mem:[0x03005D8C]+4:2=0A09, con tantos bytes como se leen`);
   let watch: Watch;
@@ -27,7 +27,7 @@ function parseMem(text: string): Condition {
   } catch (err) {
     throw new Error(wrong().message, { cause: err });
   }
-  if (!/^[0-9a-f]+$/.test(bytes) || bytes.length !== watch.length * 2) throw wrong();
+  if (rest.length || !/^[0-9a-f]+$/.test(bytes) || bytes.length !== watch.length * 2) throw wrong();
   return { kind: 'mem', where: watch, bytes: bytes.replace(/..(?!$)/g, '$& ') };
 }
 

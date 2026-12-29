@@ -14,8 +14,8 @@ dirección, y el núcleo va fijado por su huella (ADR 0016).
 la release `core-mgba-<versión>`. Una versión publicada no se cambia nunca. La app usa el que fija
 `tools/core/pinned-core.mjs`, en otro cambio.
 
-La prueba (`mgba.test.ts` del adaptador) comprueba que el núcleo carga, que es el nuestro y que ejecuta un programa hecho
-allí mismo. Un juego de verdad se prueba a mano, con el núcleo que deja el PR.
+Las pruebas (`mgba.test.ts` y `mgba-memory.test.ts`, del adaptador) comprueban que el núcleo carga, que es el nuestro, que
+ejecuta un programa hecho allí mismo y que su memoria se lee, se cambia y vuelve atrás. Un juego de verdad se prueba a mano, con el núcleo que deja el PR.
 
 ## Compilarlo en tu PC
 

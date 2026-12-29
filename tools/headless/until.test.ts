@@ -34,7 +34,7 @@ describe('parseCondition', () => {
   });
 
   test('de la memoria, tantos bytes como se leen', () => {
-    for (const bad of ['mem:0x03005D8C:2=09', 'mem:0x03005D8C:2', 'mem:0x03005D8C:1=zz', 'mem:=09']) expect(() => parseCondition(bad), bad).toThrow(/mem/);
+    for (const bad of ['mem:0x03005D8C:2=09', 'mem:0x03005D8C:2', 'mem:0x03005D8C:1=zz', 'mem:0x03005D8C:1=07=08', 'mem:=09']) expect(() => parseCondition(bad), bad).toThrow(/mem/);
   });
 
   test('rechaza lo que no conoce, diciendo lo que vale', () => {
