@@ -1,6 +1,7 @@
 // Preload de la ventana (aislada, sin Node): solo expone lo mínimo y reenvía el canal del motor.
 import type { Locale } from '@ss-link/core';
 import { contextBridge, ipcRenderer } from 'electron';
+import type { Failure } from '../failure';
 import type { LanguageState } from '../locale';
 
 export interface RomRow {
@@ -45,6 +46,8 @@ export interface SslinkApi {
   openDiscord(): Promise<void>;
   /** Guarda la partida, cierra y abre la versión nueva. Con un juego abierto, antes pregunta. */
   restartToUpdate(): Promise<void>;
+  /** Un error de la ventana, para las estadísticas (ADR 0079). */
+  reportFailure(failure: Failure): void;
 }
 
 const api: SslinkApi = {
@@ -67,6 +70,7 @@ const api: SslinkApi = {
   openUpdateNews: () => ipcRenderer.invoke('update-news'),
   openDiscord: () => ipcRenderer.invoke('open-discord'),
   restartToUpdate: () => ipcRenderer.invoke('update-restart'),
+  reportFailure: (failure) => ipcRenderer.send('failure', failure),
 };
 
 contextBridge.exposeInMainWorld('sslink', api);

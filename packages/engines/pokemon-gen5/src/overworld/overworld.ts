@@ -134,7 +134,7 @@ export function createOverworld(ctx: Pick<SessionContext, 'ports' | 'locale'>, v
   const caller = new GameCaller(memory, region, program.map);
   const room = new Room(memory, region, program.map);
   const watch = watchField(memory, region, version.gamePointer);
-  const talk = new Talk(memory, region, room, caller);
+  const talk = new Talk(memory, region, room, caller, version.heldButtons);
   let listening = false;
   /** Con quién se está hablando. */
   let peer: string | null = null;

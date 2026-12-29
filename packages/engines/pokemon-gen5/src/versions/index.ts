@@ -2,6 +2,7 @@
 import { games } from '../game';
 import { hex } from '../num';
 import blackEs from '../../versions/black-es.json';
+import whiteEn from '../../versions/white-en.json';
 import whiteEs from '../../versions/white-es.json';
 
 export interface GameVersion {
@@ -17,25 +18,27 @@ export interface GameVersion {
   gamePointer: number;
   /** Dirección fija con el puntero al combate en marcha. Es del trozo de código 93: fuera de un combate puede haber cualquier cosa. */
   battlePointer: number;
+  /** Dirección fija con los botones que se están pulsando. No está en nada de lo que señalan los punteros. */
+  heldButtons: number;
   /** Los enjambres, en el orden del juego: el mapa y la especie. */
   outbreaks: [map: number, species: number][];
 }
 
-const POINTERS = ['savePointer', 'gamePointer', 'battlePointer'] as const;
-type Pointer = (typeof POINTERS)[number];
-type VersionJson = Omit<GameVersion, Pointer | 'outbreaks'> & Record<Pointer, string> & { outbreaks: number[][] };
+const ADDRESSES = ['savePointer', 'gamePointer', 'battlePointer', 'heldButtons'] as const;
+type Address = (typeof ADDRESSES)[number];
+type VersionJson = Omit<GameVersion, Address | 'outbreaks'> & Record<Address, string> & { outbreaks: number[][] };
 
 /** Convierte los JSON en datos validados. Lanza si alguno está mal o sin rellenar. */
 export function parseVersions(raw: VersionJson[]): GameVersion[] {
   return raw.map((v) => {
     if (!games.find((g) => g.id === v.gameId)?.prefixes.some((p) => v.gameCode.startsWith(p))) throw new Error(`Datos del juego: ${v.id}.gameId no es el de su código`);
-    const pointers = Object.fromEntries(POINTERS.map((p) => [p, hex(v[p], `${v.id}.${p}`)])) as Record<Pointer, number>;
+    const addresses = Object.fromEntries(ADDRESSES.map((a) => [a, hex(v[a], `${v.id}.${a}`)])) as Record<Address, number>;
     const outbreaks = v.outbreaks.map((pair): [number, number] => {
       if (pair.length !== 2 || !pair.every(Number.isInteger)) throw new Error(`Datos del juego: ${v.id}.outbreaks no son parejas de mapa y especie`);
       return [pair[0], pair[1]];
     });
-    return { ...v, ...pointers, outbreaks, sha1: v.sha1.toLowerCase() };
+    return { ...v, ...addresses, outbreaks, sha1: v.sha1.toLowerCase() };
   });
 }
 
-export const loadVersions = (): GameVersion[] => parseVersions([whiteEs, blackEs]);
+export const loadVersions = (): GameVersion[] => parseVersions([whiteEs, blackEs, whiteEn]);

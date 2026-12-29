@@ -103,7 +103,7 @@ describe('GAME_TEXT', () => {
     return { text: capabilities.get(GAME_TEXT), active, capabilities };
   };
 
-  test.each(['IRAS', 'IRBS', 'IRAO'])('se ofrece en %s, también en un idioma sin datos', async (code) => {
+  test.each(['IRAS', 'IRBS', 'IRAJ'])('se ofrece en %s, también en un idioma sin datos', async (code) => {
     const { text, active, capabilities } = activate(code, rom().reader);
     expect(isUnavailable(text) ? text : await text.place!(317)).toBe('Ruta 1');
     active.dispose();
@@ -115,7 +115,7 @@ describe('GAME_TEXT', () => {
     for (const key of [GAME_TEXT, SPRITES, LEARNSETS]) expect(capabilities.get<unknown>(key), key.id).toEqual({ unavailable: true, reason: expect.stringContaining('ROM') });
   });
 
-  test.each(['IRBS', 'IRAO'])('los iconos y los movimientos por nivel también se ofrecen en %s', (code) => {
+  test.each(['IRBS', 'IRAJ'])('los iconos y los movimientos por nivel también se ofrecen en %s', (code) => {
     const { capabilities } = activate(code, rom().reader);
     for (const key of [SPRITES, LEARNSETS]) expect(isUnavailable(capabilities.get<unknown>(key) as object), key.id).toBe(false);
   });

@@ -18,7 +18,7 @@ let seen: string[];
 const start = () => {
   const ports = new PortRegistry();
   ports.set(MEMORY, game.memory);
-  overworld = createOverworld({ ports, locale: 'es' }, loadVersions()[0], (map) => map === ROUTE1);
+  overworld = createOverworld({ ports, locale: 'es' }, game.version, (map) => map === ROUTE1);
 };
 const run = (frames: number) => {
   for (let i = 0; i < frames; i++) {
@@ -39,13 +39,14 @@ const pressA = (frames = 12) => {
 };
 const busy = () => game.r(EVENT) !== 0;
 
-beforeEach(() => {
-  game = new FakeMap();
+const play = (version = loadVersions()[0]) => {
+  game = new FakeMap(version);
   game.enter(ROUTE1, 787, 725);
   face(2);
   friends = new Map();
   start();
-});
+};
+beforeEach(() => play());
 
 describe('hablar con un amigo', () => {
   test('con A delante, el juego se queda esperando con él hasta que se suelta', () => {
@@ -168,6 +169,18 @@ const fast = (phase: number, speed = 5, frames = 100) => {
 };
 
 describe('con el juego acelerado', () => {
+  test.each(loadVersions())('$id: los botones que se pulsan están donde dicen sus datos', (version) => {
+    // El juego abre y acaba el guion entre dos avisos en alguna de estas fases: ahí solo quedan los botones.
+    const missed = Array.from({ length: 10 }, (_, phase) => phase).filter((phase) => {
+      play(version);
+      put();
+      overworld.talk.listen();
+      fast(phase, 10);
+      return overworld.talk.peer !== 'ana';
+    });
+    expect(missed).toEqual([]);
+  });
+
   test.each([5, 10].flatMap((speed) => Array.from({ length: speed }, (_, phase) => [speed, phase])))('a %i×, se habla con él caiga donde caiga el aviso (%i)', (speed, phase) => {
     put();
     overworld.talk.listen();
@@ -217,7 +230,7 @@ describe('con el juego acelerado', () => {
     overworld.talk.listen();
     game.event(true);
     run(2);
-    game.w16(program.map.held, 1);
+    game.w16(game.version.heldButtons, 1);
     game.event(false);
     run(20);
     expect(overworld.talk.peer).toBeNull();

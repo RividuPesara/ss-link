@@ -9,14 +9,15 @@ import { loadVersions, parseVersions } from './versions';
 
 const WHITE = '2e0eb8546fd022af29f132858661d0d538dd4d06';
 const BLACK = 'ba75914b99e1558f217ed082fbac9e86f2021a30';
+const WHITE_EN = 'bc696a0dfb448c7b3a8a206f0f8214411a039208';
 const rom = (sha1: string, gameCode: string) => ({ sha1, header: { title: 'POKEMON', gameCode }, systemId: 'nds' });
-const GAMES: [string, string, string][] = [['white', 'IRAS', WHITE], ['black', 'IRBS', BLACK]];
+const GAMES: [string, string, string, string][] = [['white', 'IRAS', WHITE, 'white-es'], ['white', 'IRAO', WHITE_EN, 'white-en'], ['black', 'IRBS', BLACK, 'black-es']];
 
 describe('identificación (ADR 0008)', () => {
-  test.each(GAMES)('%s por huella, por código y por prefijo', (gameId, code, sha1) => {
-    expect(gen5Engine.identify(rom(sha1, code))).toMatchObject({ engineId: 'pokemon-gen5', gameId, level: 'exact', versionId: `${gameId}-es` });
-    expect(gen5Engine.identify(rom('0', code))).toMatchObject({ gameId, level: 'code', versionId: `${gameId}-es`, label: expect.stringContaining('(no verificada)') });
-    expect(gen5Engine.identify(rom('0', `${code.slice(0, 3)}O`))).toMatchObject({ gameId, level: 'prefix', versionId: null });
+  test.each(GAMES)('%s (%s) por huella, por código y por prefijo', (gameId, code, sha1, versionId) => {
+    expect(gen5Engine.identify(rom(sha1, code))).toMatchObject({ engineId: 'pokemon-gen5', gameId, level: 'exact', versionId });
+    expect(gen5Engine.identify(rom('0', code))).toMatchObject({ gameId, level: 'code', versionId, label: expect.stringContaining('(no verificada)') });
+    expect(gen5Engine.identify(rom('0', `${code.slice(0, 3)}J`))).toMatchObject({ gameId, level: 'prefix', versionId: null });
   });
 
   test('ni los de la 4.ª generación ni Blanco 2 y Negro 2 son suyos', () => {
@@ -29,10 +30,11 @@ describe('identificación (ADR 0008)', () => {
   });
 
   test('una dirección mal escrita en los datos de una versión no pasa', () => {
-    const raw = { id: 'v', label: 'V', sha1: 'ABC', gameId: 'white', gameCode: 'IRAS', language: 'es', savePointer: '0x02146128', gamePointer: '0x02146208', battlePointer: '0x021F6358', outbreaks: [[317, 83]] };
+    const raw = { id: 'v', label: 'V', sha1: 'ABC', gameId: 'white', gameCode: 'IRAS', language: 'es', savePointer: '0x02146128', gamePointer: '0x02146208', battlePointer: '0x021F6358', heldButtons: '0x02215F88', outbreaks: [[317, 83]] };
     expect(parseVersions([raw])[0]).toMatchObject({ sha1: 'abc', savePointer: 0x02146128 });
     expect(() => parseVersions([{ ...raw, gamePointer: '' }])).toThrow(/gamePointer/);
     expect(() => parseVersions([{ ...raw, savePointer: '0' }])).toThrow(/savePointer/);
+    expect(() => parseVersions([{ ...raw, heldButtons: '' }])).toThrow(/heldButtons/);
     expect(() => parseVersions([{ ...raw, gameCode: 'IRBS' }])).toThrow(/gameId/);
     expect(() => parseVersions([{ ...raw, outbreaks: [[317]] }])).toThrow(/outbreaks/);
   });
@@ -137,7 +139,7 @@ describe('lo que no se sabe no se enseña', () => {
   });
 
   test('en otro idioma no hay direcciones: el equipo se busca y la posición dice por qué falta', () => {
-    const game = open(ram({ at: { map: 1, x: 1, z: 1 } }), rom('0', 'IRAO'));
+    const game = open(ram({ at: { map: 1, x: 1, z: 1 } }), rom('0', 'IRAJ'));
     expect(game.party()).toEqual({ mons: [tepig], source: 'scan' });
     expect(game.position()).toMatchObject({ unavailable: true, reason: expect.stringContaining('versión') });
   });
@@ -148,7 +150,7 @@ describe('lo que no se sabe no se enseña', () => {
       return isUnavailable(cap) ? cap : cap.read();
     };
     expect(battle()).toEqual({ unavailable: true, reason: 'No hay combate' });
-    expect(battle(rom('0', 'IRAO'))).toMatchObject({ unavailable: true, reason: expect.stringContaining('versión') });
+    expect(battle(rom('0', 'IRAJ'))).toMatchObject({ unavailable: true, reason: expect.stringContaining('versión') });
   });
 
   test('la panorámica y el texto instantáneo cambian el juego: con el emulador delante; la cámara, solo si se sabe dónde está', () => {
@@ -157,7 +159,7 @@ describe('lo que no se sabe no se enseña', () => {
     ports.set(ROM, fakeRom({}).reader);
     const here = open(ram(), undefined, ports).capabilities;
     for (const key of [WIDE_VIEW, INSTANT_TEXT]) expect(isUnavailable(here.get<unknown>(key)), key.id).toBe(false);
-    const other = open(ram(), rom('0', 'IRAO'), ports).capabilities;
+    const other = open(ram(), rom('0', 'IRAJ'), ports).capabilities;
     expect(other.get(WIDE_VIEW)).toMatchObject({ unavailable: true, reason: expect.stringContaining('versión') });
     expect(isUnavailable(other.get(INSTANT_TEXT))).toBe(false); // su código se busca en la ROM
     const without = open(ram()).capabilities;
@@ -166,14 +168,14 @@ describe('lo que no se sabe no se enseña', () => {
 
   test('hablar con un amigo, solo si se conoce el mapa de esa versión', () => {
     expect(isUnavailable(open(ram()).capabilities.get(FRIEND_INTERACTION))).toBe(false);
-    expect(open(ram(), rom('0', 'IRAO')).capabilities.get(FRIEND_INTERACTION)).toMatchObject({ unavailable: true, reason: expect.stringContaining('versión') });
+    expect(open(ram(), rom('0', 'IRAJ')).capabilities.get(FRIEND_INTERACTION)).toMatchObject({ unavailable: true, reason: expect.stringContaining('versión') });
   });
 
   test('la historia, con el juego en marcha y solo si se conoce la versión', () => {
     const ports = new PortRegistry();
     ports.set(MEMORY, new FakeMemory().memory);
     expect(isUnavailable(open(ram(), undefined, ports).capabilities.get(STORY))).toBe(false);
-    expect(open(ram(), rom('0', 'IRAO'), ports).capabilities.get(STORY)).toMatchObject({ unavailable: true, reason: expect.stringContaining('versión') });
+    expect(open(ram(), rom('0', 'IRAJ'), ports).capabilities.get(STORY)).toMatchObject({ unavailable: true, reason: expect.stringContaining('versión') });
     expect(open(ram()).capabilities.get(STORY)).toMatchObject({ unavailable: true });
   });
 
@@ -199,7 +201,7 @@ describe('lo que no se sabe no se enseña', () => {
       if (isUnavailable(player)) throw new Error(player.reason);
       expect(player.status()).toMatchObject({ rules: 'bw', format: 'pk5', busy: expect.any(String) });
     }
-    expect(open(ram(), rom('0', 'IRAO'), ports).capabilities.get(PLAYER_BATTLE)).toMatchObject({ unavailable: true, reason: expect.stringContaining('versión') });
+    expect(open(ram(), rom('0', 'IRAJ'), ports).capabilities.get(PLAYER_BATTLE)).toMatchObject({ unavailable: true, reason: expect.stringContaining('versión') });
     expect(open(ram()).capabilities.get(PLAYER_BATTLE)).toMatchObject({ unavailable: true });
   });
 });

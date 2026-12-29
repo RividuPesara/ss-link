@@ -24,6 +24,7 @@ export const en: Texts = {
     'platinum-es': 'Pokémon Platinum (Spain)',
     'soul-silver-es': 'Pokémon SoulSilver (Spain)',
     'black-es': 'Pokémon Black (Spain)',
+    'white-en': 'Pokémon White (USA and Europe, English)',
     'white-es': 'Pokémon White (Spain)',
     'x-eu': 'Pokémon X (Europe)',
     'y-eu': 'Pokémon Y (Europe)',
@@ -305,7 +306,7 @@ export const en: Texts = {
     copyFailed: "Couldn't copy it",
     report: 'Report a bug on Discord',
     usage:
-      "Each time you open a game, ss-link sends an anonymous notice so we know how many people play: which game it is, the app version and whether it's the first one that day. It doesn't include your name, your IP address isn't stored, and nothing from your ROM or your save is sent.",
+      "ss-link sends anonymous notices so we know how many people play and what goes wrong. When you open a game: which one it is, the app version and whether it's the first one that day. If something goes wrong: the error and which part of the app it happened in, or what isn't working, with the game and the version. They don't include your name, your IP address isn't stored, and your files, your ROM and your save are never sent.",
     version: 'App version',
     unknown: 'Unknown',
     game: 'Game',

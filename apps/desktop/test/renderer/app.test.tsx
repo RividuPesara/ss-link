@@ -36,6 +36,7 @@ beforeEach(() => {
     openUpdateNews: async () => {},
     openDiscord: async () => {},
     restartToUpdate: async () => {},
+    reportFailure: () => {},
   };
   window.sslink = api;
 });

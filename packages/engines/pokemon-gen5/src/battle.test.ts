@@ -193,7 +193,7 @@ describe('lo que no se sabe no se enseña', () => {
   });
 });
 
-test('los dos juegos dicen dónde está', () => {
-  for (const v of loadVersions()) expect(v.battlePointer, v.id).toBe(0x021f6358);
+test('cada versión dice dónde está: los dos juegos, en el mismo sitio en cada idioma', () => {
+  for (const v of loadVersions()) expect(v.battlePointer, v.id).toBe(v.language === 'es' ? 0x021f6358 : 0x021f63b8);
   expect(PK5_PARTY_SIZE).toBe(220);
 });

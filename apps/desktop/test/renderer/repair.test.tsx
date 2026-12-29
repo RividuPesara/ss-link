@@ -31,6 +31,7 @@ beforeEach(() => {
     openUpdateNews: async () => {},
     openDiscord: async () => {},
     restartToUpdate: async () => {},
+    reportFailure: () => {},
   } satisfies SslinkApi;
 });
 afterEach(() => vi.unstubAllGlobals());

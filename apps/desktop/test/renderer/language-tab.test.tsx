@@ -25,6 +25,7 @@ beforeEach(() => {
     openUpdateNews: async () => {},
     openDiscord,
     restartToUpdate: async () => {},
+    reportFailure: () => {},
   } satisfies SslinkApi;
 });
 afterEach(() => {
