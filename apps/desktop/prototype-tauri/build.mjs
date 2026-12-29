@@ -1,0 +1,56 @@
+// PROTOTIPO (#544). Deja la app de Electron con medidas en dist-electron/, la ventana para Tauri en dist-web/ y el motor en dist-sidecar/.
+// Uso: node build.mjs [ruta de bun, para compilar el motor en un solo .exe]
+import { build } from 'esbuild';
+import { execFileSync } from 'node:child_process';
+import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { buildApp } from '../build.mjs';
+
+const here = fileURLToPath(new URL('.', import.meta.url));
+const at = (...p) => join(here, ...p);
+const ws = dirname(createRequire(at('../../rooms-server/package.json')).resolve('ws/package.json'));
+const common = { bundle: true, logLevel: 'warning', absWorkingDir: here, define: { __PRODUCT__: 'null' }, minifyWhitespace: true };
+const node = { ...common, platform: 'node', format: 'cjs', external: ['electron', 'koffi'], alias: { ws } };
+
+/** Para QuickJS: lo de Node lo da node.ts, y el anfitrión libretro es el de Rust. */
+const quickjs = {
+  name: 'quickjs',
+  setup(b) {
+    b.onResolve({ filter: /^node:/ }, () => ({ path: at('quickjs/node.ts') }));
+    b.onResolve({ filter: /^koffi$/ }, () => ({ path: at('quickjs/koffi.ts') }));
+    b.onResolve({ filter: /^\.\/libretro$/ }, (a) => (/libretro-desktop.src$/.test(a.resolveDir) ? { path: at('quickjs/libretro.ts') } : null));
+  },
+};
+for (const d of ['dist-electron', 'dist-web', 'dist-sidecar', 'dist-quickjs']) rmSync(at(d), { recursive: true, force: true });
+await buildApp({ outDir: at('dist-electron') });
+cpSync(at('dist-electron'), at('dist-web'), { recursive: true });
+await Promise.all([
+  build({ ...node, entryPoints: ['electron-engine.ts'], outfile: at('dist-electron/engine.js') }),
+  build({ ...node, entryPoints: ['sidecar.ts'], outfile: at('dist-sidecar/engine.cjs') }),
+  build({ ...common, platform: 'neutral', format: 'iife', target: 'es2022', mainFields: ['module', 'main'], minify: true, keepNames: true, entryPoints: ['quickjs/engine.ts'], plugins: [quickjs], outfile: at('dist-quickjs/engine.js') }),
+  build({ ...common, platform: 'browser', entryPoints: ['shim.ts'], outfile: at('dist-web/shim.js') }),
+  build({ ...common, platform: 'browser', entryPoints: ['pipe-worker.ts'], outfile: at('dist-web/pipe-worker.js') }),
+  build({ ...common, platform: 'browser', entryPoints: ['measure.ts'], outfile: at('dist-web/measure.js') }),
+]);
+copyFileSync(at('dist-web/measure.js'), at('dist-electron/measure.js'));
+writeFileSync(at('dist-electron/package.json'), JSON.stringify({ name: 'ss-link-prototipo', version: '0.0.0', main: 'main.js' }));
+const page = (dir, scripts) => {
+  const file = at(dir, 'index.html');
+  writeFileSync(file, readFileSync(file, 'utf8').replace('<script src="renderer.js">', `${scripts.map((s) => `<script src="${s}"></script>`).join('')}<script src="renderer.js">`));
+};
+page('dist-electron', ['measure.js']);
+page('dist-web', ['shim.js', 'measure.js']);
+for (const f of ['main.js', 'engine.js', 'preload.js']) for (const x of ['', '.map']) rmSync(at('dist-web', f + x), { force: true });
+for (const f of ['renderer.js.map', 'speakers.js.map']) rmSync(at('dist-web', f), { force: true });
+
+// Electron, en desarrollo, busca los núcleos dos carpetas por encima de la app.
+if (!existsSync(at('../cores'))) symlinkSync(at('../../../cores'), at('../cores'), 'junction');
+mkdirSync(at('src-tauri/icons'), { recursive: true });
+copyFileSync(at('../assets/icon.ico'), at('src-tauri/icons/icon.ico'));
+const bun = process.argv[2];
+if (bun) {
+  mkdirSync(at('src-tauri/binaries'), { recursive: true });
+  execFileSync(bun, ['build', '--compile', '--minify', at('dist-sidecar/engine.cjs'), '--outfile', at('src-tauri/binaries/engine-x86_64-pc-windows-msvc.exe')], { stdio: 'inherit' });
+}
