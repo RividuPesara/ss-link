@@ -18,7 +18,7 @@ Los amigos del usuario tienen que poder jugar sin Node, pnpm ni el código, y va
 - **La identidad es fija:** `sslink` (paquete) y `ss-link` (nombre, ejecutable y carpeta de datos), en `src/build/product.ts`. La variante de prueba (`--test`) usa otra, para ensayar sin tocar la app ni las partidas de verdad.
 - **Una copia por carpeta de datos** (`requestSingleInstanceLock`). Los avisos de Squirrel se atienden antes de pedir el bloqueo, porque Squirrel lanza la versión nueva con la vieja aún abierta.
 - **La versión publicada no admite un servidor de salas local:** ni en la CSP ni con `--rooms-url`. Precisa el ADR 0014.
-- **Los núcleos van fijados** por versión y huella SHA-256 (`tools/core/pinned-core.mjs`): el melonDS DS propio (ADR 0032) y el de 3DS (ADR 0073). Son los mismos para los desarrolladores, la integración continua y el instalador, que lleva los dos: el de 3DS lo sube de 160 a 174 MB.
+- **Los núcleos van fijados** por versión y huella SHA-256 (`tools/core/pinned-core.mjs`): el melonDS DS propio (ADR 0032), el de 3DS (ADR 0073) y el de GBA (ADR 0080). Son los mismos para los desarrolladores, la integración continua y el instalador, que lleva los tres: el de 3DS lo sube de 160 a 174 MB, y el de GBA no llega a sumar 1.
 - **Sin firma digital** por ahora.
 
 La lógica de actualización vive en el proceso principal de la app y no es un puerto del núcleo: ningún plugin la necesita, y una versión web no la tendría.

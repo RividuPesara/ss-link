@@ -1,4 +1,4 @@
-// El núcleo de GBA de verdad (`tools/core/mgba`), con un programa hecho aquí: no puede haber juegos. Lo corre `core-mgba.yml`.
+// El núcleo de GBA de verdad (`tools/core/mgba`), con un programa hecho aquí: no puede haber juegos. Corre con el fijado y, en `core-mgba.yml`, con el recién compilado.
 import { existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
