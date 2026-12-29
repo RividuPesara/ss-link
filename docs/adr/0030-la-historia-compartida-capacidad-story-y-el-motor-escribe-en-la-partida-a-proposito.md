@@ -55,6 +55,7 @@ El usuario quiere hacerse la historia con su compañero. En esta primera fase: d
 
 - **Meter la MT llamando a `Bag_AddItem` con `GameCaller`:** habría que buscar otra huella y compartir el código que se engancha al protagonista con los amigos del mapa. Hacer lo mismo que hace el juego con el bolsillo basta, y no ejecuta nada.
 - **Saber qué jefe ha caído mirando el final de cada combate:** habría que enganchar el combate. El juego ya lo deja apuntado en la partida.
+- **Copiar tablas ya hechas de otro proyecto:** son trabajo ajeno. Las nuestras salen de pret, que es público.
 - **Una lista de direcciones por versión:** la forma del bloque es la misma en todas, como ya decidió el ADR 0018.
 
 ## Consecuencias

@@ -1,7 +1,6 @@
 // Los jefes de Blanco y Negro y lo que el juego hace al vencerlos (ADR 0030 y 0053). Es dato del juego, idéntico en `IRAS` y en
-// `IRBS`: sale de sus guiones (`a/0/5/7`). Va en el orden de la historia, que es en el
-// que se dan. Los mapas de `awayFrom` son donde está el jefe, donde hay alguien que viene o se va con lo que cambia y donde
-// salta una escena que deja lista.
+// `IRBS`: sale de sus guiones (`a/0/5/7`). Va en el orden de la historia, que es en el que se dan. Los mapas de `awayFrom` son
+// donde está el jefe, donde hay alguien que viene o se va con lo que cambia y donde salta una escena que deja lista.
 //
 // No están (ADR 0053): Cheren y Bel en casa, que siguen aunque pierdas; la Liga, con N y Ghechis; lo de después de ella; y los
 // reclutas del Equipo Plasma, que cada uno gana los suyos.
