@@ -30,8 +30,10 @@ export interface PackedCore {
   name: string;
   version: string;
   source: string;
-  /** El archivo con su licencia. */
+  /** Su licencia, por su nombre: no todos llevan la misma (ADR 0080). */
   license: string;
+  /** El archivo con su texto. */
+  licenseFile: string;
 }
 
 export function notices(o: { version: string; repoUrl: string; cores: readonly PackedCore[] }): string {
@@ -42,7 +44,7 @@ export function notices(o: { version: string; repoUrl: string; cores: readonly P
     '',
     'Esta app incluye:',
     '',
-    ...o.cores.flatMap((c) => [`- ${c.name} ${c.version}, un núcleo de emulador. GNU GPL, versión 3 o posterior (${c.license}).`, `  ${c.source}`]),
+    ...o.cores.flatMap((c) => [`- ${c.name} ${c.version}, un núcleo de emulador. ${c.license} (${c.licenseFile}).`, `  ${c.source}`]),
     '- Koffi, de Niels Martignène. Licencia MIT (koffi-LICENSE.txt). https://koffi.dev/',
     '- React, de Meta. Licencia MIT (react-LICENSE.txt). https://react.dev/',
     '- Figtree, la letra de la ventana, de The Figtree Project Authors. Licencia SIL OFL 1.1 (figtree-LICENSE.txt). https://github.com/erikdkennedy/figtree',

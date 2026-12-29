@@ -59,14 +59,14 @@ const packed = [];
 for (const core of CORES) {
   await ensureCore({ dir: join(root, 'cores'), core });
   const names = Object.keys(core.files);
-  const [dll, license] = [names.find((f) => f.endsWith('.dll')), names.find((f) => f.endsWith('-LICENSE.txt'))];
+  const [dll, licenseFile] = [names.find((f) => f.endsWith('.dll')), names.find((f) => f.endsWith('-LICENSE.txt'))];
   cpSync(join(root, 'cores', dll), join(cores, dll));
-  packed.push({ name: core.name, version: core.version, source: core.source, dll, license });
+  packed.push({ name: core.name, version: core.version, source: core.source, license: core.license, dll, licenseFile });
 }
 const electron = packageDir('electron');
 for (const [name, from] of Object.entries({
   'ss-link-LICENSE.txt': join(root, 'LICENSE'),
-  ...Object.fromEntries(packed.map(({ license }) => [license, join(root, 'cores', license)])),
+  ...Object.fromEntries(packed.map(({ licenseFile }) => [licenseFile, join(root, 'cores', licenseFile)])),
   'koffi-LICENSE.txt': join(koffi, 'LICENSE.txt'),
   'squirrel-LICENSE.txt': join(here, 'assets', 'squirrel-LICENSE.txt'),
   'react-LICENSE.txt': join(packageDir('react'), 'LICENSE'),

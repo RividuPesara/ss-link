@@ -7,16 +7,19 @@ import { join } from 'node:path';
 const RELEASES = 'https://github.com/SamuelFriasNieto/ss-link/releases';
 const DS_TAG = 'core-1.4.0-sslink.1';
 const N3DS_TAG = 'core-azahar-2127.1.1-sslink.2';
+const GBA_TAG = 'core-mgba-0.11-0756cfb-sslink.1';
+const GPL = 'GNU GPL, versión 3 o posterior';
 
 /**
  * El de DS: el núcleo propio (ADR 0032), que publica `.github/workflows/core.yml` desde `tools/core/melonds`.
  * Para cambiarla: la release nueva, las huellas de su zip y de sus archivos, y probarla con una copia de una partida real.
- * `source` va tal cual en el aviso de licencias del instalador: si lleva cambios y dónde está su código.
+ * `license` y `source` van tal cual en el aviso de licencias del instalador: cuál es, si lleva cambios y dónde está su código.
  */
 export const CORE = {
   name: 'melonDS DS',
   tag: DS_TAG,
   version: '1.4.0-sslink.1',
+  license: GPL,
   url: `${RELEASES}/download/${DS_TAG}/melondsds_libretro-sslink-win64.zip`,
   zipSha256: '709e47a59505cb05d4a1bd1a1d9270c753bf7e86b9c55d243b8a7f02c8da9501',
   source:
@@ -40,6 +43,7 @@ export const CORE_3DS = {
   name: 'Azahar',
   tag: N3DS_TAG,
   version: '2127.1.1-sslink.2',
+  license: GPL,
   url: `${RELEASES}/download/${N3DS_TAG}/azahar_libretro-sslink-win64.zip`,
   zipSha256: 'f6e1dfe780abcf0d3c5841559350b5ee03a61793d2a6a4ddd539891f2d88555c',
   source:
@@ -51,8 +55,26 @@ export const CORE_3DS = {
   },
 };
 
+/** El de GBA (ADR 0080), que publica `core-mgba.yml` desde `tools/core/mgba`. */
+export const CORE_GBA = {
+  name: 'mGBA',
+  tag: GBA_TAG,
+  version: '0.11-0756cfb-sslink.1',
+  license: 'Mozilla Public License 2.0',
+  url: `${RELEASES}/download/${GBA_TAG}/mgba_libretro-sslink-win64.zip`,
+  zipSha256: '6bf796c5990ae402746de9eab0f3979165f2518bd2eed574fe4396c50368b3b3',
+  source:
+    'Sin cambios, compilado por ss-link (ADR 0080). Código: ' +
+    'https://github.com/libretro/mgba/tree/0756cfb071bf1031b60777cfa02efa360a015c32. Cómo se compila: ' +
+    `${RELEASES}/tag/${GBA_TAG} (FUENTES.txt, dentro del zip)`,
+  files: {
+    'mgba_libretro.dll': { from: 'mgba_libretro.dll', sha256: 'a2fae08b7935ef3f391767bded2bbfd7a5b5c5032fa10f3bffa7c54620ca2658' },
+    'mgba-LICENSE.txt': { from: 'mgba-LICENSE.txt', sha256: 'f7b6f65be605bdfcca7fb3e6dcf6237d9d70d711a37a092be7a352d839e12221' },
+  },
+};
+
 /** Todos: los que baja `pnpm fetch-core` y lleva el instalador. */
-export const CORES = [CORE, CORE_3DS];
+export const CORES = [CORE, CORE_3DS, CORE_GBA];
 
 /** El tar de Windows abre zips; el de Git Bash, que puede ir antes en el PATH, no. */
 export const TAR = process.platform === 'win32' ? join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'tar.exe') : 'tar';

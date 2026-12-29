@@ -56,7 +56,7 @@ Every bit helps: testing your version of the game, translating or coding. [`CONT
 ```bash
 npm i -g pnpm      # once, if you don't have pnpm
 pnpm install       # also installs the git pre-commit and pre-push hooks
-pnpm fetch-core    # downloads the emulator cores (melonDS DS and Azahar) to cores/ (pinned versions, ADR 0016). To build your own: tools/core/*/LEEME.md
+pnpm fetch-core    # downloads the emulator cores (melonDS DS, Azahar and mGBA) to cores/ (pinned versions, ADR 0016). To build your own: tools/core/*/LEEME.md
 pnpm lint && pnpm typecheck && pnpm test && pnpm build
 ```
 
@@ -101,4 +101,4 @@ These are written in Spanish; a browser or AI translation is enough to follow th
 
 ## License
 
-GPLv3 (so is the melonDS DS core).
+GPLv3. The emulator cores keep their own licenses: melonDS DS and Azahar are GPLv3, mGBA is MPL-2.0.

@@ -34,7 +34,7 @@ apps/<app>           → todo                 raíz de composición (apps/deskto
 
 ```bash
 pnpm install          # dependencias (instala también los ganchos pre-commit y pre-push de git)
-pnpm fetch-core       # descarga los núcleos (melonDS DS y Azahar) a cores/
+pnpm fetch-core       # descarga los núcleos (melonDS DS, Azahar y mGBA) a cores/
 pnpm lint             # ESLint + reglas de capas
 pnpm typecheck
 pnpm test
