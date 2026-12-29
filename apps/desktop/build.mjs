@@ -30,8 +30,12 @@ export async function buildApp({ outDir = join(here, 'dist'), product = null } =
   const posthogKey = (release && process.env.POSTHOG_KEY) || null;
   const common = {
     bundle: true,
-    sourcemap: !release,
-    minify: release,
+    // La publicada lleva los mapas (sin el código, que es público) para decir en qué archivo y línea ha fallado, y los nombres
+    // de las funciones: sin ellos, el mismo error parecería otro en cada versión (ADR 0079).
+    sourcemap: release ? 'external' : true,
+    sourcesContent: !release,
+    minifyWhitespace: release,
+    minifySyntax: release,
     logLevel: 'warning',
     absWorkingDir: here,
     define: { __PRODUCT__: JSON.stringify(product), __POSTHOG_KEY__: JSON.stringify(posthogKey), __DEV_VERSION__: JSON.stringify(release ? null : devVersion(describe())), ...(release && { 'process.env.NODE_ENV': '"production"' }) },

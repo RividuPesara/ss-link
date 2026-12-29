@@ -31,6 +31,7 @@ import {
 import { DUO_BATTLE } from '@ss-link/family-pokemon';
 import { createNetworkProxy } from '@ss-link/adapter-network-websocket';
 import { createUiBridge } from '@ss-link/adapter-ui-bridge-electron';
+import type { Problem } from '../failure';
 import { FrameMailbox } from './frame-mailbox';
 import { SoundSpeed } from './sound-speed';
 import { SpeedGovernor } from './speed-governor';
@@ -85,6 +86,8 @@ export interface EngineHostDeps {
   resolution?: () => { wanted: number; shown: number };
   /** Lo que lee el motor, para manejar el juego en las pruebas (`drive`). Sin esto, como en la versión publicada, esa orden no hace nada. */
   probe?: (session: Session) => unknown;
+  /** Algo va mal en este juego sin que haya un error: para las estadísticas (ADR 0079). */
+  problem?: (problem: Problem, details?: Record<string, string>) => void;
 }
 
 /**
@@ -283,6 +286,7 @@ export class EngineHost {
       this.slots = await this.stateTimes();
       if (this.stopped) return;
       if (saved && !emulator.writeSaveRam(saved)) {
+        this.deps.problem?.('save_rejected');
         return post({ t: 'error', message: this.t.saveRejected });
       }
       this.lastSaved = emulator.saveRam();
@@ -299,6 +303,7 @@ export class EngineHost {
       ports.set(UI_BRIDGE, createUiBridge(toWindow));
       ports.set(NETWORK, createNetworkProxy(toWindow)); // la sala la lleva la ventana (ADR 0013)
       this.session = startSession(id, plugins, ports, this.deps.locale);
+      for (const f of this.session.features) if (!f.available) this.deps.problem?.('feature_unavailable', { feature: f.id });
       const wideView = this.session.ctx.capabilities.get(WIDE_VIEW);
       this.wideView = isUnavailable(wideView) ? null : wideView;
       const saveRepair = this.session.ctx.capabilities.get(SAVE_REPAIR);
@@ -327,6 +332,7 @@ export class EngineHost {
       this.owed = 0;
       this.cancelLoop = (this.deps.schedule ?? everyTick)(() => this.step());
     } catch (err) {
+      console.error('No se pudo cargar el juego:', err);
       post({ t: 'error', message: this.t.loadFailed(this.why(err)) });
     }
   }
@@ -406,12 +412,14 @@ export class EngineHost {
       const fixed = original && this.saveRepair.repair(original);
       if (!fixed) {
         this.settling = false;
+        this.deps.problem?.('save_not_repaired');
         return failed(this.t.repair.unknown);
       }
       await this.deps.storage.put(`${this.key}.reparada.bak`, original);
       await this.deps.storage.put(this.key, fixed);
     } catch (err) {
       this.settling = false;
+      console.error('No se pudo escribir la partida reparada:', err);
       return failed(this.t.repair.failed(this.why(err)));
     }
     this.key = ''; // sin clave no se guarda nada
@@ -436,6 +444,7 @@ export class EngineHost {
     try {
       await this.deps.storage.put(this.stateKey(slot), packState({ rom: this.romSha1, core: this.deps.coreVersion ?? '' }, data));
     } catch (err) {
+      console.error('No se pudo guardar un estado:', err);
       return this.stateDone(false, this.t.states.saveFailed(slot, this.why(err)));
     }
     this.slots[slot - 1] = Date.now();
@@ -448,6 +457,7 @@ export class EngineHost {
     try {
       file = await this.deps.storage.get(this.stateKey(slot));
     } catch (err) {
+      console.error('No se pudo leer un estado:', err);
       return this.stateDone(false, this.t.states.readFailed(slot, this.why(err)));
     }
     if (!file) return this.stateDone(false, this.t.states.empty(slot));
@@ -461,6 +471,7 @@ export class EngineHost {
       const leaving = this.inDuoBattle();
       if (!this.restore(state.data)) {
         this.deps.emulator.loadState(before); // por si el emulador se quedó a medias
+        this.deps.problem?.('state_rejected');
         return this.stateDone(false, this.t.states.loadRejected(slot));
       }
       this.undo = leaving ? null : before;
@@ -640,7 +651,10 @@ export class EngineHost {
     this.reportSpeed(t);
     if (t - this.savedAt >= SAVE_EVERY_MS) {
       this.savedAt = t;
-      this.flushSave().catch((err) => this.deps.post({ t: 'error', message: this.t.saveFailed(this.why(err)), saving: true }));
+      this.flushSave().catch((err) => {
+        console.error('No se pudo guardar la partida:', err);
+        this.deps.post({ t: 'error', message: this.t.saveFailed(this.why(err)), saving: true });
+      });
     }
     if (imageDue && this.sendFrame(t) && refreshAt !== null) this.imageAt = refreshAt;
     if (n > 0) this.measure(n, t);
@@ -665,6 +679,7 @@ export class EngineHost {
     const stuck = this.saveRepair?.stuck() ?? false;
     if (stuck === this.stuck) return;
     this.stuck = stuck;
+    if (stuck) this.deps.problem?.('save_stuck');
     this.deps.post({ t: 'stuck', about: stuck ? this.saveRepair!.about : null });
   }
 
@@ -774,6 +789,7 @@ export class EngineHost {
       try {
         await this.flushSave();
       } catch (err) {
+        console.error('No se pudo guardar la partida al cerrar:', err);
         const reason = this.t.saveFailed(this.why(err));
         if (changing) throw Error(reason, { cause: err });
         this.deps.post({ t: 'error', message: reason });

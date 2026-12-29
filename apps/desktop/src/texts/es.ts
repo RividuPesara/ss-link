@@ -321,7 +321,7 @@ export const es = {
     copyFailed: 'No se ha podido copiar',
     report: 'Avisar de un fallo en Discord',
     usage:
-      'Cada vez que abres un juego, ss-link envía un aviso anónimo para saber cuánta gente juega: qué juego es, la versión de la app y si es el primero del día. No lleva tu nombre, tu IP no se guarda y no incluye nada de tu ROM ni de tu partida.',
+      'ss-link envía avisos anónimos para saber cuánta gente juega y qué falla. Al abrir un juego: cuál es, la versión de la app y si es el primero del día. Si algo va mal: el error y en qué parte de la app, o qué no funciona, con el juego y la versión. No llevan tu nombre, tu IP no se guarda, y no incluyen tus archivos, tu ROM ni tu partida.',
     version: 'Versión de la app',
     unknown: 'Desconocida',
     game: 'Juego',

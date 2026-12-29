@@ -29,6 +29,8 @@ export interface LibraryStore {
   stateAndBackupNames(): string[];
   /** Índice elegido o -1 al cancelar. */
   ask(message: string, choices: string[], defaultId?: number): Promise<number>;
+  /** El jugador ha elegido un archivo que no se puede jugar: no se ha podido leer, o no es de un juego con motor. Solo para las estadísticas. */
+  rejected?(why: 'unreadable_rom' | 'unsupported_rom', path: string): void;
 }
 
 const key = (name: string) => (process.platform === 'win32' ? name.replaceAll('/', '\\').toLowerCase() : name);
@@ -90,8 +92,14 @@ export class RomLibrary {
   }
 
   async preview(path: string) {
-    const rom = await this.store.inspect(path);
-    if (!rom.game) throw Error(this.t.unsupported);
+    const rom = await this.store.inspect(path).catch((err: unknown) => {
+      this.store.rejected?.('unreadable_rom', path);
+      throw err;
+    });
+    if (!rom.game) {
+      this.store.rejected?.('unsupported_rom', path);
+      throw Error(this.t.unsupported);
+    }
     return rom;
   }
 

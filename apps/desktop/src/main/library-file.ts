@@ -52,12 +52,13 @@ function list(dir: string): string[] {
   }
 }
 
-export function desktopLibrary(root: string, ask: LibraryStore['ask'], locale: () => Locale): RomLibrary {
+export function desktopLibrary(root: string, ask: LibraryStore['ask'], locale: () => Locale, rejected?: LibraryStore['rejected']): RomLibrary {
   const t = () => texts[locale()].library;
   const file = join(root, 'rom-library.json');
   const saves = join(root, 'saves');
   return new RomLibrary({
     ask,
+    rejected,
     exists: existsSync,
     read() {
       try {

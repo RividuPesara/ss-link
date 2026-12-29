@@ -2,7 +2,8 @@
 import { app, autoUpdater, BrowserWindow, dialog, ipcMain, nativeImage, MessageChannelMain, screen, shell, utilityProcess } from 'electron';
 import { execFile } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, extname, join, resolve } from 'node:path';
+import { userInfo } from 'node:os';
 import { promisify } from 'node:util';
 import type { Locale } from '@ss-link/core';
 import rooms from '../../rooms.json';
@@ -12,10 +13,12 @@ import { Closing } from './closing';
 import { Language } from './language';
 import { devOptions, half, pressMs } from './dev-options';
 import { DISCORD_URL } from './links';
+import { crash, isFailure, toFailure, watchConsole, type Problem } from '../failure';
 import { plugins, romExtensions } from '../plugins';
 import { desktopLibrary } from './library-file';
 import { LibrarySession } from './rom-library';
 import { RomAccess } from './rom-access';
+import { Reports } from './reports';
 import { pickRoomsUrl } from './rooms-url';
 import type { EngineConfig } from '../engine/process';
 import { RESOLUTIONS } from '../engine/protocol';
@@ -44,6 +47,33 @@ const arg = (name: string) => option(process.argv, name);
 const dev = devOptions(process.argv, { release });
 if (!release && arg('speed') !== undefined && dev.speed === null) console.error(`--speed=${arg('speed')} no es una velocidad de la app: se ignora`);
 if (!release && arg('resolution') !== undefined && dev.resolution === null) console.error(`--resolution=${arg('resolution')} no es una resolución de la app: se ignora`);
+
+const windowsUser = () => {
+  try {
+    return userInfo().username;
+  } catch {
+    return '';
+  }
+};
+
+/** Los errores de los tres procesos (ADR 0079). */
+const reports = new Reports({
+  key: __POSTHOG_KEY__,
+  version: app.getVersion(),
+  send: fetch,
+  user: windowsUser(),
+  readMap: (name) => {
+    const file = join(__dirname, `${name}.map`);
+    return existsSync(file) ? readFileSync(file, 'utf8') : null;
+  },
+});
+watchConsole(console, (f) => reports.failure('main', f));
+// El «monitor» solo mira: Electron sigue enseñando su aviso.
+process.on('uncaughtExceptionMonitor', (err) => reports.failure('main', toFailure(['Error sin capturar en el proceso principal:', err])));
+process.on('unhandledRejection', (err) => console.error('Rechazo sin capturar en el proceso principal:', err));
+app.on('child-process-gone', (_e, { type, reason, exitCode }) => {
+  if (type === 'GPU' && reason !== 'clean-exit') reports.failure('gpu', crash('GpuCrash', exitCode, reason));
+});
 
 const configPath = () => join(app.getPath('userData'), 'config.json');
 
@@ -117,11 +147,26 @@ function run(): void {
   ipcMain.on('language', (e) => void (e.returnValue = language.state));
   ipcMain.handle('set-language', (_, choice: unknown) => language.choose(choice));
 
+  ipcMain.on('failure', (_, f: unknown) => isFailure(f) && reports.failure('window', f));
+  win.webContents.on('render-process-gone', (_, { reason, exitCode }) => {
+    if (reason !== 'clean-exit') reports.failure('window', crash('WindowCrash', exitCode, reason));
+  });
+
   /** La que pide la ventana con cada juego: vale para el proceso que arranca con él (ADR 0070). */
   let resolution = 1;
   const supervisor = new EngineSupervisor(
-    () => utilityProcess.fork(join(__dirname, 'engine.js'), [], { serviceName: 'ss-link-motor' }) as unknown as ChildLike,
-    (e) => win.webContents.send('engine-crashed', e.code),
+    () => {
+      const child = utilityProcess.fork(join(__dirname, 'engine.js'), [], { serviceName: 'ss-link-motor' });
+      child.on('message', (m: { t?: string; failure?: unknown; problem?: Problem; details?: Record<string, string> }) => {
+        if (m.t === 'failure' && isFailure(m.failure)) reports.failure('engine', m.failure);
+        else if (m.t === 'problem' && m.problem) reports.problem(m.problem, m.details);
+      });
+      return child as unknown as ChildLike;
+    },
+    (e) => {
+      reports.failure('engine', crash('EngineCrash', e.code));
+      win.webContents.send('engine-crashed', e.code);
+    },
     (child) => {
       const { port1, port2 } = new MessageChannelMain();
       child.postMessage(engineConfig(resolution, language.locale));
@@ -145,7 +190,7 @@ function run(): void {
       noLink: true,
     });
     return response === cancelId ? -1 : response;
-  }, locale);
+  }, locale, (why, path) => reports.problem(why, { file_type: romExtensions(plugins).find((e) => `.${e}` === extname(path).toLowerCase()) ?? 'other' }));
   const session = new LibrarySession(library, readConfig().lastRom);
   const choose = async (last?: string) => {
     const res = await dialog.showOpenDialog(win, {
@@ -171,7 +216,9 @@ function run(): void {
     load: async (romPath) => {
       const cli = romPath === autoload;
       autoload = undefined;
-      const { id, save, sha1, game } = await session.load(resolve(romPath), cli);
+      const { id, save, sha1, game, verified } = await session.load(resolve(romPath), cli);
+      reports.game = game ?? 'unknown';
+      if (game && !verified) reports.problem('unverified_version');
       await supervisor.load(romPath, { save, sha1 });
       void usage.started(game); // sin esperar: el juego arranca igual
       return id;

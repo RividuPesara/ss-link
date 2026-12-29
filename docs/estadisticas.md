@@ -6,6 +6,8 @@ Están en [PostHog](https://eu.posthog.com) (ADR 0079), con el plan gratuito: un
 | --- | --- | --- |
 | `rooms_status` | El servidor de salas, cada 5 minutos (`apps/rooms-server/src/stats.ts`) | `players` y `rooms`: gente y salas en ese momento. `plan_used`: % del cupo gratuito gastado hoy. `requests`: las peticiones que son |
 | `game_started` | La app publicada, al iniciar un juego (`apps/desktop/src/main/usage.ts`) | `game`: el id del juego (`soul-silver`, `platinum`…) o `unknown`. `app_version`. `first_today`: si es el primero del día (UTC) en ese equipo |
+| `$exception` | La app publicada, cuando algo falla (`apps/desktop/src/main/reports.ts`) | El error, limpio, con archivo y línea. `process`: `main`, `engine`, `window` o `gpu`. `game` y `app_version` |
+| `game_problem` | La app publicada, cuando algo va mal sin que haya un error | `problem` (abajo), `game`, `app_version` y, según el caso, `feature` o `file_type` |
 | `installer_downloads` | GitHub Actions, cada madrugada y con la fecha del día anterior (`tools/stats/downloads.mjs`), uno por versión | `version`, `downloads`: el total desde que salió |
 
 ## Ponerlo en marcha (lo hace el usuario, una vez)
@@ -27,6 +29,27 @@ Están en [PostHog](https://eu.posthog.com) (ADR 0079), con el plan gratuito: un
 
 En unos minutos salen los primeros `rooms_status` en *Activity*. Si no llegan, o les falta `plan_used`, el motivo está en los registros del Worker (`pnpm dlx wrangler@4 tail`). La primera vez, compara `requests` con lo que diga Cloudflare en *Durable Objects*, contando los mensajes de WebSocket como uno de cada 20.
 
+## Los errores
+
+Salen en *Error tracking*, agrupados: cada uno es un *issue* con su mensaje, dónde ha pasado y cuántas veces. Hay 100.000 al mes gratis, aparte de los eventos. Cada apertura de la app envía cada error una sola vez, así que el número dice **en cuántas aperturas ha salido**. Lo que PostHog llama usuarios (*users*) no son personas: cada envío lleva un identificador nuevo.
+
+- **Aviso de un error nuevo en Discord:** en la configuración de *Error tracking*, *Alerting → New notification*, elige que se cree un *issue* y pega la dirección de un webhook del canal (en Discord, *Ajustes del canal → Integraciones → Webhooks*). Que sea un canal privado.
+- **Al arreglar uno**, márcalo como resuelto. Mira `app_version` antes de buscarlo: puede ser de una versión vieja.
+- `EngineCrash`, `WindowCrash` y `GpuCrash` son procesos que se han caído, con el código de Windows. `0xC0000005` es un acceso a memoria inválido: suele ser del núcleo del emulador o de los controladores gráficos.
+
+`game_problem` dice en `problem` qué ha pasado, una vez por juego en cada apertura:
+
+| `problem` | Qué es |
+| --- | --- |
+| `unsupported_rom` | Ha elegido un juego que no tenemos (`file_type`: el tipo de archivo). No dice cuál |
+| `unreadable_rom` | Ha elegido un archivo que no se puede leer como ROM |
+| `unverified_version` | Juega a una versión de un juego que no hemos comprobado |
+| `feature_unavailable` | Una función (`feature`) no está en ese juego. Algunas es normal que no estén: interesa si aparece una nueva |
+| `save_stuck` | El juego se ha quedado atascado al cargar la partida (ADR 0077) |
+| `save_not_repaired` | Y no se ha sabido reparar |
+| `save_rejected` | El emulador no acepta la partida guardada |
+| `state_rejected` | El emulador no acepta un estado de guardado |
+
 ## Las gráficas
 
 En *Product analytics → New insight*, tipo *Trends*:
@@ -35,6 +58,8 @@ En *Product analytics → New insight*, tipo *Trends*:
 - **Cupo gastado:** `rooms_status`, el máximo de `plan_used`, por día. Si se acerca a 80, toca el plan de pago de Cloudflare (desde 5 $ al mes), que no tiene tope diario.
 - **Gente que juega cada día:** `game_started` con el filtro `first_today = true`, *Total count*, por día. Son equipos, no personas, y no se sabe cuántos vuelven.
 - **Los juegos más jugados:** `game_started`, *Total count*, con *Breakdown* por `game`. Cuenta cada vez que se abre un juego, también si no llega a arrancar o si la app lo reabre para reparar una partida.
+
+- **Qué va mal:** `game_problem`, *Total count*, con *Breakdown* por `problem`, y otra igual filtrada por `feature_unavailable` con *Breakdown* por `feature` y `game`.
 
 Las **descargas de cada día** son una resta, así que van en un *insight* de tipo *SQL*. El primer día no sale, porque no hay con qué comparar:
 

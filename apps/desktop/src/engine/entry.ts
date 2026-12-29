@@ -3,6 +3,7 @@ import { openEmulator, separateCoreThreads } from '@ss-link/adapter-libretro-des
 import { FsStorage } from '@ss-link/adapter-storage-fs';
 import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
+import { toFailure, watchConsole, type Failure } from '../failure';
 import { plugins } from '../plugins';
 import { consoleFor } from './console-for';
 import { EngineHost } from './host';
@@ -12,6 +13,11 @@ import { runEngineProcess, type ParentLike } from './process';
 
 /** Null en desarrollo. Lo pone build.mjs al compilar. */
 declare const __PRODUCT__: object | null;
+
+// Los errores y lo que va mal en el juego los envía el proceso principal (ADR 0079).
+const report = (failure: Failure) => process.parentPort.postMessage({ t: 'failure', failure });
+watchConsole(console, report);
+process.on('uncaughtExceptionMonitor', (err) => report(toFailure(['Error sin capturar en el motor:', err])));
 
 separateCoreThreads(); // antes de cargar el núcleo, que crea el hilo que dibuja
 
@@ -29,6 +35,7 @@ runEngineProcess(process.parentPort as unknown as ParentLike, (config, post, rom
     readRom: async (path) => new Uint8Array(await readFile(path)),
     romFile,
     locale: config.locale,
+    problem: (problem, details) => process.parentPort.postMessage({ t: 'problem', problem, details }),
     probe: __PRODUCT__ === null ? readGame : undefined,
   });
 });

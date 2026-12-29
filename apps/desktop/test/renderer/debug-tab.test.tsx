@@ -91,8 +91,8 @@ describe('pestaña Diagnóstico', () => {
 });
 
 test.each([
-  ['es', /qué juego es, la versión de la app y si es el primero del día/],
-  ['en', /which game it is, the app version and whether it's the first one that day/],
+  ['es', /cuál es, la versión de la app y si es el primero del día\. Si algo va mal: el error/],
+  ['en', /which one it is, the app version and whether it's the first one that day\. If something goes wrong: the error/],
 ] as const)('cuenta qué envía la app (%s)', (locale, text) => {
   render(<DebugTab onReport={() => {}} locale={locale} info={[]} />);
   expect(screen.getByText(text)).toBeTruthy();

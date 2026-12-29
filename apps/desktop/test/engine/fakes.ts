@@ -139,6 +139,8 @@ export function setup(opts: { rom?: Uint8Array; features?: FeaturePlugin[]; syst
   const emulator = new FakeEmulator();
   const storage = new FakeStorage();
   const posted: FromEngine[] = [];
+  /** Lo que ha contado para las estadísticas. */
+  const problems: unknown[][] = [];
   /** Las veces que se ha leído la ROM entera. */
   let wholeReads = 0;
   let now = 0;
@@ -154,6 +156,7 @@ export function setup(opts: { rom?: Uint8Array; features?: FeaturePlugin[]; syst
     resolution: opts.resolution,
     locale: opts.locale ?? 'es',
     probe: opts.probe,
+    problem: (...args) => void problems.push(args),
     now: () => now,
     schedule: () => (scheduled++, () => {}), // el bucle se mueve a mano con step()
   });
@@ -163,6 +166,7 @@ export function setup(opts: { rom?: Uint8Array; features?: FeaturePlugin[]; syst
     emulator,
     storage,
     posted,
+    problems,
     advance,
     scheduled: () => scheduled,
     wholeReads: () => wholeReads,

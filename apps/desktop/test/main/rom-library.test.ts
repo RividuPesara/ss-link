@@ -222,3 +222,15 @@ test('pregunta en el idioma de la app, con la fecha también', async () => {
   expect(en.questions[0]).toEqual([expect.stringMatching(/^Use Juego\.sav/), 'New save']);
   await expect(en.lib.locate('x', a)).rejects.toThrow('Only a missing ROM can be located');
 });
+
+test.each([
+  ['un juego sin motor', async (path: string) => ({ path, sha1: 'a'.repeat(40), game: null, version: null }), 'unsupported_rom'],
+  ['un archivo que no se puede leer', () => Promise.reject(new Error('cabecera rota')), 'unreadable_rom'],
+] as const)('elegir %s se cuenta para las estadísticas, y sigue fallando', async (_name, inspect, why) => {
+  const s = setup();
+  await s.start();
+  const rejected: string[][] = [];
+  const lib = new RomLibrary({ ...s.store, inspect, rejected: (...args) => void rejected.push(args) }, () => 'es');
+  await expect(lib.preview(a)).rejects.toThrow();
+  expect(rejected).toEqual([[why, a]]);
+});
