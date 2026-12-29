@@ -49,8 +49,7 @@
         "tools/sprites",
         "tools/states",
         "tools/stats",
-        "tools/story",
-        "videos"
+        "tools/story"
       ]
     }
   }
