@@ -52,6 +52,15 @@ describe('useGameNames', () => {
     expect(result.current.item(137, 5)).toBe('ROM 137');
   });
 
+  test('acepta los nombres de una ROM de cada generación', () => {
+    const { ch, answer } = channel();
+    const { result } = renderHook(() => useGameNames(ch as never));
+    for (const generation of [3, 4, 5, 6] as const) {
+      answer({ t: 'names', moves: null, abilities: null, items: ['', `ROM ${generation}`], generation });
+      expect(result.current.item(1)).toBe(`ROM ${generation}`);
+    }
+  });
+
   test('el eco de su petición y los mensajes mal formados no borran lo bueno', () => {
     const { ch, answer } = channel();
     const { result } = renderHook(() => useGameNames(ch as never));
