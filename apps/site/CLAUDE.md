@@ -6,7 +6,7 @@ La web pública (capa `app`, ADR 0069): una sola página estática, en inglés y
 
 `src/index.html`, `src/es/index.html` y `src/style.css` son la página, y se publican sin tocar. **Tiene que bastar sin programa**: textos, una foto por escena con su descripción y la descarga. Lo nuevo se escribe ahí primero, y `live/` lo mueve después.
 
-**Son dos páginas iguales, una por idioma:** la portada, en inglés, y `es/`. Lo que cambies en una, cámbialo en la otra: un test compara sus etiquetas. Lo que solo hace falta en una lleva `data-only` (hoy, en la inglesa, los avisos de que la app y los clips están en español: se quitan cuando dejen de ser verdad). Los términos del juego llevan su nombre oficial en cada idioma, y lo que imita a la app, las palabras de sus `texts/`. Lo poco que dicen los programas está en `src/texts.ts`. Lo compartido se pide desde `es/` con `../`.
+**Son dos páginas iguales, una por idioma:** la portada, en inglés, y `es/`. Lo que cambies en una, cámbialo en la otra: un test compara sus etiquetas. Lo que solo hace falta en una lleva `data-only` (hoy, en la inglesa, la pregunta de si la app está en inglés y el aviso de que los clips están en español, que se quita cuando deje de ser verdad). Los términos del juego llevan su nombre oficial en cada idioma, y lo que imita a la app, las palabras de sus `texts/`. Lo poco que dicen los programas está en `src/texts.ts`. Lo compartido se pide desde `es/` con `../`.
 
 El estado va en `<html>`, y `style.css` se guía por él:
 

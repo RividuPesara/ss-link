@@ -148,7 +148,7 @@ describe.each(LANGS)('la página en «%s»', (lang) => {
       const template = new URL(form).searchParams.get('template');
       expect(form).toBe(`${REPO}/issues/new?template=${template}`);
       expect(existsSync(`../../.github/ISSUE_TEMPLATE/${template}`), form).toBe(true);
-      expect(translate).toBe(`${REPO}/issues/354`);
+      expect(translate).toBe(`${REPO}/blob/main/CONTRIBUTING.md`);
       expect(new URL(code).searchParams.get('q')).toBe('is:open label:"good first issue"');
     });
 
@@ -322,9 +322,10 @@ describe('las dos páginas son la misma', () => {
     expect(words.replaceAll('Pokémon', '')).not.toMatch(/[áéíóúñ¿¡«»]|\b(el|los|las|una|con|para|partida|juego|tu|que)\b/i);
   });
 
-  test('la inglesa avisa, junto a la descarga y en las preguntas, de que la app está en español, y también los clips', () => {
-    expect(text(en.querySelector('.intro small'))).toContain('The app is only in Spanish for now.');
-    expect(Array.from(en.querySelectorAll('.faq summary'), text)).toContain('Is the app in English?');
+  test('la inglesa dice en las preguntas que la app está en inglés, y avisa de que los clips están en español', () => {
+    const question = Array.from(en.querySelectorAll('.faq details')).find((d) => text(d.querySelector('summary')) === 'Is the app in English?');
+    expect(text(question!.querySelector('p'))).toMatch(/^Yes, in English and Spanish\./);
+    expect(text(en.body)).not.toMatch(/only (in|speaks) Spanish/);
     expect(text(en.querySelector('.hint'))).toContain('recorded with the games in Spanish');
     expect(es.querySelector('[data-only]')).toBeNull();
   });
