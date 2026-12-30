@@ -20,8 +20,18 @@ import { checkWild } from './wild';
 
 /** Los mapas del camino, por su grupo y su número. */
 const MAP = {
-  town: 0x0009, oldale: 0x000a, route101: 0x0010, route102: 0x0011, route103: 0x0012,
-  brendan: 0x0100, brendanRoom: 0x0101, may: 0x0102, mayRoom: 0x0103, lab: 0x0104, center: 0x0202, truck: 0x1928,
+  town: 0x0009,
+  oldale: 0x000a,
+  route101: 0x0010,
+  route102: 0x0011,
+  route103: 0x0012,
+  brendan: 0x0100,
+  brendanRoom: 0x0101,
+  may: 0x0102,
+  mayRoom: 0x0103,
+  lab: 0x0104,
+  center: 0x0202,
+  truck: 0x1928,
 };
 const CLOCK = { x: 5, y: 1 };
 const BAG = { x: 7, y: 14 };
@@ -49,7 +59,10 @@ async function main() {
   const { emu, rom, match, capability, image, shot } = await openGame(romPath, outDir);
   if (match.level !== 'exact') throw new Error('No es una versión conocida de Pokémon Esmeralda');
   // Con la huella exacta, `identifyRom` no lo pregunta.
-  check('el programa no nombra las direcciones donde dicen los datos (usedAt)', (await plugins.engines.find((e) => e.id === match.engineId)?.confirm?.(match, rom)) === true);
+  check(
+    'el programa no nombra las direcciones donde dicen los datos (usedAt)',
+    (await plugins.engines.find((e) => e.id === match.engineId)?.confirm?.(match, rom)) === true,
+  );
   console.log(`${match.label} (${match.level})`);
   const [party, position, dex] = [capability(PARTY), capability(POSITION), capability(POKEDEX)];
   const [text, sprites] = [capability(GAME_TEXT), capability(SPRITES)];
@@ -69,7 +82,10 @@ async function main() {
     // Un bloque leído a medias daría la posición de hace un rato: un mapa que dura un suspiro, o un salto dentro del mismo.
     const moved = last && last.mapId === now.mapId ? Math.abs(now.x - last.x) + Math.abs(now.y - last.y) : 0;
     const left = last && last.mapId !== now.mapId ? read.total - last.since : Infinity;
-    check(`la posición salta de ${JSON.stringify(last)} a ${JSON.stringify(now)}`, moved <= 2 && left >= SHORTEST_STAY && Object.values(MAP).includes(now.mapId));
+    check(
+      `la posición salta de ${JSON.stringify(last)} a ${JSON.stringify(now)}`,
+      moved <= 2 && left >= SHORTEST_STAY && Object.values(MAP).includes(now.mapId),
+    );
     last = { ...now, since: last?.mapId === now.mapId ? last.since : read.total };
   });
 
@@ -85,7 +101,9 @@ async function main() {
     check(`vistos: ${[...seen].join(', ')}`, seen.has(STARTER));
     writeFileSync(join(outDir, `${name}.sav`), player.save());
     shot(name);
-    console.log(`${name}: mapa ${at.mapId} (${places.get(at.mapId)}) · X ${at.x} · Y ${at.y} | ${describe(mons[0], names)} | vistos: ${[...seen].map((n) => speciesName(n)).join(', ')}`);
+    console.log(
+      `${name}: mapa ${at.mapId} (${places.get(at.mapId)}) · X ${at.x} · Y ${at.y} | ${describe(mons[0], names)} | vistos: ${[...seen].map((n) => speciesName(n)).join(', ')}`,
+    );
   };
 
   try {
