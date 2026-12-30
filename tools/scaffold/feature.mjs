@@ -66,7 +66,10 @@ function register(root, id) {
   const pluginsPath = join(root, 'apps/desktop/src/plugins.ts');
   let plugins = readFileSync(pluginsPath, 'utf8');
   plugins = plugins.replace(/((?:^import .*\n)+)/m, `$1import { ${logic} } from '@ss-link/feature-${id}/logic';\n`);
-  plugins = plugins.replace(/features: \[([^\]]*)\]/, (_m, list) => `features: [${list.trim() ? `${list.trim()}, ` : ''}${logic}]`);
+  plugins = plugins.replace(/features: \[([^\]]*)\]/, (_m, list) => {
+    const others = list.trim().replace(/,$/, '');
+    return `features: [${others ? `${others}, ` : ''}${logic}]`;
+  });
   writeFileSync(pluginsPath, plugins);
 
   const featuresPath = join(root, 'apps/desktop/src/renderer/features.ts');
