@@ -49,6 +49,22 @@ describe('scaffoldFeature', () => {
     expect(list.split(',').map((name) => name.trim())).toEqual(['unoLogic', 'dosLogic', 'contadorLogic']);
   });
 
+  test.each([
+    ['vacía en una línea', '{};', ['contador']],
+    ['vacía en dos líneas', '{\n};', ['contador']],
+    ['con otra dentro', "{\n  'otra': Otra as FeatureUi,\n};", ['otra', 'contador']],
+  ])('registra la interfaz en `features` y no en otra lista: %s', (_name, before, ids) => {
+    const root = miniRepo();
+    const path = join(root, 'apps/desktop/src/renderer/features.ts');
+    const declaration = /(export const features: Record<string, FeatureUi> = )(\{[^}]*\};)/;
+    writeFileSync(path, readFileSync(path, 'utf8').replace(declaration, (_m, start) => start + before));
+    scaffoldFeature(root, 'contador', { desktop: false });
+    const text = readFileSync(path, 'utf8');
+    const entries = text.match(declaration)?.[2] ?? '';
+    expect(Array.from(entries.matchAll(/'([^']+)': \w+ as FeatureUi,/g), (m) => m[1])).toEqual(ids);
+    expect(text.match(/'contador': Contador/g)).toHaveLength(1);
+  });
+
   // La app solo pinta las interfaces que tienen sitio en la columna (apps/desktop/src/renderer/features.ts).
   test('pone la interfaz nueva en la columna, justo antes de la sala', () => {
     const root = miniRepo();

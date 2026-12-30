@@ -75,7 +75,7 @@ function register(root, id) {
   const featuresPath = join(root, 'apps/desktop/src/renderer/features.ts');
   let features = readFileSync(featuresPath, 'utf8');
   features = features.replace(/((?:^import .*\n)+)/m, `$1import { ${Name} } from '@ss-link/feature-${id}/ui';\n`);
-  features = features.replace(/(export const features: Record<string, FeatureUi> = \{[\s\S]*?)(\n\};)/, `$1\n  '${id}': ${Name} as FeatureUi,$2`);
+  features = features.replace(/(export const features: Record<string, FeatureUi> = \{[^}]*?)\n?(\};)/, `$1\n  '${id}': ${Name} as FeatureUi,\n$2`);
   // Sin sitio en la columna, la app no la pinta: va justo antes de la sala, y se mueve cambiando COLUMN, IN_HERE o IN_ROOM.
   features = features.replace(COLUMN_LIST, `$1'${id}', $2`);
   writeFileSync(featuresPath, features);
