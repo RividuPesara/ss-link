@@ -174,6 +174,9 @@ describe('las pruebas que tocan', () => {
     expect(tests(gen4 + 'testing/rematch-test.ts')).toEqual(got);
     for (const file of ['rematch/script.ts', 'games/bw/rematch.ts', 'testing/rematch-test.ts'])
       expect(tests(gen5 + file)).toEqual(['IRBS:revancha', 'IRBS:revancha-mas']);
+    const xy = ['EK2A', 'EKJA'].flatMap((code) => [`${code}:revancha-xy`, `${code}:revancha-mas-xy`]);
+    for (const file of ['packages/engines/pokemon-gen6/src/rematch/program.ts', 'tools/rematch/xy.ts']) expect(tests(file), file).toEqual(xy);
+    expect(tests('tools/rematch/cli.ts')).toEqual(expect.arrayContaining(['IPGS:revancha', 'IRBS:revancha', 'EK2A:revancha-xy', 'EKJA:revancha-xy']));
   });
 
   test('los textos de la 5.ª, que también usa la 6.ª, en las dos', () => {

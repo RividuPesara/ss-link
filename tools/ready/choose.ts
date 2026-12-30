@@ -91,6 +91,16 @@ const RULES: Rule[] = [
     ],
   },
 
+  {
+    files: /^(tools\/rematch\/xy|packages\/engines\/pokemon-gen6\/src\/rematch\/.*)\./,
+    tests: [...on(Y, 'revancha-xy', 'revancha-mas-xy'), ...on(X, 'revancha-xy', 'revancha-mas-xy')],
+    look: LOOK.leaders,
+  },
+  {
+    files: /^tools\/n3ds\/travel\./,
+    tests: [...on(Y, 'pareja-historia-xy', 'revancha-mas-xy'), ...on(X, 'pareja-historia-xy', 'revancha-mas-xy')],
+    look: LOOK.scenes,
+  },
   { files: /^tools\/story\/xy-scenes\./, look: LOOK.scenes },
   { files: /^(tools\/story\/xy|packages\/engines\/pokemon-gen6\/src\/story\/.*)\./, tests: [...on(Y, 'story-xy'), ...on(X, 'story-xy')], look: LOOK.scenes },
   { files: /^packages\/engines\/pokemon-gen6\/src\/save-file\./, tests: [...on(Y, 'n3ds', 'story-xy'), ...on(X, 'n3ds', 'story-xy')] },
@@ -100,7 +110,7 @@ const RULES: Rule[] = [
   { files: /^tools\/battle\//, tests: on(HG, 'battle') },
   { files: /^tools\/names\//, tests: on(HG, 'names') },
   { files: /^tools\/overworld\//, tests: [...on(HG, 'overworld'), ...on(Y, 'overworld-xy')] },
-  { files: /^tools\/rematch\//, tests: [...on(HG, 'revancha', 'revancha-mas'), ...on(BW, 'revancha')] },
+  { files: /^tools\/rematch\//, tests: [...on(HG, 'revancha', 'revancha-mas'), ...on(BW, 'revancha'), ...on(Y, 'revancha-xy'), ...on(X, 'revancha-xy')] },
   { files: /^tools\/sprites\//, tests: [...on(HG, 'sprites'), ...on(Y, 'n3ds'), ...EMERALD_ENGINE] },
   { files: /^tools\/n3ds\//, tests: on(Y, 'n3ds') },
   { files: /^tools\/states\//, tests: on(HG, 'states') },

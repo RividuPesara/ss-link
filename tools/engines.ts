@@ -22,6 +22,8 @@ export {
 export {
   allowMegaXY,
   bossesXY,
+  bringXY,
+  lendXY,
   brokenStreet,
   challengeXY,
   compareSaves,
@@ -34,6 +36,7 @@ export {
   type Moment,
   onlyHordesXY,
   progressXY,
+  rematchXY,
   savedOnStreet,
   type SaveChange,
   scenesXY,
