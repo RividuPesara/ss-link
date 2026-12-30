@@ -57,7 +57,7 @@ Every bit helps: testing your version of the game, translating or coding. [`CONT
 npm i -g pnpm      # once, if you don't have pnpm
 pnpm install       # also installs the git pre-commit and pre-push hooks
 pnpm fetch-core    # downloads the emulator cores (melonDS DS, Azahar and mGBA) to cores/ (pinned versions, ADR 0016). To build your own: tools/core/*/LEEME.md
-pnpm lint && pnpm typecheck && pnpm test && pnpm build
+pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm build
 ```
 
 To open the app: `pnpm --filter @ss-link/desktop start`. To test it without clicking, or with two players on the same PC, see [`docs/probar-la-app.md`](docs/probar-la-app.md) (in Spanish).
