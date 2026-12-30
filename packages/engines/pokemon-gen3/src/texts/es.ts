@@ -15,6 +15,7 @@ export interface Texts {
   readingItems: string;
   noItems: string;
   notYet: string;
+  unknownProgram: string;
 }
 
 export const es: Texts = {
@@ -33,4 +34,5 @@ export const es: Texts = {
   readingItems: 'Leyendo los objetos del mapa',
   noItems: 'No se pueden leer los objetos de este mapa',
   notYet: 'Todavía no se puede en Pokémon Esmeralda',
+  unknownProgram: 'No se reconoce el programa de esta versión: aquí no se ven los amigos en el mapa',
 };

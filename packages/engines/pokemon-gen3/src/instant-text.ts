@@ -8,7 +8,7 @@ import type { Texts } from './texts';
 import type { GameVersion } from './versions';
 
 const ROM = 0x0800_0000;
-/** Dónde va el bloque. Lo que se ponga en ese hueco no se puede pisar: los últimos 476 bytes son del sonido (`system-gba`). */
+/** Dónde va el bloque. Lo que se ponga en ese hueco no se puede pisar: los amigos en el mapa van desde `0x08F00000` (`overworld/code.ts`), y los últimos 476 bytes son del sonido (`system-gba`). */
 export const BLOCK = 0x08ff_f000;
 /** Cómo empiezan `RenderFont` y `CopyWindowToVram`. Lo primero es lo que se cambia por el salto. */
 const RENDER = [0xb510, 0x1c04, 0x7961, 0x4808];
@@ -87,7 +87,7 @@ export class GameInstantText implements InstantText {
 
   apply(on: boolean): true | Unavailable {
     const { memory, region, version, texts } = this.deps;
-    const at = ROM + version.functions.renderFont;
+    const at = version.functions.renderFont;
     const read = (address: number, length: number) => memory.read(region, { address, length })?.raw ?? null;
     const now = read(at, RENDER.length * 2);
     if (!now) return true; // antes del primer fotograma no hay memoria: tampoco textos
@@ -116,10 +116,10 @@ export class GameInstantText implements InstantText {
       const raw = read(address, 4);
       return raw && new DataView(raw.buffer, raw.byteOffset, 4).getUint32(0, true);
     };
-    const copy = read(ROM + functions.copyWindow, COPY.length * 2);
+    const copy = read(functions.copyWindow, COPY.length * 2);
     const printers = word(ROM + namedAt.textPrinters);
-    const fonts = word(ROM + functions.renderFont + FONTS);
-    return copy && same(copy, bytes(COPY)) && printers && fonts ? bytes(block(printers, fonts, ROM + functions.copyWindow)) : null;
+    const fonts = word(functions.renderFont + FONTS);
+    return copy && same(copy, bytes(COPY)) && printers && fonts ? bytes(block(printers, fonts, functions.copyWindow)) : null;
   }
 }
 

@@ -80,15 +80,15 @@ Debajo está el chat. Funciona juegue cada uno a lo que juegue.
 | Diamante o Perla | Diamante, Perla o Platino | Diamante o Perla |
 | Negro o Blanco | Negro o Blanco | Negro o Blanco |
 | X o Y | X o Y | X o Y (aún no podéis combatir uno contra otro) |
-| Esmeralda | Nadie todavía | Nadie todavía |
+| Esmeralda | Esmeralda | Nadie todavía |
 
-Vuestros juegos pueden estar en idiomas distintos. Quienes juegan a HeartGold, SoulSilver, Platino, Diamante y Perla ven también el equipo de los demás y dónde están, aunque no puedan encontrarse en el mapa. También quienes juegan a Esmeralda, entre ellos. Con cualquier otra mezcla compartís la sala y el chat.
+Vuestros juegos pueden estar en idiomas distintos. Quienes juegan a HeartGold, SoulSilver, Platino, Diamante y Perla ven también el equipo de los demás y dónde están, aunque no puedan encontrarse en el mapa. Con cualquier otra mezcla compartís la sala y el chat.
 
 ### Os veis por el mapa
 
 Cuando un amigo está en tu mapa, anda por tu juego como un personaje más. En la calle lo ves hasta a 20 casillas. Puedes atravesarlo.
 
-- **Habla con él** con la A para abrir un menú en el que puedes retarlo.
+- **Habla con él** con la A para abrir un menú en el que puedes retarlo. En Esmeralda todavía no se puede.
 - **Manda un emote** con las teclas `1` a `8` o el stick derecho del mando: sale un bocadillo sobre tu personaje durante 2 segundos.
 - **Síguelo** para saber siempre dónde está. Una etiqueta te dice a qué distancia, con una flecha de su color. Puedes seguir a varios a la vez.
 
@@ -303,11 +303,11 @@ Es el primer juego de Game Boy Advance y acaba de llegar. Lo que funciona:
 - El texto instantáneo, en el mapa y en los combates.
 - Los objetos del mapa: los del suelo, los ocultos, los que te dan y las bayas de los árboles.
 - Tu rival, durante un combate. En el Frente de Batalla sale su equipo, pero no el nombre del entrenador.
-- Las salas: el chat y, con los amigos que juegan a Esmeralda, su equipo y dónde están.
+- Las salas: el chat y, con los amigos que juegan a Esmeralda, su equipo, y os veis por el mapa, con los emotes y la flecha para seguir a alguien. En bici, los amigos llevan siempre la de carreras.
 
 Lo que aún falta:
 
-- Veros por el mapa.
+- Hablar con un amigo en el mapa.
 - Hacer la historia juntos, y combatir en pareja o uno contra otro.
 - Curar, el repelente, la revancha, la dificultad, y lo de la experiencia y el tope de nivel.
 

@@ -31,6 +31,7 @@ import { GameInstantText } from './instant-text';
 import { mapItems } from './items/map-items';
 import { learnsetReader } from './learnsets';
 import { partyReader, pokedex, positionReader } from './readers';
+import { createOverworld } from './overworld/overworld';
 import { spriteReader } from './sprites';
 import { gameText } from './text';
 import { texts } from './texts';
@@ -43,9 +44,9 @@ export { type GameVersion, loadVersions } from './versions';
 const versions = loadVersions();
 
 /** Lo que aún no hace este motor (#488 y #490 a #492). */
-const NOT_YET = [DUO_BATTLE, EXP_SHARE, FRIEND_INTERACTION, LEVEL_CAP, ON_SCREEN, OVERWORLD, PARTY_CARE, PLAYER_BATTLE, REMATCH, REPEL, STORY];
+const NOT_YET = [DUO_BATTLE, EXP_SHARE, FRIEND_INTERACTION, LEVEL_CAP, PARTY_CARE, PLAYER_BATTLE, REMATCH, REPEL, STORY];
 
-/** Motor Pokémon (3.ª generación): Esmeralda. Lee la memoria, y del juego solo cambia cómo pinta los textos. */
+/** Motor Pokémon (3.ª generación): Esmeralda. */
 export const gen3Engine: EnginePlugin = {
   kind: 'engine',
   games,
@@ -61,6 +62,7 @@ export const gen3Engine: EnginePlugin = {
     const memory = ctx.ports.get(MEMORY);
     const region = memory?.regions()[0]?.name;
     const game = !version ? unavailable(t.cannotRead) : memory && region !== undefined ? { memory, region, version, texts: t } : unavailable(t.noMemory);
+    const overworld = 'version' in game ? createOverworld(game) : game;
     const file = ctx.ports.get(ROM);
     const rom = !version ? unavailable(t.cannotRead) : file ? new Cartridge(file, version) : unavailable(t.noRom);
     const provided = [
@@ -68,6 +70,8 @@ export const gen3Engine: EnginePlugin = {
       ctx.capabilities.provide(POSITION, 'version' in game ? positionReader(game) : game, 'engine'),
       ctx.capabilities.provide(POKEDEX, 'version' in game ? pokedex(game) : game, 'engine'),
       ctx.capabilities.provide(BATTLE, 'version' in game ? battleReader(game, rom instanceof Cartridge ? rom : null) : game, 'engine'),
+      ctx.capabilities.provide(OVERWORLD, overworld, 'engine'),
+      ctx.capabilities.provide(ON_SCREEN, overworld, 'engine'),
       ctx.capabilities.provide(GAME_TEXT, rom instanceof Cartridge ? gameText(rom) : rom, 'engine'),
       ctx.capabilities.provide(SPRITES, rom instanceof Cartridge ? spriteReader(rom) : rom, 'engine'),
       ctx.capabilities.provide(LEARNSETS, rom instanceof Cartridge ? learnsetReader(rom) : rom, 'engine'),

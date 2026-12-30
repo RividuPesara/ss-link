@@ -161,6 +161,7 @@ describe('las pruebas que tocan', () => {
       'packages/engines/pokemon-gen3/versions/emerald-es.json',
       'packages/families/pokemon/src/gen3/pk3.ts',
       'tools/emerald/player.ts',
+      'tools/overworld/gba.ts',
     ])
       expect(tests(file), file).toEqual(both);
     for (const id of both) expect([systemOf(id), fromScratch(id)]).toEqual(['gba', true]);

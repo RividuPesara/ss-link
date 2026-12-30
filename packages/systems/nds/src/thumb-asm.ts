@@ -41,7 +41,7 @@ export function assemble(source: string, origin: number, symbols: Record<string,
       pools.push({ at: origin + size, constants });
       size += constants.length * 4;
       constants = [];
-    } else if (label === undefined) size += 2;
+    } else if (label === undefined) size += line.startsWith('bl ') ? 4 : 2;
     else if (label in labels) throw new Error(`la etiqueta «${label}» está dos veces`);
     else labels[label] = origin + size;
     if (constant !== undefined && !constants.includes(constant)) constants.push(constant);
@@ -151,6 +151,9 @@ export function assemble(source: string, origin: number, symbols: Record<string,
         const v = value(constant, `ldr =${constant}`);
         out.push(v & 0xffff, v >>> 16);
       }
+    } else if (line.startsWith('bl ')) {
+      const offset = jump(line.slice(3).trim(), 22, origin + out.length * 2, line);
+      out.push(0xf000 | (offset >> 11), 0xf800 | (offset & 0x7ff));
     } else if (!line.endsWith(':')) out.push(encode(line, origin + out.length * 2));
   }
   return { bytes: new Uint8Array(Uint16Array.from(out).buffer), labels };

@@ -2,13 +2,15 @@
 // equipo y la Pokédex (que esté Torchic) y la posición, contra la memoria del juego y sin saltos en ningún fotograma. También,
 // que los datos con los que se confirma una ROM modificada (`usedAt`) son los de esta. Por el camino deja
 // tres partidas de prueba: `inicial.sav` (recién elegido el inicial), `hierba.sav` y `entrenador.sav` (sin que la haya visto).
-// Con la última comprueba después los combates (`battle.ts`), y con `hierba.sav`, el texto instantáneo (`text.ts`), los salvajes (`wild.ts`) y los objetos (`items.ts`).
+// Con la última comprueba después los combates (`battle.ts`); con `hierba.sav`, el texto instantáneo (`text.ts`), los salvajes (`wild.ts`) y los objetos (`items.ts`), y con la primera, los amigos en el mapa
+// (`../overworld/gba.ts`).
 // Uso (desde la raíz): pnpm --filter @ss-link/tools emerald -- <rom> <carpeta-salida>
 // Las capturas `ficha-*.png` son para comparar a ojo lo que se imprime con lo que enseña el juego.
 import { isUnavailable } from '@ss-link/core';
 import { type GameNames, natureInfo, PARTY, type PartyMon, GAME_TEXT, LEARNSETS, POKEDEX, POSITION, speciesName, SPRITES } from '@ss-link/family-pokemon';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { overworldGba } from '../overworld/gba';
 import { plugins } from '../../apps/desktop/src/plugins';
 import { checkBattles } from './battle';
 import { check, openGame, ready } from './game';
@@ -119,7 +121,8 @@ async function main() {
   }
   await checkBattles(romPath, outDir);
   await checkText(romPath, outDir);
-  await Promise.all([checkWild(romPath, outDir), checkItems(romPath, outDir)]);
+  const [, , onMap] = await Promise.all([checkWild(romPath, outDir), checkItems(romPath, outDir), overworldGba(romPath, join(outDir, 'inicial.sav'), outDir)]);
+  check('los amigos en el mapa', onMap);
   console.log(`fotogramas: ${read.total} · sin posición, antes de empezar: ${read.none}`);
 }
 

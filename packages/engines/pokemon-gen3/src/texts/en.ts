@@ -16,4 +16,5 @@ export const en: Texts = {
   readingItems: "Reading the map's items",
   noItems: "This map's items can't be read",
   notYet: "This isn't supported in Pokémon Emerald yet",
+  unknownProgram: "This version's program isn't recognized: friends aren't shown on the map",
 };

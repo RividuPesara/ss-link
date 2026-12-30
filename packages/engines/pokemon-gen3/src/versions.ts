@@ -27,6 +27,19 @@ export const ADDRESSES = [
   'battlers',
   /** El número de los dos entrenadores rivales. */
   'opponents',
+  /** Los personajes del mapa, y lo que lleva el juego del protagonista. */
+  'objects',
+  'avatar',
+  /** Todo lo que se dibuja suelto, y lo que se le suma por el movimiento de la cámara. */
+  'sprites',
+  'spriteOffset',
+  /** Si un guion o un menú tienen parado al jugador, y el fundido de la pantalla. */
+  'controlsLocked',
+  'fade',
+  /** Los colores, antes de fundidos y del tiempo que hace. */
+  'palettes',
+  /** Lo que se le pasa a un efecto del mapa. */
+  'effectArguments',
   /** El mapa donde está el errante. No va en la partida: al abrirla no está en ninguno hasta que se cambia de mapa. */
   'roamerMap',
 ] as const;
@@ -44,6 +57,10 @@ export const TABLES = [
   'maps',
   /** Los sitios del mapa de la región. */
   'places',
+  /** Cómo es cada personaje del mapa: un puntero por dibujo. */
+  'graphics',
+  /** Los colores de los personajes, con su etiqueta. */
+  'objectPalettes',
   /** El guion que planta los árboles de bayas al empezar. Lo nombra otro guion, no el código. */
   'newTrees',
   /** Los salvajes de cada mapa. */
@@ -64,8 +81,27 @@ export const TABLES = [
 ] as const;
 export type Table = (typeof TABLES)[number];
 
-/** Dónde empiezan, en la ROM, las funciones del juego que cambiamos o llamamos. Quien las usa mira antes que sean ellas. */
+/** Las funciones del juego que cambian o llaman los amigos en el mapa (`overworld/code.ts`, donde está la huella de cada una). */
+export const MAP_FUNCTIONS = [
+  'fieldRoutine',
+  'fieldScreen',
+  'fieldStep',
+  'saveObjects',
+  'collides',
+  'freeObject',
+  'objectAt',
+  'spawn',
+  'remove',
+  'tintPalette',
+  'surfMount',
+  'updateSurfMount',
+  'destroySprite',
+] as const;
+export type MapFunction = (typeof MAP_FUNCTIONS)[number];
+
+/** Todas las que se cambian o a las que se llama. Quien las usa mira antes que sean ellas. */
 export const FUNCTIONS = [
+  ...MAP_FUNCTIONS,
   /** La que pinta cada letra de un texto. */
   'renderFont',
   /** La que enseña lo pintado en una ventana. */
@@ -84,6 +120,7 @@ export interface GameVersion extends Record<Address, number> {
   usedAt: Record<Address, number>;
   /** El sitio de la ROM donde el código nombra cada tabla. No se compara: la dirección se lee de ahí. */
   namedAt: Record<Table, number>;
+  /** Dónde empieza cada función: su dirección en la memoria, no el sitio en el archivo. */
   functions: Record<GameFunction, number>;
 }
 

@@ -15,7 +15,7 @@ const BLOCK2 = 0x0202_4a9c;
 const PARTY_BYTES = 100;
 
 export class FakeGame {
-  private readonly zones = ZONES.map(({ base, size }) => ({ base, data: new Uint8Array(size) }));
+  protected readonly zones = ZONES.map(({ base, size }) => ({ base, data: new Uint8Array(size) }));
   readonly memory: Memory;
   /** Si el emulador ya ha dado un fotograma: antes no hay memoria. */
   on = true;
@@ -32,8 +32,9 @@ export class FakeGame {
         const at = part.address - zone.base;
         return new MemoryView({ name: region.name, base: part.address, size: part.length }, zone.data.slice(at, at + part.length));
       },
-      write: () => {
-        throw new Error('Este motor solo lee');
+      write: (_name, address, bytes) => {
+        this.set(address, bytes);
+        return true;
       },
       writeCode: (_name, pieces) => {
         this.codeWrites++;
