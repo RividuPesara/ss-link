@@ -219,7 +219,7 @@ En el mando cuenta la posición que tiene cada botón en la consola, así que la
 Los iconos de encima de la columna son, por orden: volver a los juegos, estados de guardado, sonido, pantalla completa y **Opciones**.
 
 - **Velocidad**: de 0,5× a 5×. Si tu PC no llega, la app baja a la más alta que pueda mantener.
-- **Música y efectos a 1×**: suenan normales aunque aceleres el juego. En X e Y no se puede.
+- **Música y efectos a 1×**: suenan normales aunque aceleres el juego.
 - **Hora del juego**: déjala en la de tu reloj, o fíjala en la mañana, el día, la tarde o la noche.
 - **Tamaño** y **Disposición**: cuánto ocupan las pantallas, y si van apiladas o lado a lado.
 - **Pantalla completa**: solo el juego. `Esc` para salir.
@@ -286,7 +286,7 @@ Windows esconde el final de los nombres. Para verlo, activa **Ver → Mostrar �
 
 ### Pokémon X e Y
 
-Son los primeros juegos de 3DS. Tienen todo lo de esta guía menos **Música y efectos a 1×**: cuando aceleras el juego, el sonido también se acelera.
+Son los primeros juegos de 3DS. Tienen todo lo de esta guía.
 
 Lo que cambia:
 

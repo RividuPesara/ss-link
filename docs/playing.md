@@ -219,7 +219,7 @@ The letters on the controller follow the position they have on the console, so A
 The icons above the column are, in order: back to the games, save states, sound, full screen and **Options**.
 
 - **Speed**: from 0.5× to 5×. If your PC can't keep up, the app goes down to the highest speed it can hold.
-- **Music and effects at 1×**: they sound normal even when you speed up the game. Not available in X and Y.
+- **Music and effects at 1×**: they sound normal even when you speed up the game.
 - **Time in the game**: leave it on your PC's clock, or fix it in the morning, day, evening or night.
 - **Size** and **Layout**: how much space the screens take, and whether they go stacked or side by side.
 - **Full screen**: only the game. `Esc` to exit.
@@ -288,7 +288,7 @@ Windows hides the ends of file names. To see them, turn on **View → Show → F
 
 ### Pokémon X and Y
 
-They are the first 3DS games. Everything in this guide works in them except **Music and effects at 1×**: when you speed up the game, the sound speeds up too.
+They are the first 3DS games. Everything in this guide works in them.
 
 What's different:
 
