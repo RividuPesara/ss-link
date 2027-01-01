@@ -1,8 +1,14 @@
 # @ss-link/engine-pokemon-gen6
 
-Motor Pokémon (6.ª generación): X e Y (capa `engine`: depende de `core`, `family-pokemon` y `system-3ds`). Cambian el juego en marcha `overworld/` y `party-care.ts`, que además ejecutan código en él (ADR 0074), `duo-battle/`, `rematch/`, `exp/`, `repel.ts` e `instant-text.ts`; `story/` escribe en la partida, y lo demás **solo lee**.
+Motor Pokémon (6.ª generación): X e Y, y Rubí Omega y Zafiro Alfa (capa `engine`: depende de `core`, `family-pokemon` y `system-3ds`). Cambian el juego en marcha `overworld/` y `party-care.ts`, que además ejecutan código en él (ADR 0074), `duo-battle/`, `rematch/`, `exp/`, `repel.ts` e `instant-text.ts`; `story/` escribe en la partida, y lo demás **solo lee**.
 
 - **X e Y son un programa y dos juegos**: cómo son sus objetos por dentro está en `game.ts` (`program`), y las direcciones de cada ROM, en `versions/*.json`. En las dos ROMs europeas 1.0 son iguales. Nunca «si es X».
+- **Rubí Omega y Zafiro Alfa son otro programa** (`programs.ts`, `programOf`): el de X e Y vuelto a compilar. `oras.ts` lleva solo lo que cambia; lo que aquí se dice de X e Y vale para ellos si no se dice otra cosa. Cada `GameVersion` trae los datos de su programa: usa `game.version`, nunca `game.ts` a mano.
+  - El `id` de una versión es `<juego>-<idioma>` (`omega-ruby-eu`): de él saca el panel de amigos a qué juega cada uno.
+  - La historia es `oras` (`story/oras.ts`): los 8 líderes y los entrenadores corrientes. El rival, Blasco, los equipos Aqua y Magma y la Liga los gana cada uno.
+  - Todavía no dan `REMATCH`, `MAP_ITEMS` ni `SAVE_REPAIR` (`t.notHere`), y la Liga no se juega en pareja.
+  - La ficha de un entrenador es más ancha (`wide`): 24 bytes, el combate que propone en `+0x06` y cómo juega en `+0x10`.
+  - Comprobado con Rubí Omega europeo, revisión 2. Zafiro Alfa, sin probar.
 - `identifyGen6`: huella → código completo («no verificada») → prefijo `EKJ`/`EK2`, y solo en 3DS. Con solo el prefijo no se lee nada: `scanParty` recorre la memoria entera, y en la 3DS no se puede.
 - **Se llega a todo desde direcciones fijas del programa** (`0x005…`), y se lee siempre a trozos. Lo primero de cada objeto dice de qué clase es (`gameDataClass`…): si no es la esperada, es otro programa, como el de la actualización 1.5, y se dice que esa versión no se sabe leer.
 - `PARTY`: `[gamePointer]` `+0x1C` es el juego en marcha; en `+0x14`, el equipo: seis punteros y la cantidad en `+0x18`, de un byte (en el siguiente, el juego deja un 1 al cambiar el orden). Los 232 bytes de cada Pokémon y los 28 de combate están en sitios distintos.
@@ -55,7 +61,7 @@ Motor Pokémon (6.ª generación): X e Y (capa `engine`: depende de `core`, `fam
   - Al perder sin guion, `goesHome` lleva al Centro Pokémon; con guion, lo hace la escena.
   - El compañero está en el puesto 2: `BATTLE` busca al jugador por su puesto (`SETUP.seat`).
   - Si solo hay un rival, `fit` cambia también quién ocupa los puestos (`oneFoePieces`).
-  - `teamUp`: la marca `0x80` de cómo juega un entrenador (`+0x0C` del suyo y de su ficha en la ROM) la llevan los de los combates dobles del juego. Sin ella, los dos de enfrente se atacan entre ellos. Los salvajes no la necesitan.
+  - `teamUp`: la marca `0x80` de cómo juega un entrenador (`+0x0C` del suyo y de su ficha en la ROM) la llevan los de los combates dobles del juego (en Rubí Omega, los 69, y solo 52 de los 864 individuales). Sin ella, los dos de enfrente se atacan entre ellos. Los salvajes no la necesitan.
   - Lo que se puede megaevolucionar lo dice el bit 0 de `+0x14A` de los datos del entrenador, no el Mega-Aro.
   - **Dificultad** (`difficulty.ts`, ADR 0047): los jefes y de quién salen sus Pokémon de más; los líderes, del Castillo de Batalla. `grow` crea con la función del juego (`NEW_MON`, los datos que rellena el cargador de entrenadores, `0x4289F8`) y `raise` sube con otra; las dos, en el juego del retado. Lo que un entrenador paga es `TRAINER_AT.pays` × 4 × el nivel de su último Pokémon, y al acabar se multiplica por `SETUP.prizeTimes`, en coma flotante.
   - A solas, el juego solo enfrenta a dos entrenadores distintos si hay acompañante (`_CallTrainerBattleCore` en los guiones), y `BATTLE` lee a los dos. Los dos personajes que te ven a la vez son una pareja con un solo número de entrenador. Sin acompañante, `trainerEvent` con dos monta un combate individual en el que el segundo no sale (#474).
@@ -83,5 +89,5 @@ Motor Pokémon (6.ª generación): X e Y (capa `engine`: depende de `core`, `fam
   - De qué juego es lo dice la ROM, no la partida: el byte `0x14004` del archivo es el juego en que se empezó.
   - El archivo no lleva copia de respaldo (`save-file.ts`): si no cuadra la suma de un bloque que se lee, no hay nada guardado.
   - `story/save-diff.ts` lleva los sitios escritos aparte a propósito, para no repetir los errores del motor. En `ALWAYS`, lo que cambia en cada guardado sin dar nada.
-- Con el juego real, `pnpm --filter @ss-link/tools n3ds` comprueba todo esto menos el mapa, que es de `tools overworld`, la historia, de `tools story` y `story-scenes`, y la cura, el repelente y el texto, que son de `tools aids-xy`, la experiencia, de `tools exp-xy`, los combates en pareja y entre jugadores, de `tools duo-xy`, y la revancha, de `tools rematch`; y `pnpm ready` lo pasa solo.
+- Con el juego real, `pnpm --filter @ss-link/tools n3ds` comprueba todo esto menos el mapa, que es de `tools overworld`, la historia, de `tools story` y `story-scenes`, y la cura, el repelente y el texto, que son de `tools aids-xy`, la experiencia, de `tools exp-xy`, los combates en pareja y entre jugadores, de `tools duo-xy`, y la revancha, de `tools rematch`; y `pnpm ready` lo pasa solo en X y en Y. **En Rubí Omega hay que pasarlo a mano** (`docs/herramientas.md`, «Lo mismo en Rubí Omega»).
 - Fuentes: [RE-DEX](https://github.com/Recoi1/RE-DEX) (MIT), `docs/re/x-field-move-models.md`, para el jugador. El equipo en vivo y las rutas desde direcciones fijas se encontraron con el juego (#412): andando, cruzando puertas, con combates, una captura y un reinicio en Y, y casi todo repetido en X.

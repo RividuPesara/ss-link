@@ -1,6 +1,7 @@
-import { type BattleOptions, type DuoPacket, emptyPk6, toWire, type WirePokemon } from '@ss-link/family-pokemon';
+import { type BattleOptions, type DuoPacket, editPartyPk6, emptyPk6, toWire, type WirePokemon } from '@ss-link/family-pokemon';
 import { beforeEach, describe, expect, test } from 'vitest';
 import { FakeDuo, mon } from '../test/fake-duo';
+import { ORAS } from '../test/fake-game';
 import { PATIENCE, PHASE, PLACES, SETUP } from './program';
 import { endPacket } from './wire';
 
@@ -130,6 +131,21 @@ describe('antes de empezar', () => {
     expect(tryIt({})).toBe(false); // ya está
   });
 
+  test.each([
+    ['un objeto', (data: DataView) => data.setUint16(0x0a, 718, true)],
+    ['una habilidad', (data: DataView) => data.setUint8(0x14, 189)],
+    ['un movimiento', (data: DataView) => data.setUint16(0x5a, 618, true)],
+  ])('en X e Y no se admite %s que solo está en Rubí Omega', async (_, change) => {
+    const newer = [toWire(editPartyPk6(mon({ pid: 9, level: 5 }), change)!, 'pk6')];
+    player(a).reserve();
+    expect(player(a).prepare(0, PLAIN, newer)).toBe(false);
+    const oras = new FakeDuo([mon({ pid: 1, level: 10 })], ORAS);
+    oras.money(1000);
+    await ready(oras);
+    player(oras).reserve();
+    expect(player(oras).prepare(0, PLAIN, newer)).toBe(true);
+  });
+
   test('una partida cargada mientras se espera suelta la reserva', () => {
     player(a).reserve();
     run(20);
@@ -184,6 +200,26 @@ describe('el combate', () => {
     // Y se puede volver a retar.
     expect(player(a).reserve()).toHaveLength(2);
     expect(player(a).outcome()).toBeNull();
+  });
+
+  test('en Rubí Omega, lo mismo, con sus reglas', async () => {
+    a = new FakeDuo([mon({ pid: 1, level: 10 })], ORAS);
+    b = new FakeDuo([mon({ pid: 3, level: 8 })], ORAS);
+    for (const g of [a, b]) {
+      g.money(1000);
+      await ready(g);
+    }
+    expect(player(a).status()).toEqual({ rules: 'oras', format: 'pk6', money: 1000, fighters: 1, busy: null });
+    const before = [a.team(), b.team()];
+    fight();
+    expect([a, b].map((g) => [g.setupByte(0), g.setupByte(SETUP.linked), g.setupByte(SETUP.seat)])).toEqual([
+      [3, 1, 0],
+      [3, 1, 1],
+    ]);
+    a.endBattle(1, [mon({ pid: 1, level: 10, hp: 0 })]);
+    b.endBattle(0, [mon({ pid: 3, level: 8, hp: 0 })]);
+    run(40);
+    expect([outcomes(), money(), [a.team(), b.team()]]).toEqual([['won', 'lost'], [1300, 700], before]);
   });
 
   test('el resultado que vale es el del lado 0', () => {

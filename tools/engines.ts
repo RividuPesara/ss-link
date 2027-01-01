@@ -21,6 +21,7 @@ export {
 /** Solo de X e Y: para `n3ds`, `saves` y el mapa de `overworld`, que no sirven para otro motor. */
 export {
   allowMegaXY,
+  bossesOf,
   bossesXY,
   bringXY,
   lendXY,
@@ -37,6 +38,7 @@ export {
   moneyXY,
   type Moment,
   onlyHordesXY,
+  programInXY,
   progressXY,
   rematchXY,
   repelStepsXY,

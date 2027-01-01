@@ -1,4 +1,4 @@
-// Los combates entre jugadores de X e Y (ADR 0058) con dos juegos de verdad. Hace de sala, como `xy.ts`, o usa la de verdad con el panel
+// Los combates entre jugadores de X e Y y de Rubí Omega y Zafiro Alfa (ADR 0058) con dos juegos de verdad. Hace de sala, como `xy.ts`, o usa la de verdad con el panel
 // de amigos (`sala-reto…`).
 import type { BattleOptions, BattleResult, PlayerStatus, WirePokemon } from '@ss-link/family-pokemon';
 import { startLocalServer } from '../../apps/rooms-server/src/node-server';
@@ -74,7 +74,11 @@ async function settled(
     if (exp && won) {
       check(now.team[0].exp > was.team[0].exp && now.team[0].level > was.team[0].level, `${title}: ${g.name} sube de nivel`);
       if (evolves) check(now.team[0].species !== was.team[0].species, `${title}: y evoluciona`);
-    } else check(JSON.stringify(outline(now)) === JSON.stringify(outline(was)), `${title}: el equipo de ${g.name} está como estaba`);
+    } else {
+      const same = JSON.stringify(outline(now)) === JSON.stringify(outline(was));
+      check(same, `${title}: el equipo de ${g.name} está como estaba`);
+      if (!same) console.log(`    antes   ${JSON.stringify(outline(was))}\n    después ${JSON.stringify(outline(now))}`);
+    }
   }
 }
 
@@ -96,7 +100,7 @@ async function direct(title: string, { a: sideA, b: sideB, outDir }: { a: Side; 
     const before = await each((g) => g.state());
     const can = await each((g) => g.ask<PlayerStatus>({ op: 'status' }));
     check(
-      can.every((s) => s.busy === null && s.rules === 'xy' && s.money === MONEY && s.fighters === 2),
+      can.every((s) => s.busy === null && s.rules === can[0].rules && s.money === MONEY && s.fighters === 2),
       `${title}: los dos pueden (${JSON.stringify(can)})`,
     );
     const teams = await each((g) => g.ask<WirePokemon[]>({ op: 'reserve' }));
@@ -222,7 +226,8 @@ async function throughTheRoom(title: string, { a: sideA, b: sideB, outDir }: { a
     const results: (BattleResult | null)[] = [null, null];
     const end = frames() + LIMIT;
     // Aquí los paquetes no pasan por la herramienta, así que no se sabe qué pide el juego: las dos cosas, una tras otra.
-    const plan = [...FIGHT, ...SWAP];
+    // Con otro `B` en medio: al pedir relevo, lo de la orden toca al que ha caído, y hay que salir del aviso y de su ficha.
+    const plan = [...FIGHT, 'B', null, ...SWAP];
     for (let n = 0; frames() < end && !results.every(Boolean); n++) {
       const touch = plan[n % plan.length];
       const held = Array.isArray(touch) ? { keys: [], tap: touch } : { keys: touch ? [touch] : [] };
@@ -232,8 +237,11 @@ async function throughTheRoom(title: string, { a: sideA, b: sideB, outDir }: { a
       if (n % 30 === 0) await shots(String(frames()).padStart(5, '0'));
     }
     let quiet = 0;
+    // El último toque puede abrir algo de la pantalla de abajo, como el mapa de Rubí Omega: con B se cierra.
+    let busy = [false, false];
     for (let i = 0; i < 1000 && quiet <= QUIET; i++) {
-      const steps = await step((g) => (i % 6 === 0 && g.phase !== 'idle' ? ['B'] : []));
+      const steps = await step((g) => (i % 6 === 0 && (g.phase !== 'idle' || busy[games.indexOf(g as Game)]) ? ['B'] : []));
+      busy = steps.map((s) => s.busy);
       quiet = steps.every((s) => s.phase === 'idle' && !s.busy) ? quiet + STEP * 2 : 0;
     }
     await shots('final');
